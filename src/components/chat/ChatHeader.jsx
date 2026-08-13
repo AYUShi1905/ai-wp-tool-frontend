@@ -1,12 +1,10 @@
 import React from 'react';
-import { Menu, Plus, Sparkles, Bot, LogOut, Settings, User as UserIcon } from 'lucide-react';
+import { Menu, Plus, Bot, Settings } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
-import { useAuth } from '../../context/AuthContext';
 import { SiteSelectorDropdown } from '../site/SiteSelectorDropdown';
 
 export const ChatHeader = () => {
   const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, setIsSiteManagementOpen } = useSite();
-  const { user, logout } = useAuth();
 
   return (
     <header className="h-16 bg-dark-surface border-b border-dark-border px-4 sm:px-6 flex items-center justify-between shrink-0 z-30">
@@ -60,33 +58,10 @@ export const ChatHeader = () => {
           <Plus className="w-4 h-4" />
           <span className="hidden md:inline">Add Site</span>
         </button>
-
-
-        <div className="h-5 w-px bg-dark-border mx-0.5 hidden sm:block" />
-
-        {/* User Quick Profile & Logout */}
-        <div className="flex items-center gap-2">
-          {user?.avatar ? (
-            <img
-              src={user.avatar}
-              alt={user.name}
-              className="w-8 h-8 rounded-xl object-cover ring-2 ring-dark-border"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-bold">
-              {user?.name?.[0] || 'U'}
-            </div>
-          )}
-
-          <button
-            onClick={logout}
-            title="Sign Out"
-            className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
       </div>
     </header>
   );
 };
+
+
+

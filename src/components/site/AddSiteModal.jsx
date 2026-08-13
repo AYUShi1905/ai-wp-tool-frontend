@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search } from 'lucide-react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -14,9 +14,11 @@ export const AddSiteModal = () => {
   const [host, setHost] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [sshKey, setSshKey] = useState('');
   const [port, setPort] = useState('');
   const [authMethod, setAuthMethod] = useState('password'); // 'password' | 'ssh_key'
+
 
   // Step 2 Discovered Projects & Selection
   const [discoveredProjects, setDiscoveredProjects] = useState([]);
@@ -316,15 +318,24 @@ export const AddSiteModal = () => {
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••••••"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-sm text-white placeholder-slate-500 outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
           ) : (
+
             <div>
               <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
                 Private SSH Key <span className="text-brand-400">*</span>

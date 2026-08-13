@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Globe, Server, ShieldCheck, Terminal, CheckCircle, 
   Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, 
-  HardDrive, Folder, Key, Save, Search, Hash
+  HardDrive, Folder, Key, Save, Search, Hash, Eye, EyeOff
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -31,7 +31,9 @@ export const SiteManagementModal = () => {
   const [port, setPort] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [wpRootPath, setWpRootPath] = useState('');
+
   
   // Discovered Root Paths / Projects for Site
   const [discoveredProjects, setDiscoveredProjects] = useState([]);
@@ -454,14 +456,25 @@ export const SiteManagementModal = () => {
                       <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
                         Password <span className="text-slate-500">(Leave blank to keep existing)</span>
                       </label>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••••••"
-                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••••••••••"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-3 pr-9 py-2 text-xs text-white font-mono outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                          title={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
                     </div>
+
                   </div>
                 </div>
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
+import { Toast } from '../components/common/Toast';
 
 const AuthContext = createContext();
 
@@ -7,6 +8,14 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type, id: Date.now() });
+    setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  };
 
   // Check token in localStorage on mount. ZERO API calls made if no token exists!
   useEffect(() => {
@@ -37,32 +46,45 @@ export const AuthProvider = ({ children }) => {
       } finally {
         setLoading(false);
       }
+
     };
 
     initAuth();
   }, []);
 
   const login = async (email, password) => {
-    const res = await authService.login({ email, password });
-    if (res?.user) {
-      setUser(res.user);
+    try {
+      const res = await authService.login({ email, password });
+      if (res?.user) {
+        setUser(res.user);
+      } else {
+        const profile = await authService.getCurrentUser();
+        setUser(profile);
+      }
       setIsAuthenticated(true);
-    } else {
-      const profile = await authService.getCurrentUser();
-      setUser(profile);
-      setIsAuthenticated(true);
+      showToast('Signed in successfully! Welcome back.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Login failed. Please check your credentials.', 'error');
+      throw err;
     }
   };
 
   const signup = async (full_name, email, password, company_name, phone_number) => {
-    await authService.register({ full_name, email, password, company_name, phone_number });
-    await login(email, password);
+    try {
+      await authService.register({ full_name, email, password, company_name, phone_number });
+      await login(email, password);
+      showToast('Account created successfully! Welcome.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Account registration failed.', 'error');
+      throw err;
+    }
   };
 
   const logout = () => {
     authService.logout();
     setIsAuthenticated(false);
     setUser(null);
+    showToast('Signed out successfully.', 'info');
   };
 
   if (loading) {
@@ -77,10 +99,12 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, showToast }}>
       {children}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </AuthContext.Provider>
   );
 };
+
 
 export const useAuth = () => useContext(AuthContext);

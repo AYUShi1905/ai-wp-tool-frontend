@@ -1,6 +1,9 @@
-import React from 'react';
-import { MessageSquare, Plus, Shield, X, Trash2, Globe } from 'lucide-react';
+import React, { useState } from 'react';
+import { MessageSquare, Plus, Shield, X, Trash2, Globe, LogOut, User as UserIcon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { useAuth } from '../../context/AuthContext';
+import { UserProfileModal } from '../user/UserProfileModal';
+import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
 
 export const SidebarLayout = () => {
   const { 
@@ -13,6 +16,10 @@ export const SidebarLayout = () => {
     isSidebarOpen, 
     setIsSidebarOpen 
   } = useSite();
+
+  const { user, logout } = useAuth();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   if (!isSidebarOpen) return null;
 
@@ -133,19 +140,61 @@ export const SidebarLayout = () => {
           )}
         </div>
 
-        {/* Sidebar Footer */}
+        {/* Sidebar Footer: User Profile & Sign Out */}
         <div className="p-3 border-t border-dark-border bg-dark-card/30 space-y-2">
-          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-dark-card border border-dark-border text-xs text-slate-300">
-            <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
-            <div className="flex flex-col">
-              <span className="font-semibold text-[11px] text-white">Isolation Mode</span>
-              <span className="text-[10px] text-slate-400">Strict per-site context active</span>
-            </div>
+          <div className="flex items-center justify-between p-2 rounded-xl bg-dark-card border border-dark-border">
+            <button
+              onClick={() => setIsProfileModalOpen(true)}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-800/60 transition-colors group"
+            >
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.full_name || user.name}
+                  className="w-8 h-8 rounded-xl object-cover ring-2 ring-dark-border group-hover:ring-brand-500 transition-all shrink-0"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-xl bg-slate-800 group-hover:bg-brand-600/20 text-slate-300 group-hover:text-brand-300 flex items-center justify-center text-xs font-bold ring-2 ring-dark-border group-hover:ring-brand-500/50 transition-all shrink-0">
+                  {user?.full_name?.[0] || user?.name?.[0] || 'U'}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-white truncate group-hover:text-brand-300 transition-colors">
+                  {user?.full_name || user?.name || 'User Account'}
+                </p>
+                <p className="text-[10px] text-slate-400 font-mono truncate">
+                  {user?.email || 'Profile Details'}
+                </p>
+              </div>
+            </button>
+
+            <button
+              onClick={() => setIsSignOutModalOpen(true)}
+              title="Sign Out"
+              className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-colors shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
       </aside>
+
+      {/* Read-Only User Profile Details Modal */}
+      <UserProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        user={user}
+      />
+
+      {/* Sign-Out Confirmation Modal */}
+      <SignOutConfirmModal
+        isOpen={isSignOutModalOpen}
+        onClose={() => setIsSignOutModalOpen(false)}
+        onConfirm={logout}
+      />
     </>
   );
 };
+
 

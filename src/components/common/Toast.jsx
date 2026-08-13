@@ -19,10 +19,10 @@ export const Toast = ({ toast, onClose }) => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] animate-in fade-in slide-in-from-bottom-5 duration-200">
-      <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-md ${borders[type] || borders.success}`}>
+    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-top-5 duration-200">
+      <div className={`flex items-center gap-3 px-5 py-3 rounded-2xl border backdrop-blur-md shadow-2xl ${borders[type] || borders.success}`}>
         {icons[type] || icons.success}
-        <span className="text-xs font-semibold leading-snug">{message}</span>
+        <span className="text-xs font-semibold leading-snug tracking-wide">{message}</span>
         <button
           onClick={onClose}
           className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors ml-2 shrink-0"
@@ -31,5 +31,6 @@ export const Toast = ({ toast, onClose }) => {
         </button>
       </div>
     </div>
+
   );
 };

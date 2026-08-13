@@ -1,13 +1,22 @@
-import React, { useState } from 'react';
-import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Mail, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const SignInForm = ({ onToggleMode }) => {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Auto pre-fill remembered email if user has logged in before
+  useEffect(() => {
+    const savedEmail = localStorage.getItem('remembered_email');
+    if (savedEmail) {
+      setEmail(savedEmail);
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,6 +30,8 @@ export const SignInForm = ({ onToggleMode }) => {
 
     try {
       await login(email, password);
+      // Remember email for browser auto-fill next time
+      localStorage.setItem('remembered_email', email.trim());
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your credentials or backend server connection.');
     } finally {
@@ -43,9 +54,9 @@ export const SignInForm = ({ onToggleMode }) => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="#" onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+          <label htmlFor="email" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
             Work Email
           </label>
           <div className="relative">
@@ -53,7 +64,10 @@ export const SignInForm = ({ onToggleMode }) => {
               <Mail className="w-4 h-4" />
             </div>
             <input
+              id="email"
+              name="email"
               type="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -65,7 +79,7 @@ export const SignInForm = ({ onToggleMode }) => {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+            <label htmlFor="password" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
               Password
             </label>
           </div>
@@ -74,15 +88,27 @@ export const SignInForm = ({ onToggleMode }) => {
               <Lock className="w-4 h-4" />
             </div>
             <input
-              type="password"
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               placeholder="••••••••••••"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none"
+              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+              title={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
 
         <button
           type="submit"
@@ -102,6 +128,7 @@ export const SignInForm = ({ onToggleMode }) => {
           )}
         </button>
       </form>
+
 
       <div className="text-center pt-2 border-t border-dark-border">
         <p className="text-xs text-slate-400">

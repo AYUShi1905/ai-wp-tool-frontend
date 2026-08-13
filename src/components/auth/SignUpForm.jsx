@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Mail, Lock, Building, Phone, ArrowRight, Loader2 } from 'lucide-react';
+import { User, Mail, Lock, Building, Phone, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const SignUpForm = ({ onToggleMode }) => {
@@ -7,6 +7,7 @@ export const SignUpForm = ({ onToggleMode }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [error, setError] = useState('');
@@ -46,9 +47,9 @@ export const SignUpForm = ({ onToggleMode }) => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form method="post" action="#" onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="signup-name" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Full Name <span className="text-brand-400">*</span>
           </label>
           <div className="relative">
@@ -56,7 +57,10 @@ export const SignUpForm = ({ onToggleMode }) => {
               <User className="w-4 h-4" />
             </div>
             <input
+              id="signup-name"
+              name="name"
               type="text"
+              autoComplete="name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
@@ -67,7 +71,7 @@ export const SignUpForm = ({ onToggleMode }) => {
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="signup-email" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Work Email <span className="text-brand-400">*</span>
           </label>
           <div className="relative">
@@ -75,7 +79,10 @@ export const SignUpForm = ({ onToggleMode }) => {
               <Mail className="w-4 h-4" />
             </div>
             <input
+              id="signup-email"
+              name="email"
               type="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -86,7 +93,7 @@ export const SignUpForm = ({ onToggleMode }) => {
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+          <label htmlFor="signup-password" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Password <span className="text-brand-400">*</span>
           </label>
           <div className="relative">
@@ -94,15 +101,28 @@ export const SignUpForm = ({ onToggleMode }) => {
               <Lock className="w-4 h-4" />
             </div>
             <input
-              type="password"
+              id="signup-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               placeholder="At least 8 characters"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-slate-500 outline-none"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+              title={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+
 
         <div className="grid grid-cols-2 gap-2">
           <div>
