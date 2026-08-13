@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Key } from 'lucide-react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -7,7 +7,7 @@ import { siteService } from '../../services/siteService';
 export const AddSiteModal = () => {
   const { isAddSiteModalOpen, setIsAddSiteModalOpen, addSite } = useSite();
 
-  // Wizard Step State (1: Discover Credentials, 2: Select Project)
+  // Wizard Step State (1: Server Credentials & Discovery, 2: Select Project & Discover Themes, 3: Target Theme & Save)
   const [step, setStep] = useState(1);
 
   // Step 1 Form Inputs
@@ -15,11 +15,17 @@ export const AddSiteModal = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [sshKey, setSshKey] = useState('');
+  const [port, setPort] = useState('');
   const [authMethod, setAuthMethod] = useState('password'); // 'password' | 'ssh_key'
 
-  // Step 2 Form Inputs & Discovered Data
+  // Step 2 Discovered Projects & Selection
   const [discoveredProjects, setDiscoveredProjects] = useState([]);
   const [selectedPath, setSelectedPath] = useState('');
+
+  // Step 3 Discovered Themes & Selection
+  const [discoveredThemes, setDiscoveredThemes] = useState([]);
+  const [activeThemeSlug, setActiveThemeSlug] = useState('');
+  const [targetTheme, setTargetTheme] = useState('');
   const [siteName, setSiteName] = useState('');
   const [siteUrl, setSiteUrl] = useState('');
 
@@ -33,8 +39,12 @@ export const AddSiteModal = () => {
     setUsername('');
     setPassword('');
     setSshKey('');
+    setPort('');
     setDiscoveredProjects([]);
     setSelectedPath('');
+    setDiscoveredThemes([]);
+    setActiveThemeSlug('');
+    setTargetTheme('');
     setSiteName('');
     setSiteUrl('');
     setError('');
@@ -74,12 +84,12 @@ export const AddSiteModal = () => {
         host,
         username,
         password: authMethod === 'password' ? password : null,
-        ssh_key: authMethod === 'ssh_key' ? sshKey : null
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null
       });
 
       if (res.discovered_projects && res.discovered_projects.length > 0) {
         setDiscoveredProjects(res.discovered_projects);
-        // Pre-select first discovered project
         setSelectedPath(res.discovered_projects[0].path);
         setSiteName(res.discovered_projects[0].folder_name);
         setStep(2);
@@ -93,8 +103,8 @@ export const AddSiteModal = () => {
     }
   };
 
-  // STEP 2: Confirm & Save Site
-  const handleConfirmSave = async (e) => {
+  // STEP 2: Discover Themes for Selected Project
+  const handleDiscoverThemes = async (e) => {
     e.preventDefault();
     if (!selectedPath) {
       setError('Please select a discovered WordPress project directory');
@@ -105,12 +115,47 @@ export const AddSiteModal = () => {
     setIsLoading(true);
 
     try {
+      const res = await siteService.discoverThemes({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null,
+        wp_root_path: selectedPath
+      });
+
+      const themes = res.themes || [];
+      setDiscoveredThemes(themes);
+      setActiveThemeSlug(res.active_theme || '');
+
+      // Pre-select active theme or first theme
+      const activeThemeObj = themes.find(t => t.is_active || t.slug === res.active_theme);
+      setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
+
+      setStep(3);
+    } catch (err) {
+      setError(err.message || 'Failed to discover themes for selected project.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // STEP 3: Confirm & Save Site
+  const handleConfirmSave = async (e) => {
+    e.preventDefault();
+
+    setError('');
+    setIsLoading(true);
+
+    try {
       const newSite = await siteService.createSite({
         host,
         username,
         password: authMethod === 'password' ? password : null,
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null,
         wp_root_path: selectedPath,
+        target_theme: targetTheme,
         name: siteName,
         url: siteUrl
       });
@@ -128,13 +173,20 @@ export const AddSiteModal = () => {
     <Modal
       isOpen={isAddSiteModalOpen}
       onClose={handleClose}
-      title={step === 1 ? "Step 1: Connect Remote Server" : "Step 2: Pick WordPress Installation"}
+      title={
+        step === 1 
+          ? "Step 1: Connect Remote Server" 
+          : step === 2 
+            ? "Step 2: Pick WordPress Installation" 
+            : "Step 3: Select Target Theme & Confirm"
+      }
       icon={Globe}
     >
-      {/* Step Wizard Progress Bar */}
+      {/* 3-Step Wizard Progress Bar */}
       <div className="flex items-center gap-2 mb-6">
         <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-500' : 'bg-dark-border'}`} />
         <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-500' : 'bg-dark-border'}`} />
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 3 ? 'bg-brand-500' : 'bg-dark-border'}`} />
       </div>
 
       {error && (
@@ -149,7 +201,7 @@ export const AddSiteModal = () => {
           <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-3 flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
             <p className="text-xs text-brand-200 leading-relaxed">
-              Enter your SSH/FTP host details. The system will automatically scan remote directories for valid WordPress installations containing <code className="bg-brand-950/60 text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
+              Enter host details and SSH/FTP credentials. System will automatically scan for folders containing <code className="bg-brand-950/60 text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
             </p>
           </div>
 
@@ -171,22 +223,42 @@ export const AddSiteModal = () => {
             </button>
           </div>
 
-          {/* Host Field */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Host Address <span className="text-brand-400">*</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                <Globe className="w-4 h-4" />
+          {/* Host & Port Row */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Host Address <span className="text-brand-400">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Globe className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={host}
+                  onChange={(e) => setHost(e.target.value)}
+                  placeholder="192.168.1.50 or myserver.com"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                />
               </div>
-              <input
-                type="text"
-                value={host}
-                onChange={(e) => setHost(e.target.value)}
-                placeholder="192.168.1.50 or ssh.myserver.com"
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
-              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Port <span className="text-slate-500">(Optional)</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Hash className="w-3.5 h-3.5" />
+                </div>
+                <input
+                  type="number"
+                  value={port}
+                  onChange={(e) => setPort(e.target.value)}
+                  placeholder="22"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-8 pr-2 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -272,26 +344,26 @@ export const AddSiteModal = () => {
         </form>
       )}
 
-      {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & CONFIRM */}
+      {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & DISCOVER THEMES */}
       {step === 2 && (
-        <form onSubmit={handleConfirmSave} className="space-y-4">
+        <form onSubmit={handleDiscoverThemes} className="space-y-4">
           <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
               <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Found {discoveredProjects.length} WordPress installation(s) on host</span>
+              <span>Found {discoveredProjects.length} WordPress installation(s)</span>
             </div>
             <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded">
-              SSH Verified
+              Connection Verified
             </span>
           </div>
 
           {/* Discovered Projects Picker */}
           <div>
             <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Select Discovered WordPress Installation <span className="text-brand-400">*</span>
+              Select WordPress Installation <span className="text-brand-400">*</span>
             </label>
 
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {discoveredProjects.map((proj) => {
                 const isSelected = selectedPath === proj.path;
                 return (
@@ -307,13 +379,13 @@ export const AddSiteModal = () => {
                         : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
                         <Folder className="w-4 h-4" />
                       </div>
-                      <div>
-                        <h5 className="text-xs font-semibold text-white">{proj.folder_name}</h5>
-                        <p className="text-[11px] font-mono text-slate-400">{proj.path}</p>
+                      <div className="min-w-0">
+                        <h5 className="text-xs font-semibold text-white truncate">{proj.folder_name}</h5>
+                        <p className="text-[11px] font-mono text-slate-400 truncate">{proj.path}</p>
                       </div>
                     </div>
 
@@ -322,6 +394,101 @@ export const AddSiteModal = () => {
                 );
               })}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-3 border-t border-dark-border">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={isLoading || !selectedPath}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Scanning Themes...</span>
+                </>
+              ) : (
+                <>
+                  <span>Discover Themes</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* STEP 3 FORM: PICK TARGET THEME & SAVE SITE */}
+      {step === 3 && (
+        <form onSubmit={handleConfirmSave} className="space-y-4">
+          <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Discovered {discoveredThemes.length} installed theme(s)</span>
+            </div>
+            {activeThemeSlug && (
+              <span className="text-[10px] bg-purple-500/20 text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-500/30">
+                Active: {activeThemeSlug}
+              </span>
+            )}
+          </div>
+
+          {/* Theme Picker */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
+              Select Target Deployment Theme <span className="text-brand-400">*</span>
+            </label>
+
+            {discoveredThemes.length === 0 ? (
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl text-xs text-slate-400 text-center">
+                No themes found. You can enter a target theme slug manually or save default.
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                {discoveredThemes.map((t) => {
+                  const isSelected = targetTheme === t.slug;
+                  return (
+                    <div
+                      key={t.slug || t.path}
+                      onClick={() => setTargetTheme(t.slug)}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                        isSelected
+                          ? 'bg-brand-600/15 border-brand-500 text-white'
+                          : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                          <Palette className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h5 className="text-xs font-semibold text-white truncate">{t.name || t.slug}</h5>
+                            {t.is_active && (
+                              <span className="text-[9px] bg-emerald-500/20 text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-500/30 uppercase">
+                                Active Theme
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] font-mono text-slate-400 truncate">{t.path || t.slug}</p>
+                        </div>
+                      </div>
+
+                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Optional Site Display Name */}
@@ -355,7 +522,7 @@ export const AddSiteModal = () => {
           <div className="flex items-center justify-between pt-3 border-t border-dark-border">
             <button
               type="button"
-              onClick={() => setStep(1)}
+              onClick={() => setStep(2)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -370,7 +537,7 @@ export const AddSiteModal = () => {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying & Saving...</span>
+                  <span>Saving Site...</span>
                 </>
               ) : (
                 <>
@@ -385,3 +552,4 @@ export const AddSiteModal = () => {
     </Modal>
   );
 };
+

@@ -5,8 +5,6 @@
 > **Base URL Configuration:** `<BACKEND_HOST>/api` (e.g. configured via `process.env.NEXT_PUBLIC_API_URL` or `import.meta.env.VITE_API_URL`)  
 > **Interactive Swagger UI:** `<BACKEND_HOST>/docs`
 
-
-
 ---
 
 ## 1. Authentication & Security Workflow
@@ -26,22 +24,22 @@ sequenceDiagram
     participant Backend as FastAPI Backend
 
     User->>Frontend: Enter Name, Email & Password
-    Frontend->>Backend: POST /api/v1/auth/register
+    Frontend->>Backend: POST /v1/auth/register
     Backend-->>Frontend: 201 Created (User Profile)
 
     User->>Frontend: Enter Email & Password
-    Frontend->>Backend: POST /api/v1/auth/login
+    Frontend->>Backend: POST /v1/auth/login
     Backend-->>Frontend: 200 OK (access_token + User Profile)
     Note over Frontend: Store access_token in localStorage / secure cookie
 
-    Frontend->>Backend: GET /api/v1/auth/me (Bearer Token)
+    Frontend->>Backend: GET /v1/auth/me (Bearer Token)
     Backend-->>Frontend: 200 OK (Current User Profile)
 ```
 
 ---
 
 ### 1.1 Register User
-- **Method & Route:** `POST /api/v1/auth/register`
+- **Method & Route:** `POST /v1/auth/register`
 - **Auth Required:** No
 
 #### Request Body
@@ -71,7 +69,7 @@ sequenceDiagram
 ---
 
 ### 1.2 Login User
-- **Method & Route:** `POST /api/v1/auth/login`
+- **Method & Route:** `POST /v1/auth/login`
 - **Auth Required:** No
 
 #### Request Body
@@ -102,7 +100,7 @@ sequenceDiagram
 ---
 
 ### 1.3 Get Current User Profile (`/me`)
-- **Method & Route:** `GET /api/v1/auth/me`
+- **Method & Route:** `GET /v1/auth/me`
 - **Auth Required:** Yes (`Bearer <token>`)
 
 #### Response (`200 OK`)
@@ -120,9 +118,9 @@ sequenceDiagram
 
 ---
 
-## 2. The 2-Step "Add Site" Flow
+## 2. The 3-Step "Add Site" Wizard Flow
 
-Adding a site is broken into two streamlined steps to ensure zero configuration guesswork for the user.
+Adding a site is structured as a 3-step wizard that auto-discovers projects and themes directly on the remote server:
 
 ```mermaid
 sequenceDiagram
@@ -130,30 +128,33 @@ sequenceDiagram
     actor User
     participant Frontend
     participant Backend as FastAPI Backend
-    participant Server as Remote Host (SSH/FTP)
+    participant Server as Remote Server
 
-    Note over Frontend,Backend: STEP 1: Connect & Discover Projects
-    User->>Frontend: Enter Host, Username, Password
-    Frontend->>Backend: POST /api/v1/sites/discover-projects
-    Backend->>Server: Connect (SSH port 22 -> FTP port 21 fallback)
-    Backend->>Server: Scan directories for wp-config.php
-    Backend-->>Frontend: Return found WP project paths only
+    Note over Frontend,Backend: STEP 1: Discover WordPress Projects
+    User->>Frontend: Enter Host, Username, Password (optional Port)
+    Frontend->>Backend: POST /v1/sites/discover-projects
+    Backend->>Server: Connect (SSH -> FTP fallback) & scan for wp-config.php
+    Backend-->>Frontend: Return list of WordPress projects
 
-    Note over User,Frontend: STEP 2: Pick Project & Save
-    Frontend->>User: Display list/dropdown of found WordPress sites
-    User->>Frontend: Selects project (e.g. /var/www/html/client-site)
-    Frontend->>Backend: POST /api/v1/sites (credentials + selected wp_root_path)
-    Backend->>Server: Verify path & check WP-CLI / ACF status
-    Backend->>Backend: Encrypt credentials at rest (Fernet)
-    Backend-->>Frontend: 201 Created (Saved Site with status badges)
+    Note over Frontend,Backend: STEP 2: Discover Themes for Selected Project
+    User->>Frontend: Selects Project (e.g. /var/www/html/store)
+    Frontend->>Backend: POST /v1/sites/discover-themes
+    Backend->>Server: Scan wp-content/themes/ in that folder
+    Backend-->>Frontend: Return list of installed themes + active theme
+
+    Note over Frontend,Backend: STEP 3: Confirm Theme & Save Site
+    User->>Frontend: Picks Target Theme (defaults to active theme)
+    Frontend->>Backend: POST /v1/sites (credentials + project + target_theme)
+    Backend->>Backend: Encrypt credentials at rest (Fernet) & save to DB
+    Backend-->>Frontend: 201 Created (Saved Site)
 ```
 
 ---
 
 ### Step 1: Discover WordPress Projects on Server
-- **Method & Route:** `POST /api/v1/sites/discover-projects`
+- **Method & Route:** `POST /v1/sites/discover-projects`
 - **Auth Required:** Yes (`Bearer <token>`)
-- **Purpose:** Verifies server credentials and scans the server to return **ONLY** folders that contain valid WordPress installations (i.e. containing `wp-config.php`). Non-WP directories, system folders, and files are automatically filtered out.
+- **Purpose:** Verifies server credentials and scans the server to return **ONLY** folders that contain valid WordPress installations (i.e. containing `wp-config.php`).
 
 #### Request Body
 ```json
@@ -161,7 +162,8 @@ sequenceDiagram
   "host": "192.168.1.50",
   "username": "deploy_user",
   "password": "SecretPassword123",
-  "ssh_key": null                     // Optional: pass private key string instead of password
+  "ssh_key": null,                    // Optional: pass private key string instead of password
+  "port": null                        // Optional: defaults to 22 (SSH) or 21 (FTP)
 }
 ```
 
@@ -184,17 +186,12 @@ sequenceDiagram
 }
 ```
 
-#### UI Implementation Tips for Step 1:
-1. Show a loading indicator during discovery (connecting and scanning takes ~1-3 seconds).
-2. If `discovered_projects.length === 1`, you can pre-select the project in the UI automatically.
-3. Render `discovered_projects` as a dropdown or radio button list displaying `folder_name` (with `path` as subtext).
-
 ---
 
-### Step 2: Confirm Project & Save Site
-- **Method & Route:** `POST /api/v1/sites`
+### Step 2: Discover Installed Themes for Selected Project
+- **Method & Route:** `POST /v1/sites/discover-themes`
 - **Auth Required:** Yes (`Bearer <token>`)
-- **Purpose:** Saves the site to the user's account. The backend encrypts credentials at rest and checks if **WP-CLI** and **ACF (Advanced Custom Fields)** are active.
+- **Purpose:** Scans `{wp_root_path}/wp-content/themes/` in the chosen project folder and returns all installed themes along with which one is currently active in WordPress.
 
 #### Request Body
 ```json
@@ -203,8 +200,63 @@ sequenceDiagram
   "username": "deploy_user",
   "password": "SecretPassword123",
   "ssh_key": null,
-  "wp_root_path": "/var/www/html/client-store", // Selected from Step 1
-  "name": "Client WooCommerce Store",           // Optional (auto-defaults to folder_name)
+  "port": null,
+  "wp_root_path": "/var/www/html/client-store"
+}
+```
+
+#### Response (`200 OK`)
+```json
+{
+  "status": "success",
+  "active_theme": "astra-child",
+  "themes": [
+    {
+      "name": "Astra Child",
+      "slug": "astra-child",
+      "path": "wp-content/themes/astra-child",
+      "is_active": true
+    },
+    {
+      "name": "Astra",
+      "slug": "astra",
+      "path": "wp-content/themes/astra",
+      "is_active": false
+    },
+    {
+      "name": "Twenty Twenty-Four",
+      "slug": "twentytwentyfour",
+      "path": "wp-content/themes/twentytwentyfour",
+      "is_active": false
+    }
+  ],
+  "message": "Discovered 3 theme(s). Active theme: astra-child"
+}
+```
+
+#### UI Implementation Tips for Step 2:
+1. Pre-select the theme where `is_active === true`.
+2. Display a tag/badge `Active` on the active theme so users easily identify their live theme.
+3. Allow users to select a child theme or custom theme as their target deployment folder.
+
+---
+
+### Step 3: Confirm & Save Site
+- **Method & Route:** `POST /v1/sites`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Purpose:** Saves the verified site and target deployment theme to the database.
+
+#### Request Body
+```json
+{
+  "host": "192.168.1.50",
+  "username": "deploy_user",
+  "password": "SecretPassword123",
+  "ssh_key": null,
+  "port": null,
+  "wp_root_path": "/var/www/html/client-store",
+  "target_theme": "astra-child",                // Selected target theme
+  "name": "Client WooCommerce Store",           // Optional (auto-defaults to folder name or host)
   "url": "https://clientstore.com"              // Optional public URL
 }
 ```
@@ -222,6 +274,8 @@ sequenceDiagram
   "username": "deploy_user",
   "auth_method": "password",
   "wp_root_path": "/var/www/html/client-store",
+  "target_theme": "astra-child",
+  "target_theme_path": "wp-content/themes/astra-child",
   "wp_cli_available": true,
   "acf_active": true,
   "connection_status": "connected",
@@ -233,10 +287,10 @@ sequenceDiagram
 
 ---
 
-## 3. Site Management Endpoints (CRUD & Health)
+## 3. Site Management Endpoints (CRUD & Theme Switching)
 
 ### 3.1 List All User Sites
-- **Method & Route:** `GET /api/v1/sites`
+- **Method & Route:** `GET /v1/sites`
 - **Auth Required:** Yes (`Bearer <token>`)
 
 #### Response (`200 OK`)
@@ -253,6 +307,8 @@ sequenceDiagram
     "username": "deploy_user",
     "auth_method": "password",
     "wp_root_path": "/var/www/html/client-store",
+    "target_theme": "astra-child",
+    "target_theme_path": "wp-content/themes/astra-child",
     "wp_cli_available": true,
     "acf_active": true,
     "connection_status": "connected",
@@ -266,7 +322,7 @@ sequenceDiagram
 ---
 
 ### 3.2 Get Single Site Details
-- **Method & Route:** `GET /api/v1/sites/{site_id}`
+- **Method & Route:** `GET /v1/sites/{site_id}`
 - **Auth Required:** Yes (`Bearer <token>`)
 
 #### Response (`200 OK`)
@@ -282,6 +338,8 @@ sequenceDiagram
   "username": "deploy_user",
   "auth_method": "password",
   "wp_root_path": "/var/www/html/client-store",
+  "target_theme": "astra-child",
+  "target_theme_path": "wp-content/themes/astra-child",
   "wp_cli_available": true,
   "acf_active": true,
   "connection_status": "connected",
@@ -293,12 +351,67 @@ sequenceDiagram
 
 ---
 
-### 3.3 Test / Refresh Site Connection
-- **Method & Route:** `POST /api/v1/sites/{site_id}/test-connection`
+### 3.3 Get Live Themes for an Existing Site
+- **Method & Route:** `GET /v1/sites/{site_id}/themes`
 - **Auth Required:** Yes (`Bearer <token>`)
-- **Purpose:** Manually re-test remote connection and update live WP-CLI / ACF status badges.
+- **Purpose:** Fetches the fresh list of installed themes directly from the remote server for an already-connected site.
 
-#### Response (`200 OK - Connected`)
+#### Response (`200 OK`)
+```json
+{
+  "status": "success",
+  "active_theme": "astra-child",
+  "themes": [
+    {
+      "name": "Astra Child",
+      "slug": "astra-child",
+      "path": "wp-content/themes/astra-child",
+      "is_active": true
+    },
+    {
+      "name": "Astra",
+      "slug": "astra",
+      "path": "wp-content/themes/astra",
+      "is_active": false
+    }
+  ],
+  "message": "Discovered 2 theme(s). Active theme: astra-child"
+}
+```
+
+---
+
+### 3.4 Switch / Set Deployment Target Theme
+- **Method & Route:** `PUT /v1/sites/{site_id}/target-theme`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Purpose:** Switch the target theme where sections, templates, and ACF fields will be deployed.
+
+#### Request Body
+```json
+{
+  "target_theme": "astra-child"
+}
+```
+
+#### Response (`200 OK`)
+```json
+{
+  "id": "65b9999999999abcdef99999",
+  "user_id": "65b1234567890abcdef12345",
+  "name": "Client WooCommerce Store",
+  "target_theme": "astra-child",
+  "target_theme_path": "wp-content/themes/astra-child",
+  "updated_at": "2026-08-13T10:35:00Z"
+}
+```
+
+---
+
+### 3.5 Test / Refresh Site Connection
+- **Method & Route:** `POST /v1/sites/{site_id}/test-connection`
+- **Auth Required:** Yes (`Bearer <token>`)
+
+#### Response (`200 OK`)
 ```json
 {
   "status": "success",
@@ -309,21 +422,10 @@ sequenceDiagram
 }
 ```
 
-#### Response (`200 OK - Failed Connection`)
-```json
-{
-  "status": "error",
-  "connection_type": "ssh",
-  "wp_cli_available": false,
-  "acf_active": false,
-  "message": "Connection test failed: SSH authentication failed: invalid username, password, or key."
-}
-```
-
 ---
 
-### 3.4 Delete a Connected Site
-- **Method & Route:** `DELETE /api/v1/sites/{site_id}`
+### 3.6 Delete a Connected Site
+- **Method & Route:** `DELETE /v1/sites/{site_id}`
 - **Auth Required:** Yes (`Bearer <token>`)
 
 #### Response (`200 OK`)
@@ -337,8 +439,6 @@ sequenceDiagram
 ---
 
 ## 4. TypeScript Type Definitions
-
-For frontend projects using TypeScript, here are the ready-to-use interfaces:
 
 ```typescript
 // --- Authentication ---
@@ -358,7 +458,7 @@ export interface LoginResponse {
   user: UserProfile;
 }
 
-// --- Site Discovery & Creation ---
+// --- Step 1: Projects ---
 export interface DiscoveredProject {
   path: string;
   folder_name: string;
@@ -369,6 +469,7 @@ export interface SiteDiscoverRequest {
   username: string;
   password?: string | null;
   ssh_key?: string | null;
+  port?: number | null;
 }
 
 export interface SiteDiscoverResponse {
@@ -378,14 +479,45 @@ export interface SiteDiscoverResponse {
   message?: string | null;
 }
 
+// --- Step 2: Themes ---
+export interface DiscoveredTheme {
+  name: string;
+  slug: string;
+  path: string;
+  is_active: boolean;
+}
+
+export interface SiteDiscoverThemesRequest {
+  host: string;
+  username: string;
+  password?: string | null;
+  ssh_key?: string | null;
+  port?: number | null;
+  wp_root_path: string;
+}
+
+export interface SiteDiscoverThemesResponse {
+  status: string;
+  active_theme?: string | null;
+  themes: DiscoveredTheme[];
+  message?: string | null;
+}
+
+// --- Step 3: Site Creation & Models ---
 export interface SiteCreateRequest {
   host: string;
   username: string;
   password?: string | null;
   ssh_key?: string | null;
+  port?: number | null;
   wp_root_path: string;
+  target_theme?: string | null;
   name?: string | null;
   url?: string | null;
+}
+
+export interface SetTargetThemeRequest {
+  target_theme: string;
 }
 
 export interface Site {
@@ -399,6 +531,8 @@ export interface Site {
   username: string;
   auth_method: "password" | "ssh_key";
   wp_root_path: string;
+  target_theme?: string | null;
+  target_theme_path?: string | null;
   wp_cli_available: boolean;
   acf_active: boolean;
   connection_status: "connected" | "failed" | "untested";
@@ -418,19 +552,18 @@ export interface SiteTestConnectionResponse {
 
 ---
 
-## 5. Standard Error Responses
+## 5. Standard Error Handling Reference
 
-When an error occurs, the backend returns a standard FastAPI error payload:
-
+FastAPI error structure:
 ```json
 {
-  "detail": "Descriptive error message here"
+  "detail": "Descriptive error message"
 }
 ```
 
-| HTTP Status | Meaning | Typical Scenario |
-| :--- | :--- | :--- |
-| `400 Bad Request` | Invalid input or connection failure | Invalid host, missing parameters, or unable to reach server |
-| `401 Unauthorized` | Authentication failure | Invalid email/password on login, expired/missing JWT token, or incorrect SSH credentials |
-| `404 Not Found` | Resource not found | Site ID does not exist or does not belong to the authenticated user |
-| `422 Unprocessable Entity` | Validation error | Missing required fields in JSON body or invalid email format |
+| HTTP Status | Scenario |
+| :--- | :--- |
+| `400 Bad Request` | Connection failure, invalid server address, or invalid ID format |
+| `401 Unauthorized` | Invalid login credentials, expired token, or server auth failure |
+| `404 Not Found` | Site or requested resource does not exist for the current user |
+| `422 Unprocessable Entity` | Schema validation error (e.g. invalid email format) |
