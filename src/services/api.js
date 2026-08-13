@@ -1,0 +1,49 @@
+// API Client targeting backend URL from VITE_API_URL
+
+const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'https://baboon-shopping-symphonic.ngrok-free.dev/api/v1').replace(/\/$/, '');
+
+export const getAuthHeaders = () => {
+  const token = localStorage.getItem('access_token');
+  return {
+    'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': 'true',
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+};
+
+export const request = async (endpoint, options = {}) => {
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${API_BASE_URL}${cleanEndpoint}`;
+
+  const config = {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...(options.headers || {})
+    }
+  };
+
+  try {
+    const response = await fetch(url, config);
+    
+    if (response.status === 204) return null;
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const errorMessage = data?.detail || data?.message || `HTTP Error ${response.status}: ${response.statusText}`;
+      throw new Error(errorMessage);
+    }
+
+    return data;
+  } catch (error) {
+    console.error(`[API Error] ${options.method || 'GET'} ${url}:`, error.message);
+    throw error;
+  }
+};
+
+export default {
+  baseUrl: API_BASE_URL,
+  getAuthHeaders,
+  request
+};

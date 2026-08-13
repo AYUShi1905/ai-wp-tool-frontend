@@ -1,0 +1,90 @@
+import React, { useState } from 'react';
+import { Bot, Sparkles, Globe, Shield, Zap } from 'lucide-react';
+import { SignInForm } from '../components/auth/SignInForm';
+import { SignUpForm } from '../components/auth/SignUpForm';
+
+export const AuthPage = () => {
+  const [isSignIn, setIsSignIn] = useState(true);
+
+  return (
+    <div className="min-h-screen bg-dark-bg flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden">
+      
+      {/* Decorative Background Glows */}
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center z-10">
+        
+        {/* Left Hero Branding Column */}
+        <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold">
+            <Sparkles className="w-4 h-4 text-brand-400" />
+            <span>AI Remote Site Management Workspace</span>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
+            Manage Multiple Remote Sites with <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-blue-400">Context Isolation</span>
+          </h1>
+
+          <p className="text-sm sm:text-base text-slate-400 max-w-xl leading-relaxed">
+            Execute posts, manage drafts, analyze visual media, and run AI commands on your connected WordPress sites without mixing site contexts or credentials.
+          </p>
+
+          {/* Feature Highlights Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div className="p-3.5 rounded-2xl bg-dark-surface/80 border border-dark-border flex items-start gap-3">
+              <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                <Globe className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <h4 className="text-xs font-semibold text-white">Multi-Site</h4>
+                <p className="text-[11px] text-slate-400">Connect Host URL, User, Pass</p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-dark-surface/80 border border-dark-border flex items-start gap-3">
+              <div className="p-2 bg-brand-500/10 text-brand-400 rounded-xl">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <h4 className="text-xs font-semibold text-white">Context Isolation</h4>
+                <p className="text-[11px] text-slate-400">Strict per-site chat state</p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-dark-surface/80 border border-dark-border flex items-start gap-3">
+              <div className="p-2 bg-purple-500/10 text-purple-400 rounded-xl">
+                <Zap className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <h4 className="text-xs font-semibold text-white">Image Uploads</h4>
+                <p className="text-[11px] text-slate-400">+ Plus attachment support</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Form Card Column */}
+        <div className="lg:col-span-5 w-full">
+          <div className="bg-dark-surface/90 border border-dark-border rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+            
+            {/* Header Brand Badge */}
+            <div className="flex items-center justify-center gap-2 mb-6">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-brand-400 text-white flex items-center justify-center shadow-lg shadow-brand-600/30">
+                <Bot className="w-6 h-6" />
+              </div>
+            </div>
+
+            {/* Auth Form Render */}
+            {isSignIn ? (
+              <SignInForm onToggleMode={() => setIsSignIn(false)} />
+            ) : (
+              <SignUpForm onToggleMode={() => setIsSignIn(true)} />
+            )}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};

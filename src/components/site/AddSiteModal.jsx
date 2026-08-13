@@ -1,0 +1,387 @@
+import React, { useState } from 'react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Key } from 'lucide-react';
+import { Modal } from '../common/Modal';
+import { useSite } from '../../context/SiteContext';
+import { siteService } from '../../services/siteService';
+
+export const AddSiteModal = () => {
+  const { isAddSiteModalOpen, setIsAddSiteModalOpen, addSite } = useSite();
+
+  // Wizard Step State (1: Discover Credentials, 2: Select Project)
+  const [step, setStep] = useState(1);
+
+  // Step 1 Form Inputs
+  const [host, setHost] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [sshKey, setSshKey] = useState('');
+  const [authMethod, setAuthMethod] = useState('password'); // 'password' | 'ssh_key'
+
+  // Step 2 Form Inputs & Discovered Data
+  const [discoveredProjects, setDiscoveredProjects] = useState([]);
+  const [selectedPath, setSelectedPath] = useState('');
+  const [siteName, setSiteName] = useState('');
+  const [siteUrl, setSiteUrl] = useState('');
+
+  // Status & Error handling
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleReset = () => {
+    setStep(1);
+    setHost('');
+    setUsername('');
+    setPassword('');
+    setSshKey('');
+    setDiscoveredProjects([]);
+    setSelectedPath('');
+    setSiteName('');
+    setSiteUrl('');
+    setError('');
+    setIsLoading(false);
+  };
+
+  const handleClose = () => {
+    setIsAddSiteModalOpen(false);
+    handleReset();
+  };
+
+  // STEP 1: Discover Projects
+  const handleDiscoverProjects = async (e) => {
+    e.preventDefault();
+    if (!host.trim()) {
+      setError('Host address is required (e.g. 192.168.1.50 or my-server.com)');
+      return;
+    }
+    if (!username.trim()) {
+      setError('SSH / FTP Username is required');
+      return;
+    }
+    if (authMethod === 'password' && !password.trim()) {
+      setError('Password is required');
+      return;
+    }
+    if (authMethod === 'ssh_key' && !sshKey.trim()) {
+      setError('Private SSH Key is required');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const res = await siteService.discoverProjects({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null
+      });
+
+      if (res.discovered_projects && res.discovered_projects.length > 0) {
+        setDiscoveredProjects(res.discovered_projects);
+        // Pre-select first discovered project
+        setSelectedPath(res.discovered_projects[0].path);
+        setSiteName(res.discovered_projects[0].folder_name);
+        setStep(2);
+      } else {
+        setError('No WordPress installations (wp-config.php) found on this remote host.');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to connect to remote host via SSH/FTP.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // STEP 2: Confirm & Save Site
+  const handleConfirmSave = async (e) => {
+    e.preventDefault();
+    if (!selectedPath) {
+      setError('Please select a discovered WordPress project directory');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const newSite = await siteService.createSite({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        wp_root_path: selectedPath,
+        name: siteName,
+        url: siteUrl
+      });
+
+      addSite(newSite);
+      handleClose();
+    } catch (err) {
+      setError(err.message || 'Failed to save site connection.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isAddSiteModalOpen}
+      onClose={handleClose}
+      title={step === 1 ? "Step 1: Connect Remote Server" : "Step 2: Pick WordPress Installation"}
+      icon={Globe}
+    >
+      {/* Step Wizard Progress Bar */}
+      <div className="flex items-center gap-2 mb-6">
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-500' : 'bg-dark-border'}`} />
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-500' : 'bg-dark-border'}`} />
+      </div>
+
+      {error && (
+        <div className="mb-4 bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
+          {error}
+        </div>
+      )}
+
+      {/* STEP 1 FORM: SERVER CREDENTIALS & DISCOVERY */}
+      {step === 1 && (
+        <form onSubmit={handleDiscoverProjects} className="space-y-4">
+          <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-3 flex items-start gap-2.5">
+            <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-brand-200 leading-relaxed">
+              Enter your SSH/FTP host details. The system will automatically scan remote directories for valid WordPress installations containing <code className="bg-brand-950/60 text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
+            </p>
+          </div>
+
+          {/* Auth Method Selector */}
+          <div className="flex items-center gap-2 p-1 bg-dark-bg border border-dark-border rounded-xl">
+            <button
+              type="button"
+              onClick={() => setAuthMethod('password')}
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'password' ? 'bg-dark-card text-white border border-dark-border shadow-xs' : 'text-slate-400 hover:text-white'}`}
+            >
+              Password Auth
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthMethod('ssh_key')}
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'ssh_key' ? 'bg-dark-card text-white border border-dark-border shadow-xs' : 'text-slate-400 hover:text-white'}`}
+            >
+              SSH Key Auth
+            </button>
+          </div>
+
+          {/* Host Field */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Host Address <span className="text-brand-400">*</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <Globe className="w-4 h-4" />
+              </div>
+              <input
+                type="text"
+                value={host}
+                onChange={(e) => setHost(e.target.value)}
+                placeholder="192.168.1.50 or ssh.myserver.com"
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Username Field */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              SSH / FTP Username <span className="text-brand-400">*</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <User className="w-4 h-4" />
+              </div>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="deploy_user or root"
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Password or SSH Key Input */}
+          {authMethod === 'password' ? (
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Password <span className="text-brand-400">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••••••"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Private SSH Key <span className="text-brand-400">*</span>
+              </label>
+              <textarea
+                value={sshKey}
+                onChange={(e) => setSshKey(e.target.value)}
+                rows={3}
+                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 outline-none resize-none"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-dark-border">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Scanning Server...</span>
+                </>
+              ) : (
+                <>
+                  <span>Discover Projects</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & CONFIRM */}
+      {step === 2 && (
+        <form onSubmit={handleConfirmSave} className="space-y-4">
+          <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Found {discoveredProjects.length} WordPress installation(s) on host</span>
+            </div>
+            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded">
+              SSH Verified
+            </span>
+          </div>
+
+          {/* Discovered Projects Picker */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
+              Select Discovered WordPress Installation <span className="text-brand-400">*</span>
+            </label>
+
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {discoveredProjects.map((proj) => {
+                const isSelected = selectedPath === proj.path;
+                return (
+                  <div
+                    key={proj.path}
+                    onClick={() => {
+                      setSelectedPath(proj.path);
+                      if (!siteName) setSiteName(proj.folder_name);
+                    }}
+                    className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                      isSelected
+                        ? 'bg-brand-600/15 border-brand-500 text-white'
+                        : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                        <Folder className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h5 className="text-xs font-semibold text-white">{proj.folder_name}</h5>
+                        <p className="text-[11px] font-mono text-slate-400">{proj.path}</p>
+                      </div>
+                    </div>
+
+                    {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Optional Site Display Name */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Site Display Name <span className="text-slate-500">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              value={siteName}
+              onChange={(e) => setSiteName(e.target.value)}
+              placeholder="Client WooCommerce Store"
+              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+            />
+          </div>
+
+          {/* Optional Site Public URL */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Public Site URL <span className="text-slate-500">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              value={siteUrl}
+              onChange={(e) => setSiteUrl(e.target.value)}
+              placeholder="https://clientstore.com"
+              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-between pt-3 border-t border-dark-border">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Verifying & Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4" />
+                  <span>Save Site Connection</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+};

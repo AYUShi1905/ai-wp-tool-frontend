@@ -1,0 +1,41 @@
+import { request } from './api';
+
+export const authService = {
+  // POST /api/v1/auth/register
+  register: async ({ full_name, email, password, company_name, phone_number }) => {
+    return await request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        full_name,
+        email,
+        password,
+        company_name: company_name || null,
+        phone_number: phone_number || null
+      })
+    });
+  },
+
+  // POST /api/v1/auth/login
+  login: async ({ email, password }) => {
+    const data = await request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+
+    if (data?.access_token) {
+      localStorage.setItem('access_token', data.access_token);
+    }
+    return data;
+  },
+
+  // GET /api/v1/auth/me
+  getCurrentUser: async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return null;
+    return await request('/auth/me', { method: 'GET' });
+  },
+
+  logout: () => {
+    localStorage.removeItem('access_token');
+  }
+};
