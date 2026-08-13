@@ -40,7 +40,18 @@ export const SignUpForm = ({ onToggleMode }) => {
     } else if (password.length < 6) {
       errors.password = 'Password must be at least 6 characters long.';
       isValid = false;
+    } else if (!/[A-Z]/.test(password)) {
+      errors.password = 'Password must contain at least 1 uppercase letter (A-Z).';
+      isValid = false;
+    } else if (!/[0-9]/.test(password)) {
+      errors.password = 'Password must contain at least 1 number (0-9).';
+      isValid = false;
+    } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      errors.password = 'Password must contain at least 1 special character (e.g. !, @, #, $).';
+      isValid = false;
     }
+
+
 
     if (phoneNumber.trim() && !/^[+]*[(]?[0-9]{1,4}[)]?[-\s./0-9]*$/.test(phoneNumber.trim())) {
       errors.phoneNumber = 'Please enter a valid phone number (digits, +, -).';
@@ -183,7 +194,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               autoComplete="new-password"
               value={password}
               onChange={handlePasswordChange}
-              placeholder="At least 6 characters"
+              placeholder="e.g. Secret123!"
+
               className={`w-full bg-dark-bg border ${
                 fieldErrors.password ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
               } rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-slate-500 outline-none`}

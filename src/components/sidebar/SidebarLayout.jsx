@@ -42,7 +42,7 @@ export const SidebarLayout = () => {
               <MessageSquare className="w-4 h-4" />
             </div>
             <span className="text-xs font-bold text-white uppercase tracking-wider">
-              Workspace Nav
+              Chats
             </span>
           </div>
 
@@ -56,32 +56,6 @@ export const SidebarLayout = () => {
           </div>
         </div>
 
-        {/* Primary Page Navigation Tabs */}
-        <div className="p-3 pb-2 space-y-1 border-b border-dark-border">
-          <button
-            onClick={() => navigateTo('chat')}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-              activeView === 'chat'
-                ? 'bg-brand-600/20 text-brand-300 border border-brand-500/30'
-                : 'text-slate-400 hover:text-white hover:bg-dark-card border border-transparent'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>AI Command Chat</span>
-          </button>
-
-          <button
-            onClick={() => navigateTo('sites')}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-              activeView === 'sites'
-                ? 'bg-brand-600/20 text-brand-300 border border-brand-500/30'
-                : 'text-slate-400 hover:text-white hover:bg-dark-card border border-transparent'
-            }`}
-          >
-            <Globe className="w-4 h-4" />
-            <span>Site Operations Center</span>
-          </button>
-        </div>
 
         {/* Start New Chat Action Button */}
         <div className="p-3 pb-1">
@@ -177,7 +151,11 @@ export const SidebarLayout = () => {
 
         {/* Sidebar Footer: User Profile & Sign Out */}
         <div className="p-3 border-t border-dark-border bg-dark-card/30 space-y-2">
-          <div className="flex items-center justify-between p-2 rounded-xl bg-dark-card border border-dark-border">
+          <div className={`flex items-center justify-between p-2 rounded-xl border transition-all ${
+            activeView === 'profile'
+              ? 'bg-brand-600/15 border-brand-500/40 text-white shadow-sm'
+              : 'bg-dark-card border-dark-border'
+          }`}>
             <button
               onClick={() => navigateTo('profile')}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-800/60 transition-colors group"
@@ -190,12 +168,18 @@ export const SidebarLayout = () => {
                   className="w-8 h-8 rounded-xl object-cover ring-2 ring-dark-border group-hover:ring-brand-500 transition-all shrink-0"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-xl bg-slate-800 group-hover:bg-brand-600/20 text-slate-300 group-hover:text-brand-300 flex items-center justify-center text-xs font-bold ring-2 ring-dark-border group-hover:ring-brand-500/50 transition-all shrink-0">
-                  {user?.full_name?.[0] || user?.name?.[0] || 'U'}
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold ring-2 transition-all shrink-0 ${
+                  activeView === 'profile'
+                    ? 'bg-brand-600 text-white ring-brand-400'
+                    : 'bg-slate-800 group-hover:bg-brand-600/20 text-slate-300 group-hover:text-brand-300 ring-dark-border group-hover:ring-brand-500/50'
+                }`}>
+                  {user?.full_name?.[0] || user?.name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-white truncate group-hover:text-brand-300 transition-colors">
+                <p className={`text-xs font-semibold truncate transition-colors ${
+                  activeView === 'profile' ? 'text-white' : 'text-slate-200 group-hover:text-brand-300'
+                }`}>
                   {user?.full_name || user?.name || 'User Account'}
                 </p>
                 <p className="text-[10px] text-slate-400 font-mono truncate">
@@ -213,6 +197,7 @@ export const SidebarLayout = () => {
             </button>
           </div>
         </div>
+
 
       </aside>
 

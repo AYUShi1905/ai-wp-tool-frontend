@@ -85,10 +85,11 @@ export const SiteManagementPage = () => {
       }
     } catch (err) {
       setDiscoveredProjects([]);
-    } fontally: {
+    } finally {
       setIsScanningProjects(false);
     }
   };
+
 
   const fetchThemes = async (siteId) => {
     if (!siteId) return;

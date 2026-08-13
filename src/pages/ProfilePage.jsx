@@ -38,7 +38,29 @@ export const ProfilePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (password && password.trim()) {
+      if (password.length < 6) {
+        setError('New password must be at least 6 characters long.');
+        return;
+      }
+      if (!/[A-Z]/.test(password)) {
+        setError('New password must contain at least 1 uppercase letter (A-Z).');
+        return;
+      }
+      if (!/[0-9]/.test(password)) {
+        setError('New password must contain at least 1 number (0-9).');
+        return;
+      }
+      if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+        setError('New password must contain at least 1 special character (e.g. !, @, #, $).');
+        return;
+      }
+    }
+
+
     setIsSubmitting(true);
+
 
     try {
       await updateProfile({
