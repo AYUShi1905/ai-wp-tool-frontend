@@ -87,6 +87,18 @@ export const AuthProvider = ({ children }) => {
     showToast('Signed out successfully.', 'info');
   };
 
+  const updateProfile = async (profileData) => {
+    try {
+      const updatedUser = await authService.updateProfile(profileData);
+      setUser(prev => ({ ...prev, ...(updatedUser || profileData) }));
+      showToast('Profile details updated successfully!', 'success');
+      return updatedUser;
+    } catch (err) {
+      showToast(err.message || 'Failed to update profile details.', 'error');
+      throw err;
+    }
+  };
+
   if (loading) {
     return (
       <div className="h-screen w-screen bg-dark-bg text-white flex items-center justify-center">
@@ -99,11 +111,12 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, showToast }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, updateProfile, showToast }}>
       {children}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </AuthContext.Provider>
   );
+
 };
 
 

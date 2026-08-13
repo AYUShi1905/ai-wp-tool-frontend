@@ -118,6 +118,37 @@ sequenceDiagram
 
 ---
 
+### 1.4 Update Current User Profile
+- **Method & Route:** `PUT /v1/auth/me`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Purpose:** Update profile details (full name, company name, phone number) or change password.
+
+#### Request Body (All fields optional)
+```json
+{
+  "full_name": "Sarah Connor",
+  "company_name": "Resistance Inc",
+  "phone_number": "+9876543210",
+  "password": "NewSecretPassword123!" // Optional new password
+}
+```
+
+#### Response (`200 OK`)
+```json
+{
+  "id": "65b1234567890abcdef12345",
+  "full_name": "Sarah Connor",
+  "email": "sarah@agency.com",
+  "company_name": "Resistance Inc",
+  "phone_number": "+9876543210",
+  "is_active": true,
+  "created_at": "2026-08-13T10:00:00Z"
+}
+```
+
+---
+
+
 ## 2. The 3-Step "Add Site" Wizard Flow
 
 Adding a site is structured as a 3-step wizard that auto-discovers projects and themes directly on the remote server:

@@ -35,7 +35,22 @@ export const authService = {
     return await request('/auth/me', { method: 'GET' });
   },
 
+  // PUT /api/v1/auth/me
+  updateProfile: async ({ full_name, company_name, phone_number, password }) => {
+    const body = {};
+    if (full_name !== undefined) body.full_name = full_name || null;
+    if (company_name !== undefined) body.company_name = company_name || null;
+    if (phone_number !== undefined) body.phone_number = phone_number || null;
+    if (password && password.trim()) body.password = password.trim();
+
+    return await request('/auth/me', {
+      method: 'PUT',
+      body: JSON.stringify(body)
+    });
+  },
+
   logout: () => {
     localStorage.removeItem('access_token');
   }
 };
+

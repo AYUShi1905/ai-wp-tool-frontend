@@ -1,118 +1,246 @@
-import React from 'react';
-import { User, Mail, Building, Phone, ShieldCheck, Calendar, BadgeCheck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, Mail, Building, Phone, Calendar, BadgeCheck, Lock, Save, Loader2, Eye, EyeOff } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { useAuth } from '../../context/AuthContext';
 
 export const UserProfileModal = ({ isOpen, onClose, user }) => {
+  const { updateProfile } = useAuth();
+
+  const [fullName, setFullName] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setFullName(user.full_name || user.name || '');
+      setCompanyName(user.company_name || '');
+      setPhoneNumber(user.phone_number || '');
+      setPassword('');
+      setError('');
+    }
+  }, [user, isOpen]);
+
   if (!isOpen) return null;
 
-  const displayName = user?.full_name || user?.name || 'User Account';
   const email = user?.email || 'Not specified';
-  const company = user?.company_name || 'Individual Account';
-  const phone = user?.phone_number || 'Not specified';
   const isActive = user?.is_active !== false;
   const createdAt = user?.created_at 
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : 'Registered User';
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsSubmitting(true);
+
+    try {
+      await updateProfile({
+        full_name: fullName,
+        company_name: companyName,
+        phone_number: phoneNumber,
+        password: password ? password : undefined
+      });
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Failed to update profile details.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="User Profile Details"
+      title="Edit Profile Details"
       icon={User}
     >
-      <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         
-        {/* Profile Avatar Header Banner */}
+        {/* Profile Header Card */}
         <div className="bg-dark-card border border-dark-border rounded-2xl p-4 flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center text-xl font-bold shadow-lg shadow-brand-600/20 shrink-0">
-            {displayName[0]?.toUpperCase() || 'U'}
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center text-lg font-bold shadow-lg shadow-brand-600/20 shrink-0">
+            {fullName[0]?.toUpperCase() || email[0]?.toUpperCase() || 'U'}
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h4 className="text-base font-bold text-white truncate">{displayName}</h4>
+              <h4 className="text-sm font-bold text-white truncate">{fullName || 'User Profile'}</h4>
               <BadgeCheck className="w-4 h-4 text-brand-400 shrink-0" />
             </div>
             <p className="text-xs text-slate-400 font-mono truncate mt-0.5">{email}</p>
             
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-2">
               <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/20 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isActive ? 'Active Member' : 'Inactive Account'}
+                {isActive ? 'Active Account' : 'Inactive Account'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Read-Only Details Grid */}
-        <div className="space-y-3">
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
+            {error}
+          </div>
+        )}
+
+        {/* Form Inputs Grid */}
+        <div className="space-y-3.5">
           <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Account Profile Information (Read-Only)
+            Personal & Company Details
           </h5>
 
+          {/* Full Name */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Full Name
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <User className="w-4 h-4" />
+              </div>
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Sarah Connor"
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Email Address (Read Only) */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Email Address <span className="text-slate-500">(Read-Only)</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <Mail className="w-4 h-4" />
+              </div>
+              <input
+                type="email"
+                value={email}
+                disabled
+                className="w-full bg-dark-bg/60 border border-dark-border/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-400 font-mono outline-none cursor-not-allowed"
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            
-            {/* Full Name */}
-            <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                <User className="w-3.5 h-3.5 text-brand-400" />
-                <span>Full Name</span>
+            {/* Company Name */}
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Company / Agency
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Building className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Resistance Inc"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
+                />
               </div>
-              <p className="text-xs font-semibold text-white truncate">{displayName}</p>
-            </div>
-
-            {/* Email Address */}
-            <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                <Mail className="w-3.5 h-3.5 text-purple-400" />
-                <span>Email Address</span>
-              </div>
-              <p className="text-xs font-mono font-semibold text-white truncate">{email}</p>
-            </div>
-
-            {/* Company / Agency Name */}
-            <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                <Building className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Company / Agency</span>
-              </div>
-              <p className="text-xs font-semibold text-white truncate">{company}</p>
             </div>
 
             {/* Phone Number */}
-            <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                <Phone className="w-3.5 h-3.5 text-amber-400" />
-                <span>Phone Number</span>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Phone Number
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+9876543210"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white font-mono outline-none"
+                />
               </div>
-              <p className="text-xs font-mono font-semibold text-white truncate">{phone}</p>
             </div>
-
-            {/* Member Registration Date */}
-            <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1 col-span-1 sm:col-span-2">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                <Calendar className="w-3.5 h-3.5 text-brand-400" />
-                <span>Registration Date</span>
-              </div>
-              <p className="text-xs font-semibold text-white truncate">{createdAt}</p>
-            </div>
-
           </div>
+
+          {/* New Password (Optional) */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Change Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <Lock className="w-4 h-4" />
+              </div>
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••••••"
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white font-mono outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                title={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Registration Date Info */}
+          <div className="p-2.5 bg-dark-bg border border-dark-border rounded-xl flex items-center justify-between text-xs text-slate-400">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-brand-400" />
+              <span>Member Since</span>
+            </div>
+            <span className="font-semibold text-white">{createdAt}</span>
+          </div>
+
         </div>
 
-        {/* Close Button Footer */}
-        <div className="flex items-center justify-end pt-3 border-t border-dark-border">
+        {/* Footer Buttons */}
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-dark-border">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-dark-card hover:bg-slate-800 text-white text-xs font-semibold border border-dark-border transition-all"
+            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
           >
-            Close
+            Cancel
+          </button>
+          
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>Save Changes</span>
+              </>
+            )}
           </button>
         </div>
 
-      </div>
+      </form>
     </Modal>
   );
 };
+
