@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const SignInForm = ({ onToggleMode }) => {
@@ -7,6 +7,7 @@ export const SignInForm = ({ onToggleMode }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -18,14 +19,49 @@ export const SignInForm = ({ onToggleMode }) => {
     }
   }, []);
 
+  const validate = () => {
+    const errors = { email: '', password: '' };
+    let isValid = true;
+
+    if (!email.trim()) {
+      errors.email = 'Email address is required.';
+      isValid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = 'Please enter a valid email address (e.g. sarah@agency.com).';
+      isValid = false;
+    }
+
+    if (!password) {
+      errors.password = 'Password is required.';
+      isValid = false;
+    }
+
+    setFieldErrors(errors);
+    return isValid;
+  };
+
+  const handleEmailChange = (e) => {
+    setEmail(e.target.value);
+    if (fieldErrors.email) {
+      setFieldErrors(prev => ({ ...prev, email: '' }));
+    }
+  };
+
+  const handlePasswordChange = (e) => {
+    setPassword(e.target.value);
+    if (fieldErrors.password) {
+      setFieldErrors(prev => ({ ...prev, password: '' }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError('Please fill in all fields');
+    setError('');
+
+    if (!validate()) {
       return;
     }
 
-    setError('');
     setIsSubmitting(true);
 
     try {
@@ -49,12 +85,14 @@ export const SignInForm = ({ onToggleMode }) => {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3.5 rounded-xl text-center leading-relaxed">
-          {error}
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3.5 rounded-xl text-center leading-relaxed flex items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      <form method="post" action="#" onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="#" onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Email Field */}
         <div>
           <label htmlFor="email" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
             Work Email
@@ -69,14 +107,22 @@ export const SignInForm = ({ onToggleMode }) => {
               type="email"
               autoComplete="username"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              onChange={handleEmailChange}
               placeholder="sarah@agency.com"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-dark-border focus:border-brand-500 focus:ring-brand-500'
+              } rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none`}
             />
           </div>
+          {fieldErrors.email && (
+            <p className="text-[11px] text-red-400 mt-1.5 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fieldErrors.email}</span>
+            </p>
+          )}
         </div>
 
+        {/* Password Field */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="password" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -93,10 +139,11 @@ export const SignInForm = ({ onToggleMode }) => {
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              onChange={handlePasswordChange}
               placeholder="••••••••••••"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-dark-border focus:border-brand-500 focus:ring-brand-500'
+              } rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none`}
             />
             <button
               type="button"
@@ -107,8 +154,13 @@ export const SignInForm = ({ onToggleMode }) => {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+          {fieldErrors.password && (
+            <p className="text-[11px] text-red-400 mt-1.5 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fieldErrors.password}</span>
+            </p>
+          )}
         </div>
-
 
         <button
           type="submit"
@@ -129,7 +181,6 @@ export const SignInForm = ({ onToggleMode }) => {
         </button>
       </form>
 
-
       <div className="text-center pt-2 border-t border-dark-border">
         <p className="text-xs text-slate-400">
           Don't have an account?{' '}
@@ -145,3 +196,4 @@ export const SignInForm = ({ onToggleMode }) => {
     </div>
   );
 };
+

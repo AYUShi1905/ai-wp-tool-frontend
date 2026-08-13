@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Mail, Lock, Building, Phone, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Lock, Building, Phone, ArrowRight, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const SignUpForm = ({ onToggleMode }) => {
@@ -10,17 +10,75 @@ export const SignUpForm = ({ onToggleMode }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({ fullName: '', email: '', password: '', phoneNumber: '' });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const validate = () => {
+    const errors = { fullName: '', email: '', password: '', phoneNumber: '' };
+    let isValid = true;
+
+    if (!fullName.trim()) {
+      errors.fullName = 'Full name is required.';
+      isValid = false;
+    } else if (fullName.trim().length < 2) {
+      errors.fullName = 'Name must be at least 2 characters long.';
+      isValid = false;
+    }
+
+    if (!email.trim()) {
+      errors.email = 'Work email address is required.';
+      isValid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = 'Please enter a valid email address (e.g. sarah@agency.com).';
+      isValid = false;
+    }
+
+    if (!password) {
+      errors.password = 'Password is required.';
+      isValid = false;
+    } else if (password.length < 6) {
+      errors.password = 'Password must be at least 6 characters long.';
+      isValid = false;
+    }
+
+    if (phoneNumber.trim() && !/^[+]*[(]?[0-9]{1,4}[)]?[-\s./0-9]*$/.test(phoneNumber.trim())) {
+      errors.phoneNumber = 'Please enter a valid phone number (digits, +, -).';
+      isValid = false;
+    }
+
+    setFieldErrors(errors);
+    return isValid;
+  };
+
+  const handleNameChange = (e) => {
+    setFullName(e.target.value);
+    if (fieldErrors.fullName) setFieldErrors(prev => ({ ...prev, fullName: '' }));
+  };
+
+  const handleEmailChange = (e) => {
+    setEmail(e.target.value);
+    if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
+  };
+
+  const handlePasswordChange = (e) => {
+    setPassword(e.target.value);
+    if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
+  };
+
+  const handlePhoneChange = (e) => {
+    setPhoneNumber(e.target.value);
+    if (fieldErrors.phoneNumber) setFieldErrors(prev => ({ ...prev, phoneNumber: '' }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !password.trim()) {
-      setError('Please fill in all required fields');
+    setError('');
+
+    if (!validate()) {
       return;
     }
 
-    setError('');
     setIsSubmitting(true);
 
     try {
@@ -42,12 +100,14 @@ export const SignUpForm = ({ onToggleMode }) => {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl text-center leading-relaxed">
-          {error}
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl text-center leading-relaxed flex items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      <form method="post" action="#" onSubmit={handleSubmit} className="space-y-3.5">
+      <form method="post" action="#" onSubmit={handleSubmit} noValidate className="space-y-3.5">
+        {/* Full Name */}
         <div>
           <label htmlFor="signup-name" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Full Name <span className="text-brand-400">*</span>
@@ -62,14 +122,22 @@ export const SignUpForm = ({ onToggleMode }) => {
               type="text"
               autoComplete="name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
+              onChange={handleNameChange}
               placeholder="Sarah Connor"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
             />
           </div>
+          {fieldErrors.fullName && (
+            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fieldErrors.fullName}</span>
+            </p>
+          )}
         </div>
 
+        {/* Work Email */}
         <div>
           <label htmlFor="signup-email" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Work Email <span className="text-brand-400">*</span>
@@ -84,14 +152,22 @@ export const SignUpForm = ({ onToggleMode }) => {
               type="email"
               autoComplete="username"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              onChange={handleEmailChange}
               placeholder="sarah@agency.com"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
             />
           </div>
+          {fieldErrors.email && (
+            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fieldErrors.email}</span>
+            </p>
+          )}
         </div>
 
+        {/* Password */}
         <div>
           <label htmlFor="signup-password" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
             Password <span className="text-brand-400">*</span>
@@ -106,10 +182,11 @@ export const SignUpForm = ({ onToggleMode }) => {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="At least 8 characters"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              onChange={handlePasswordChange}
+              placeholder="At least 6 characters"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.password ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-slate-500 outline-none`}
             />
             <button
               type="button"
@@ -120,10 +197,15 @@ export const SignUpForm = ({ onToggleMode }) => {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+          {fieldErrors.password && (
+            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              <span>{fieldErrors.password}</span>
+            </p>
+          )}
         </div>
 
-
-
+        {/* Optional Company & Phone */}
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
@@ -145,12 +227,20 @@ export const SignUpForm = ({ onToggleMode }) => {
             <input
               type="text"
               value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
+              onChange={handlePhoneChange}
               placeholder="+1234567890"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className={`w-full bg-dark-bg border ${
+                fieldErrors.phoneNumber ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
+              } rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
             />
           </div>
         </div>
+        {fieldErrors.phoneNumber && (
+          <p className="text-[11px] text-red-400 mt-0.5 font-medium flex items-center gap-1">
+            <AlertCircle className="w-3 h-3" />
+            <span>{fieldErrors.phoneNumber}</span>
+          </p>
+        )}
 
         <button
           type="submit"
@@ -186,3 +276,4 @@ export const SignUpForm = ({ onToggleMode }) => {
     </div>
   );
 };
+
