@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash } from 'lucide-react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -21,11 +21,13 @@ export const AddSiteModal = () => {
   // Step 2 Discovered Projects & Selection
   const [discoveredProjects, setDiscoveredProjects] = useState([]);
   const [selectedPath, setSelectedPath] = useState('');
+  const [projectSearchQuery, setProjectSearchQuery] = useState('');
 
   // Step 3 Discovered Themes & Selection
   const [discoveredThemes, setDiscoveredThemes] = useState([]);
   const [activeThemeSlug, setActiveThemeSlug] = useState('');
   const [targetTheme, setTargetTheme] = useState('');
+  const [themeSearchQuery, setThemeSearchQuery] = useState('');
   const [siteName, setSiteName] = useState('');
   const [siteUrl, setSiteUrl] = useState('');
 
@@ -42,9 +44,11 @@ export const AddSiteModal = () => {
     setPort('');
     setDiscoveredProjects([]);
     setSelectedPath('');
+    setProjectSearchQuery('');
     setDiscoveredThemes([]);
     setActiveThemeSlug('');
     setTargetTheme('');
+    setThemeSearchQuery('');
     setSiteName('');
     setSiteUrl('');
     setError('');
@@ -168,6 +172,26 @@ export const AddSiteModal = () => {
       setIsLoading(false);
     }
   };
+
+  // Filter Discovered Projects by Search Query
+  const filteredProjects = discoveredProjects.filter((proj) => {
+    const query = projectSearchQuery.toLowerCase().trim();
+    if (!query) return true;
+    return (
+      proj.folder_name?.toLowerCase().includes(query) ||
+      proj.path?.toLowerCase().includes(query)
+    );
+  });
+
+  // Filter Discovered Themes by Search Query
+  const filteredThemes = discoveredThemes.filter((t) => {
+    const query = themeSearchQuery.toLowerCase().trim();
+    if (!query) return true;
+    return (
+      t.name?.toLowerCase().includes(query) ||
+      t.slug?.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <Modal
@@ -357,42 +381,67 @@ export const AddSiteModal = () => {
             </span>
           </div>
 
-          {/* Discovered Projects Picker */}
+          {/* Search Projects Input Bar */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Select WordPress Installation <span className="text-brand-400">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+                Select WordPress Installation <span className="text-brand-400">*</span>
+              </label>
+              <span className="text-[10px] text-slate-500 font-mono">
+                Showing {filteredProjects.length} of {discoveredProjects.length}
+              </span>
+            </div>
 
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-              {discoveredProjects.map((proj) => {
-                const isSelected = selectedPath === proj.path;
-                return (
-                  <div
-                    key={proj.path}
-                    onClick={() => {
-                      setSelectedPath(proj.path);
-                      if (!siteName) setSiteName(proj.folder_name);
-                    }}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
-                      isSelected
-                        ? 'bg-brand-600/15 border-brand-500 text-white'
-                        : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
-                        <Folder className="w-4 h-4" />
+            <div className="relative mb-2">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <Search className="w-3.5 h-3.5" />
+              </div>
+              <input
+                type="text"
+                value={projectSearchQuery}
+                onChange={(e) => setProjectSearchQuery(e.target.value)}
+                placeholder="Search projects by name or path..."
+                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+              />
+            </div>
+
+            {/* Discovered Projects List */}
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {filteredProjects.length === 0 ? (
+                <div className="p-4 text-center text-xs text-slate-500 bg-dark-bg border border-dark-border rounded-xl">
+                  No WordPress projects match "{projectSearchQuery}"
+                </div>
+              ) : (
+                filteredProjects.map((proj) => {
+                  const isSelected = selectedPath === proj.path;
+                  return (
+                    <div
+                      key={proj.path}
+                      onClick={() => {
+                        setSelectedPath(proj.path);
+                        if (!siteName) setSiteName(proj.folder_name);
+                      }}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                        isSelected
+                          ? 'bg-brand-600/15 border-brand-500 text-white'
+                          : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                          <Folder className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h5 className="text-xs font-semibold text-white truncate">{proj.folder_name}</h5>
+                          <p className="text-[11px] font-mono text-slate-400 truncate">{proj.path}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <h5 className="text-xs font-semibold text-white truncate">{proj.folder_name}</h5>
-                        <p className="text-[11px] font-mono text-slate-400 truncate">{proj.path}</p>
-                      </div>
+
+                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
                     </div>
-
-                    {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -444,17 +493,43 @@ export const AddSiteModal = () => {
 
           {/* Theme Picker */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Select Target Deployment Theme <span className="text-brand-400">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+                Select Target Deployment Theme <span className="text-brand-400">*</span>
+              </label>
+              {discoveredThemes.length > 3 && (
+                <span className="text-[10px] text-slate-500 font-mono">
+                  Showing {filteredThemes.length} of {discoveredThemes.length}
+                </span>
+              )}
+            </div>
+
+            {discoveredThemes.length > 3 && (
+              <div className="relative mb-2">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Search className="w-3.5 h-3.5" />
+                </div>
+                <input
+                  type="text"
+                  value={themeSearchQuery}
+                  onChange={(e) => setThemeSearchQuery(e.target.value)}
+                  placeholder="Search installed themes..."
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+                />
+              </div>
+            )}
 
             {discoveredThemes.length === 0 ? (
               <div className="p-3 bg-dark-bg border border-dark-border rounded-xl text-xs text-slate-400 text-center">
                 No themes found. You can enter a target theme slug manually or save default.
               </div>
+            ) : filteredThemes.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-500 bg-dark-bg border border-dark-border rounded-xl">
+                No themes match "{themeSearchQuery}"
+              </div>
             ) : (
-              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-                {discoveredThemes.map((t) => {
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                {filteredThemes.map((t) => {
                   const isSelected = targetTheme === t.slug;
                   return (
                     <div
@@ -552,4 +627,5 @@ export const AddSiteModal = () => {
     </Modal>
   );
 };
+
 
