@@ -8,17 +8,23 @@ export const SiteProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
+  
+  const [chats, setChats] = useState([]);
+  const [activeChatId, setActiveChatId] = useState(null);
+  
   const [messages, setMessages] = useState({});
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  // ONLY fetch sites from API when the user is signed in!
+  // Sync sites from API when user is signed in
   useEffect(() => {
     const fetchSites = async () => {
       const token = localStorage.getItem('access_token');
       if (!isAuthenticated || !token) {
         setSites([]);
         setActiveSiteId(null);
+        setChats([]);
+        setActiveChatId(null);
         return;
       }
 
@@ -27,13 +33,30 @@ export const SiteProvider = ({ children }) => {
         if (Array.isArray(liveSites) && liveSites.length > 0) {
           setSites(liveSites);
           setActiveSiteId(liveSites[0].id);
+
+          // Create a chat session for each real live site
+          const initialChatList = liveSites.map(site => ({
+            id: `chat_site_${site.id}`,
+            title: site.name || site.siteLabel || 'WordPress Site',
+            siteId: site.id,
+            lastMessage: `Connected to ${site.name || site.siteLabel || 'Site'}`,
+            timestamp: 'Just now'
+          }));
+
+          setChats(initialChatList);
+          setActiveChatId(initialChatList[0].id);
         } else {
           setSites([]);
           setActiveSiteId(null);
+          setChats([]);
+          setActiveChatId(null);
         }
       } catch (err) {
         console.error('Error fetching user sites:', err.message);
         setSites([]);
+        setActiveSiteId(null);
+        setChats([]);
+        setActiveChatId(null);
       }
     };
 
@@ -41,15 +64,115 @@ export const SiteProvider = ({ children }) => {
   }, [isAuthenticated]);
 
   const activeSite = sites.find(s => s.id === activeSiteId) || sites[0] || null;
-  const activeMessages = activeSiteId ? (messages[activeSiteId] || []) : [];
+  const activeChat = chats.find(c => c.id === activeChatId) || chats[0] || null;
+
+  // Active messages based on activeChatId, fallback to activeSiteId
+  const activeMessages = activeChatId
+    ? (messages[activeChatId] || [])
+    : (activeSiteId ? (messages[activeSiteId] || []) : []);
+
+  const selectChat = (chatId) => {
+    setActiveChatId(chatId);
+    const chat = chats.find(c => c.id === chatId);
+    if (chat && chat.siteId) {
+      setActiveSiteId(chat.siteId);
+    }
+  };
+
+  const selectSite = (siteId) => {
+    setActiveSiteId(siteId);
+    const existingChat = chats.find(c => c.siteId === siteId);
+    if (existingChat) {
+      setActiveChatId(existingChat.id);
+    } else {
+      const siteObj = sites.find(s => s.id === siteId);
+      const newChatId = `chat_site_${siteId}_${Date.now()}`;
+      const newChat = {
+        id: newChatId,
+        title: siteObj?.name || siteObj?.siteLabel || 'WordPress Site',
+        siteId: siteId,
+        lastMessage: 'Session started',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setChats(prev => [newChat, ...prev]);
+      setActiveChatId(newChatId);
+    }
+  };
+
+  const createNewChat = () => {
+    const newChatId = `chat_${Date.now()}`;
+    const targetSite = activeSite || sites[0] || null;
+    const chatTitle = targetSite
+      ? `Chat (${targetSite.name || targetSite.siteLabel})`
+      : `New Chat ${chats.length + 1}`;
+
+    const newChat = {
+      id: newChatId,
+      title: chatTitle,
+      siteId: targetSite?.id || null,
+      lastMessage: 'Chat initialized',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setChats(prev => [newChat, ...prev]);
+    setActiveChatId(newChatId);
+
+    const initText = targetSite
+      ? `🎉 Started new chat session for **${targetSite.name || 'Remote Site'}**!\n\nAll actions in this conversation are isolated to this site context. How can I help you?`
+      : `🎉 New chat session started! Connect or select a site from top dropdown to begin.`;
+
+    setMessages(prev => ({
+      ...prev,
+      [newChatId]: [
+        {
+          id: `msg_init_${Date.now()}`,
+          sender: 'assistant',
+          text: initText,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          attachments: []
+        }
+      ]
+    }));
+  };
+
+  const deleteChat = (chatId) => {
+    setChats(prev => {
+      const remaining = prev.filter(c => c.id !== chatId);
+      if (activeChatId === chatId && remaining.length > 0) {
+        setActiveChatId(remaining[0].id);
+        if (remaining[0].siteId) setActiveSiteId(remaining[0].siteId);
+      } else if (remaining.length === 0) {
+        setActiveChatId(null);
+      }
+      return remaining;
+    });
+
+    setMessages(prev => {
+      const updated = { ...prev };
+      delete updated[chatId];
+      return updated;
+    });
+  };
 
   const addSite = (newSite) => {
     setSites(prev => [newSite, ...prev]);
     setActiveSiteId(newSite.id);
 
+    const newChatId = `chat_site_${newSite.id}_${Date.now()}`;
+    const newChat = {
+      id: newChatId,
+      title: newSite.name || newSite.siteLabel || 'New Site',
+      siteId: newSite.id,
+      lastMessage: `Connected via ${(newSite.connection_type || 'SSH').toUpperCase()}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setChats(prev => [newChat, ...prev]);
+    setActiveChatId(newChatId);
+
     setMessages(prev => ({
       ...prev,
-      [newSite.id]: [
+      [newChatId]: [
         {
           id: `msg_init_${Date.now()}`,
           sender: 'assistant',
@@ -62,10 +185,6 @@ export const SiteProvider = ({ children }) => {
         }
       ]
     }));
-  };
-
-  const selectSite = (siteId) => {
-    setActiveSiteId(siteId);
   };
 
   const deleteSite = async (siteId) => {
@@ -83,7 +202,21 @@ export const SiteProvider = ({ children }) => {
   };
 
   const sendMessage = (text, attachments = []) => {
-    if (!activeSiteId) return;
+    const targetChatId = activeChatId || `chat_${Date.now()}`;
+
+    // If no active chat existed, create one automatically
+    if (!activeChatId) {
+      const targetSite = activeSite || sites[0] || null;
+      const newChat = {
+        id: targetChatId,
+        title: targetSite ? `Chat (${targetSite.name || targetSite.siteLabel})` : 'New Conversation',
+        siteId: targetSite?.id || null,
+        lastMessage: text,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setChats(prev => [newChat, ...prev]);
+      setActiveChatId(targetChatId);
+    }
 
     const userMsg = {
       id: `msg_user_${Date.now()}`,
@@ -95,16 +228,30 @@ export const SiteProvider = ({ children }) => {
 
     setMessages(prev => ({
       ...prev,
-      [activeSiteId]: [...(prev[activeSiteId] || []), userMsg]
+      [targetChatId]: [...(prev[targetChatId] || []), userMsg]
+    }));
+
+    // Update lastMessage in chat list
+    setChats(prev => prev.map(c => {
+      if (c.id === targetChatId) {
+        return {
+          ...c,
+          lastMessage: text || (attachments.length > 0 ? `${attachments.length} attachment(s)` : 'Message sent'),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      }
+      return c;
     }));
 
     setTimeout(() => {
-      let aiResponseText = `Targeting **${activeSite?.name || 'active site'}** at \`${activeSite?.wp_root_path}\`.`;
+      let aiResponseText = activeSite
+        ? `Targeting **${activeSite.name || activeSite.siteLabel}** at \`${activeSite.wp_root_path || '/var/www/html'}\`.`
+        : `No active site connected yet. Connect a WordPress site via top right "Add Site".`;
       
       if (attachments.length > 0) {
         aiResponseText += `\n\nI processed your ${attachments.length} attached image(s) (\`${attachments.map(a => a.name).join(', ')}\`). Would you like me to upload them to your WordPress media directory?`;
-      } else {
-        aiResponseText += `\n\nExecuting WP-CLI command on host \`${activeSite?.host}\` as \`${activeSite?.username}\`. Done!`;
+      } else if (activeSite) {
+        aiResponseText += `\n\nExecuting WP-CLI command on host \`${activeSite.host || 'remote-host'}\` as \`${activeSite.username || 'admin'}\`. Done!`;
       }
 
       const aiMsg = {
@@ -117,7 +264,19 @@ export const SiteProvider = ({ children }) => {
 
       setMessages(prev => ({
         ...prev,
-        [activeSiteId]: [...(prev[activeSiteId] || []), aiMsg]
+        [targetChatId]: [...(prev[targetChatId] || []), aiMsg]
+      }));
+
+      // Update chat lastMessage after AI response
+      setChats(prev => prev.map(c => {
+        if (c.id === targetChatId) {
+          return {
+            ...c,
+            lastMessage: aiResponseText.split('\n')[0].replace(/\*\*/g, ''),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+        }
+        return c;
       }));
     }, 1000);
   };
@@ -128,11 +287,17 @@ export const SiteProvider = ({ children }) => {
         sites,
         activeSite,
         activeSiteId,
+        chats,
+        activeChat,
+        activeChatId,
         activeMessages,
         isAddSiteModalOpen,
         setIsAddSiteModalOpen,
         isSidebarOpen,
         setIsSidebarOpen,
+        selectChat,
+        createNewChat,
+        deleteChat,
         addSite,
         selectSite,
         deleteSite,
@@ -145,3 +310,5 @@ export const SiteProvider = ({ children }) => {
 };
 
 export const useSite = () => useContext(SiteContext);
+
+
