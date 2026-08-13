@@ -1,11 +1,11 @@
 import React from 'react';
-import { Menu, Plus, Sparkles, Bot, LogOut, User as UserIcon } from 'lucide-react';
+import { Menu, Plus, Sparkles, Bot, LogOut, Settings, User as UserIcon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { SiteSelectorDropdown } from '../site/SiteSelectorDropdown';
 
 export const ChatHeader = () => {
-  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen } = useSite();
+  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, setIsSiteManagementOpen } = useSite();
   const { user, logout } = useAuth();
 
   return (
@@ -43,6 +43,15 @@ export const ChatHeader = () => {
         {/* Active Site Selector Dropdown */}
         <SiteSelectorDropdown />
 
+        {/* Manage Sites Settings Button */}
+        <button
+          onClick={() => setIsSiteManagementOpen(true)}
+          className="p-2 text-slate-400 hover:text-white hover:bg-dark-card rounded-xl border border-dark-border transition-all"
+          title="Manage Sites & Settings"
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+
         {/* Top-Right "Add Site" Button */}
         <button
           onClick={() => setIsAddSiteModalOpen(true)}
@@ -51,6 +60,7 @@ export const ChatHeader = () => {
           <Plus className="w-4 h-4" />
           <span className="hidden md:inline">Add Site</span>
         </button>
+
 
         <div className="h-5 w-px bg-dark-border mx-0.5 hidden sm:block" />
 

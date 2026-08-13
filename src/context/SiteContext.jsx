@@ -14,6 +14,7 @@ export const SiteProvider = ({ children }) => {
   
   const [messages, setMessages] = useState({});
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
+  const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Sync sites from API when user is signed in
@@ -187,6 +188,38 @@ export const SiteProvider = ({ children }) => {
     }));
   };
 
+  const updateTargetTheme = async (siteId, targetTheme) => {
+    try {
+      const updated = await siteService.setTargetTheme(siteId, targetTheme);
+      setSites(prev => prev.map(s => s.id === siteId ? { ...s, ...updated, target_theme: targetTheme } : s));
+      return updated;
+    } catch (err) {
+      console.error('Failed to set target theme:', err.message);
+      throw err;
+    }
+  };
+
+  const testSiteConnection = async (siteId) => {
+    try {
+      const res = await siteService.testConnection(siteId);
+      setSites(prev => prev.map(s => {
+        if (s.id === siteId) {
+          return {
+            ...s,
+            wp_cli_available: res.wp_cli_available,
+            acf_active: res.acf_active,
+            connection_status: res.status === 'success' ? 'connected' : 'failed'
+          };
+        }
+        return s;
+      }));
+      return res;
+    } catch (err) {
+      console.error('Failed to test connection:', err.message);
+      throw err;
+    }
+  };
+
   const deleteSite = async (siteId) => {
     try {
       await siteService.deleteSite(siteId);
@@ -293,6 +326,8 @@ export const SiteProvider = ({ children }) => {
         activeMessages,
         isAddSiteModalOpen,
         setIsAddSiteModalOpen,
+        isSiteManagementOpen,
+        setIsSiteManagementOpen,
         isSidebarOpen,
         setIsSidebarOpen,
         selectChat,
@@ -301,6 +336,8 @@ export const SiteProvider = ({ children }) => {
         addSite,
         selectSite,
         deleteSite,
+        updateTargetTheme,
+        testSiteConnection,
         sendMessage
       }}
     >

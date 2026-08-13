@@ -4,6 +4,7 @@ import { SidebarLayout } from '../components/sidebar/SidebarLayout';
 import { MessageList } from '../components/chat/MessageList';
 import { ChatInput } from '../components/chat/ChatInput';
 import { AddSiteModal } from '../components/site/AddSiteModal';
+import { SiteManagementModal } from '../components/site/SiteManagementModal';
 
 export const ChatPage = () => {
   return (
@@ -28,6 +29,10 @@ export const ChatPage = () => {
 
       {/* Global Add Site Modal */}
       <AddSiteModal />
+
+      {/* Global Site Management & Settings Modal */}
+      <SiteManagementModal />
     </div>
   );
 };
+
