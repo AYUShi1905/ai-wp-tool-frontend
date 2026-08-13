@@ -7,6 +7,8 @@ import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
 
 export const SidebarLayout = () => {
   const { 
+    activeView,
+    navigateTo,
     sites,
     chats = [], 
     activeChatId, 
@@ -18,7 +20,6 @@ export const SidebarLayout = () => {
   } = useSite();
 
   const { user, logout } = useAuth();
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   if (!isSidebarOpen) return null;
@@ -41,7 +42,7 @@ export const SidebarLayout = () => {
               <MessageSquare className="w-4 h-4" />
             </div>
             <span className="text-xs font-bold text-white uppercase tracking-wider">
-              Chats
+              Workspace Nav
             </span>
           </div>
 
@@ -55,10 +56,40 @@ export const SidebarLayout = () => {
           </div>
         </div>
 
+        {/* Primary Page Navigation Tabs */}
+        <div className="p-3 pb-2 space-y-1 border-b border-dark-border">
+          <button
+            onClick={() => navigateTo('chat')}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+              activeView === 'chat'
+                ? 'bg-brand-600/20 text-brand-300 border border-brand-500/30'
+                : 'text-slate-400 hover:text-white hover:bg-dark-card border border-transparent'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>AI Command Chat</span>
+          </button>
+
+          <button
+            onClick={() => navigateTo('sites')}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+              activeView === 'sites'
+                ? 'bg-brand-600/20 text-brand-300 border border-brand-500/30'
+                : 'text-slate-400 hover:text-white hover:bg-dark-card border border-transparent'
+            }`}
+          >
+            <Globe className="w-4 h-4" />
+            <span>Site Operations Center</span>
+          </button>
+        </div>
+
         {/* Start New Chat Action Button */}
         <div className="p-3 pb-1">
           <button
-            onClick={createNewChat}
+            onClick={() => {
+              createNewChat();
+              navigateTo('chat');
+            }}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-dark-card hover:bg-slate-800/80 border border-dark-border hover:border-slate-700 text-slate-200 hover:text-white font-medium text-xs shadow-sm transition-all group"
           >
             <Plus className="w-4 h-4 text-brand-400 group-hover:scale-110 transition-transform duration-200" />
@@ -78,19 +109,23 @@ export const SidebarLayout = () => {
             </div>
           ) : (
             chats.map((chat) => {
-              const isSelected = activeChatId === chat.id;
+              const isSelected = activeChatId === chat.id && activeView === 'chat';
               const associatedSite = sites.find(s => s.id === chat.siteId);
 
               return (
                 <div
                   key={chat.id}
-                  onClick={() => selectChat(chat.id)}
+                  onClick={() => {
+                    selectChat(chat.id);
+                    navigateTo('chat');
+                  }}
                   className={`group relative w-full flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-all ${
                     isSelected
                       ? 'bg-brand-600/15 border border-brand-500/30 text-white shadow-sm'
                       : 'hover:bg-dark-card text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
+
                   <div className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-slate-800/80 text-slate-400'}`}>
                     <MessageSquare className="w-4 h-4" />
                   </div>
@@ -144,8 +179,9 @@ export const SidebarLayout = () => {
         <div className="p-3 border-t border-dark-border bg-dark-card/30 space-y-2">
           <div className="flex items-center justify-between p-2 rounded-xl bg-dark-card border border-dark-border">
             <button
-              onClick={() => setIsProfileModalOpen(true)}
+              onClick={() => navigateTo('profile')}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-800/60 transition-colors group"
+              title="Open Account Profile Page"
             >
               {user?.avatar ? (
                 <img
@@ -180,19 +216,13 @@ export const SidebarLayout = () => {
 
       </aside>
 
-      {/* Read-Only User Profile Details Modal */}
-      <UserProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-        user={user}
-      />
-
       {/* Sign-Out Confirmation Modal */}
       <SignOutConfirmModal
         isOpen={isSignOutModalOpen}
         onClose={() => setIsSignOutModalOpen(false)}
         onConfirm={logout}
       />
+
     </>
   );
 };

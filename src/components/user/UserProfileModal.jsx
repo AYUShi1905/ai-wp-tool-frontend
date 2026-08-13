@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Building, Phone, Calendar, BadgeCheck, Lock, Save, Loader2, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Building, Phone, Calendar, BadgeCheck, Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useAuth } from '../../context/AuthContext';
 
 export const UserProfileModal = ({ isOpen, onClose, user }) => {
   const { updateProfile } = useAuth();
 
+  const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -21,6 +22,7 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
       setPhoneNumber(user.phone_number || '');
       setPassword('');
       setError('');
+      setIsEditing(false);
     }
   }, [user, isOpen]);
 
@@ -44,7 +46,7 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
         phone_number: phoneNumber,
         password: password ? password : undefined
       });
-      onClose();
+      setIsEditing(false);
     } catch (err) {
       setError(err.message || 'Failed to update profile details.');
     } finally {
@@ -55,32 +57,47 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Profile Details"
+      onClose={() => {
+        setIsEditing(false);
+        onClose();
+      }}
+      title={isEditing ? "Edit Profile Details" : "User Profile Details"}
       icon={User}
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="space-y-5">
         
         {/* Profile Header Card */}
-        <div className="bg-dark-card border border-dark-border rounded-2xl p-4 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center text-lg font-bold shadow-lg shadow-brand-600/20 shrink-0">
-            {fullName[0]?.toUpperCase() || email[0]?.toUpperCase() || 'U'}
+        <div className="bg-dark-card border border-dark-border rounded-2xl p-4 flex items-center justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center text-lg font-bold shadow-lg shadow-brand-600/20 shrink-0">
+              {fullName[0]?.toUpperCase() || email[0]?.toUpperCase() || 'U'}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-white truncate">{fullName || 'User Profile'}</h4>
+                <BadgeCheck className="w-4 h-4 text-brand-400 shrink-0" />
+              </div>
+              <p className="text-xs text-slate-400 font-mono truncate mt-0.5">{email}</p>
+              
+              <div className="mt-1 flex items-center gap-2">
+                <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/20 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {isActive ? 'Active Account' : 'Inactive Account'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white truncate">{fullName || 'User Profile'}</h4>
-              <BadgeCheck className="w-4 h-4 text-brand-400 shrink-0" />
-            </div>
-            <p className="text-xs text-slate-400 font-mono truncate mt-0.5">{email}</p>
-            
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/20 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isActive ? 'Active Account' : 'Inactive Account'}
-              </span>
-            </div>
-          </div>
+          {!isEditing && (
+            <button
+              onClick={() => setIsEditing(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-semibold transition-all shrink-0"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Profile</span>
+            </button>
+          )}
         </div>
 
         {error && (
@@ -89,158 +106,225 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
           </div>
         )}
 
-        {/* Form Inputs Grid */}
-        <div className="space-y-3.5">
-          <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Personal & Company Details
-          </h5>
+        {/* MODE 1: READ-ONLY VIEW (DEFAULT) */}
+        {!isEditing ? (
+          <div className="space-y-4">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Account Profile Information
+            </h5>
 
-          {/* Full Name */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Full Name
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                <User className="w-4 h-4" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Full Name */}
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
+                  <User className="w-3.5 h-3.5 text-brand-400" />
+                  <span>Full Name</span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate">{fullName || 'Not specified'}</p>
               </div>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Sarah Connor"
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
-              />
+
+              {/* Email Address */}
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
+                  <Mail className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Email Address</span>
+                </div>
+                <p className="text-xs font-mono font-semibold text-white truncate">{email}</p>
+              </div>
+
+              {/* Company / Agency */}
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
+                  <Building className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Company / Agency</span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate">{companyName || 'Individual Account'}</p>
+              </div>
+
+              {/* Phone Number */}
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
+                  <Phone className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Phone Number</span>
+                </div>
+                <p className="text-xs font-mono font-semibold text-white truncate">{phoneNumber || 'Not specified'}</p>
+              </div>
+
+              {/* Member Registration Date */}
+              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1 col-span-1 sm:col-span-2">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
+                  <Calendar className="w-3.5 h-3.5 text-brand-400" />
+                  <span>Registration Date</span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate">{createdAt}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end pt-3 border-t border-dark-border">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2 rounded-xl bg-dark-card hover:bg-slate-800 text-white text-xs font-semibold border border-dark-border transition-all"
+              >
+                Close
+              </button>
             </div>
           </div>
+        ) : (
+          /* MODE 2: EDIT FORM */
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Edit Account Information
+            </h5>
 
-          {/* Email Address (Read Only) */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Email Address <span className="text-slate-500">(Read-Only)</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                type="email"
-                value={email}
-                disabled
-                className="w-full bg-dark-bg/60 border border-dark-border/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-400 font-mono outline-none cursor-not-allowed"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Company Name */}
+            {/* Full Name */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Company / Agency
+                Full Name
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                  <Building className="w-4 h-4" />
+                  <User className="w-4 h-4" />
                 </div>
                 <input
                   type="text"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Resistance Inc"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Sarah Connor"
                   className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
                 />
               </div>
             </div>
 
-            {/* Phone Number */}
+            {/* Email Address (Read Only) */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Phone Number
+                Email Address <span className="text-slate-500">(Read-Only)</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                  <Phone className="w-4 h-4" />
+                  <Mail className="w-4 h-4" />
                 </div>
                 <input
-                  type="text"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="+9876543210"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white font-mono outline-none"
+                  type="email"
+                  value={email}
+                  disabled
+                  className="w-full bg-dark-bg/60 border border-dark-border/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-400 font-mono outline-none cursor-not-allowed"
                 />
               </div>
             </div>
-          </div>
 
-          {/* New Password (Optional) */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Change Password <span className="text-slate-500">(Leave blank to keep existing)</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                <Lock className="w-4 h-4" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Company Name */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Company / Agency
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                    <Building className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Resistance Inc"
+                    className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
               </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••••••"
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white font-mono outline-none"
-              />
+
+              {/* Phone Number */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Phone Number
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="text"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="+9876543210"
+                    className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white font-mono outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* New Password (Optional) */}
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Change Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••••••"
+                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white font-mono outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Edit Mode Buttons */}
+            <div className="flex items-center justify-between pt-3 border-t border-dark-border">
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                title={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setIsEditing(false)}
+                className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Profile</span>
               </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      <span>Save Changes</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
+        )}
 
-          {/* Registration Date Info */}
-          <div className="p-2.5 bg-dark-bg border border-dark-border rounded-xl flex items-center justify-between text-xs text-slate-400">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-brand-400" />
-              <span>Member Since</span>
-            </div>
-            <span className="font-semibold text-white">{createdAt}</span>
-          </div>
-
-        </div>
-
-        {/* Footer Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-dark-border">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
-          >
-            Cancel
-          </button>
-          
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Save Changes</span>
-              </>
-            )}
-          </button>
-        </div>
-
-      </form>
+      </div>
     </Modal>
   );
 };
+
 

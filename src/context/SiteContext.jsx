@@ -7,6 +7,7 @@ const SiteContext = createContext();
 
 export const SiteProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
+  const [activeView, setActiveView] = useState('chat'); // 'chat' | 'sites' | 'profile'
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
   
@@ -18,6 +19,11 @@ export const SiteProvider = ({ children }) => {
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [toast, setToast] = useState(null);
+
+  const navigateTo = (viewName) => {
+    setActiveView(viewName);
+  };
+
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
@@ -356,6 +362,9 @@ export const SiteProvider = ({ children }) => {
   return (
     <SiteContext.Provider
       value={{
+        activeView,
+        setActiveView,
+        navigateTo,
         sites,
         activeSite,
         activeSiteId,
@@ -382,6 +391,7 @@ export const SiteProvider = ({ children }) => {
         showToast
       }}
     >
+
       {children}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </SiteContext.Provider>

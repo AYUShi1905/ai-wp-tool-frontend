@@ -1,0 +1,663 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
+  Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
+  Eye, EyeOff, Edit3, ArrowLeft 
+} from 'lucide-react';
+import { useSite } from '../context/SiteContext';
+import { siteService } from '../services/siteService';
+
+export const SiteManagementPage = () => {
+  const { 
+    sites, 
+    activeSiteId, 
+    selectSite, 
+    deleteSite, 
+    updateSite, 
+    testSiteConnection, 
+    setIsAddSiteModalOpen,
+    showToast
+  } = useSite();
+
+  const [selectedSiteId, setSelectedSiteId] = useState(null);
+  const [isEditingSite, setIsEditingSite] = useState(false);
+  
+  // Form State
+  const [siteName, setSiteName] = useState('');
+  const [siteUrl, setSiteUrl] = useState('');
+  const [host, setHost] = useState('');
+  const [port, setPort] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [wpRootPath, setWpRootPath] = useState('');
+
+  // Discovered Root Paths / Projects
+  const [discoveredProjects, setDiscoveredProjects] = useState([]);
+  const [isScanningProjects, setIsScanningProjects] = useState(false);
+
+  // Theme state
+  const [themes, setThemes] = useState([]);
+  const [activeThemeSlug, setActiveThemeSlug] = useState('');
+  const [selectedTargetTheme, setSelectedTargetTheme] = useState('');
+  const [isFetchingThemes, setIsFetchingThemes] = useState(false);
+  
+  // Status & Notifications
+  const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const site = sites.find(s => s.id === selectedSiteId) || sites[0] || null;
+
+  useEffect(() => {
+    const targetId = activeSiteId || (sites[0]?.id || null);
+    setSelectedSiteId(targetId);
+  }, [activeSiteId, sites]);
+
+  useEffect(() => {
+    if (site) {
+      setSiteName(site.name || site.siteLabel || '');
+      setSiteUrl(site.url || '');
+      setHost(site.host || '');
+      setPort(site.port || 22);
+      setUsername(site.username || '');
+      setPassword('');
+      setWpRootPath(site.wp_root_path || '');
+      setSelectedTargetTheme(site.target_theme || '');
+      setIsEditingSite(false);
+      setError('');
+      setSuccessMsg('');
+
+      fetchThemes(site.id);
+      fetchProjects(site.id);
+    }
+  }, [selectedSiteId]);
+
+  const fetchProjects = async (siteId) => {
+    if (!siteId) return;
+    setIsScanningProjects(true);
+    try {
+      const res = await siteService.discoverProjectsForSite(siteId);
+      if (res.discovered_projects) {
+        setDiscoveredProjects(res.discovered_projects);
+      }
+    } catch (err) {
+      setDiscoveredProjects([]);
+    } fontally: {
+      setIsScanningProjects(false);
+    }
+  };
+
+  const fetchThemes = async (siteId) => {
+    if (!siteId) return;
+    setIsFetchingThemes(true);
+    try {
+      const res = await siteService.getSiteThemes(siteId);
+      if (res.themes) {
+        setThemes(res.themes);
+        setActiveThemeSlug(res.active_theme || '');
+      }
+    } catch (err) {
+      setThemes([]);
+    } finally {
+      setIsFetchingThemes(false);
+    }
+  };
+
+  const handleSaveChanges = async (e) => {
+    if (e) e.preventDefault();
+
+    const targetSiteId = site?.id || activeSiteId || (sites[0]?.id || null);
+    if (!targetSiteId) {
+      setError('No valid site selected to update.');
+      return;
+    }
+
+    setIsSaving(true);
+    setError('');
+    setSuccessMsg('');
+
+    try {
+      const updateData = {
+        name: siteName || null,
+        url: siteUrl || null,
+        host: host || null,
+        port: port ? Number(port) : null,
+        username: username || null,
+        wp_root_path: wpRootPath || null,
+        target_theme: selectedTargetTheme || null
+      };
+
+      if (password && password.trim()) {
+        updateData.password = password;
+      }
+
+      await siteService.updateSite(targetSiteId, updateData);
+      await updateSite(targetSiteId, updateData);
+
+      setSuccessMsg('Site configuration updated successfully!');
+      if (showToast) showToast('Site settings saved successfully!', 'success');
+      setPassword('');
+      setIsEditingSite(false);
+    } catch (err) {
+      setError(err.message || 'Failed to update site configuration.');
+      if (showToast) showToast(err.message || 'Failed to update site configuration.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleTestConnection = async () => {
+    if (!site) return;
+    setIsTesting(true);
+    setTestResult(null);
+    setError('');
+    try {
+      const res = await testSiteConnection(site.id);
+      setTestResult(res);
+      if (showToast) {
+        showToast(res.status === 'success' ? 'Connection test passed!' : 'Connection test failed', res.status === 'success' ? 'success' : 'error');
+      }
+    } catch (err) {
+      setError(err.message || 'Connection test failed.');
+      if (showToast) showToast(err.message || 'Connection test failed', 'error');
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  const handleDeleteSite = async () => {
+    if (!site) return;
+    if (window.confirm(`Are you sure you want to disconnect site "${site.name || site.host}"?`)) {
+      await deleteSite(site.id);
+      const remaining = sites.filter(s => s.id !== site.id);
+      if (remaining.length > 0) {
+        setSelectedSiteId(remaining[0].id);
+      }
+    }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-dark-bg text-slate-100 overflow-hidden">
+      {/* Top Page Banner Header */}
+      <div className="px-6 py-4 border-b border-dark-border bg-dark-surface/80 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-brand-500/10 text-brand-400 rounded-2xl border border-brand-500/20 shadow-sm">
+            <Server className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-white tracking-tight">
+              {isEditingSite ? "Edit Site Settings & Server Configuration" : "Remote Site Operations Center"}
+            </h2>
+            <p className="text-xs text-slate-400">
+              Manage remote WordPress servers, SSH/FTP credentials, and deployment themes
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setIsAddSiteModalOpen(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition-all shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add New Site</span>
+        </button>
+      </div>
+
+      {/* Main Container Layout */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Column: Sites Navigation List */}
+        <div className="w-72 border-r border-dark-border bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
+          <div className="space-y-2">
+            <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+              Connected Sites ({sites.length})
+            </div>
+
+            {sites.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 bg-dark-card/50 rounded-2xl border border-dark-border">
+                No remote sites connected yet.
+              </div>
+            ) : (
+              sites.map((s) => {
+                const isSelected = selectedSiteId === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setSelectedSiteId(s.id);
+                      selectSite(s.id);
+                    }}
+                    className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all ${
+                      isSelected
+                        ? 'bg-brand-600/15 border border-brand-500/40 text-white shadow-sm'
+                        : 'hover:bg-dark-card text-slate-400 hover:text-slate-200 border border-transparent'
+                    }`}
+                  >
+                    <div className={`p-2 rounded-xl shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-slate-800 text-slate-400'}`}>
+                      <Globe className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-xs font-semibold truncate ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                        {s.name || s.siteLabel || 'Site'}
+                      </p>
+                      <p className="text-[10px] font-mono text-slate-500 truncate">
+                        {s.host}:{s.port || 22}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Right Main Body View */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-5xl mx-auto">
+          {!site ? (
+            <div className="flex flex-col items-center justify-center h-full text-center text-slate-400">
+              <Globe className="w-16 h-16 mb-4 text-slate-600" />
+              <h3 className="text-lg font-bold text-white">No Site Selected</h3>
+              <p className="text-xs text-slate-500 max-w-sm mt-1">Select a site from the left list or click "Add New Site" to connect a remote WordPress installation.</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              
+              {/* Site Header Banner */}
+              <div className="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-4">
+                  <div className="p-3.5 rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                    <Globe className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-white">{site.name || site.siteLabel || 'WordPress Site'}</h3>
+                      <span className="text-[10px] uppercase bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20">
+                        {(site.connection_type || 'SSH').toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-slate-400 mt-1">{site.host}:{site.port || 22}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleTestConnection}
+                    disabled={isTesting}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
+                    <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
+                  </button>
+
+                  {!isEditingSite && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSite(true)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-semibold transition-all shrink-0"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span>Edit Site Settings</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {error && (
+                <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {successMsg && (
+                <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              {testResult && (
+                <div className={`p-4 rounded-2xl border text-xs flex items-center justify-between ${testResult.status === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{testResult.message || 'Connection verified successfully.'}</span>
+                  </div>
+                  <div className="flex items-center gap-3 font-mono text-xs">
+                    <span>WP-CLI: <strong>{testResult.wp_cli_available ? 'Yes' : 'No'}</strong></span>
+                    <span>ACF: <strong>{testResult.acf_active ? 'Active' : 'Inactive'}</strong></span>
+                  </div>
+                </div>
+              )}
+
+              {/* MODE 1: READ-ONLY VIEW (DEFAULT) */}
+              {!isEditingSite ? (
+                <div className="space-y-5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Server & Installation Specifications
+                  </h4>
+
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Display Name */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                        <Globe className="w-3.5 h-3.5 text-brand-400" />
+                        <span>Site Display Name</span>
+                      </div>
+                      <p className="text-sm font-semibold text-white truncate">{site.name || site.siteLabel || 'WordPress Site'}</p>
+                    </div>
+
+                    {/* Public Site URL */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                        <Globe className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Public Site URL</span>
+                      </div>
+                      <p className="text-sm font-mono font-semibold text-white truncate">{site.url || 'Not configured'}</p>
+                    </div>
+
+                    {/* Host & Port */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                        <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Host & Port</span>
+                      </div>
+                      <p className="text-sm font-mono font-semibold text-white truncate">{site.host}:{site.port || 22}</p>
+                    </div>
+
+                    {/* Username */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                        <Key className="w-3.5 h-3.5 text-amber-400" />
+                        <span>SSH / FTP Username</span>
+                      </div>
+                      <p className="text-sm font-mono font-semibold text-white truncate">{site.username || 'deploy_user'}</p>
+                    </div>
+
+                    {/* WP Root Path */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2">
+                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                        <Folder className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>WordPress Root Directory Path</span>
+                      </div>
+                      <p className="text-sm font-mono font-semibold text-white truncate">{site.wp_root_path || 'Not specified'}</p>
+                    </div>
+
+                    {/* Target Theme */}
+                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                          <Palette className="w-3.5 h-3.5 text-purple-400" />
+                          <span>Target Deployment Theme</span>
+                        </div>
+                        {activeThemeSlug && (
+                          <span className="text-[10px] bg-purple-500/20 text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-500/30">
+                            Active: {activeThemeSlug}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-mono font-semibold text-white truncate">{selectedTargetTheme || site.target_theme || 'Default Theme'}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-dark-border">
+                    <button
+                      type="button"
+                      onClick={handleDeleteSite}
+                      className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Disconnect Site</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSite(true)}
+                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span>Edit Site Settings</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* MODE 2: EDITABLE FORM */
+                <form onSubmit={handleSaveChanges} className="space-y-6">
+                  {/* General Site Info */}
+                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-brand-400" />
+                      General Site Information
+                    </h4>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          Site Display Name
+                        </label>
+                        <input
+                          type="text"
+                          value={siteName}
+                          onChange={(e) => setSiteName(e.target.value)}
+                          placeholder="Client WooCommerce Store"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          Public Site URL
+                        </label>
+                        <input
+                          type="text"
+                          value={siteUrl}
+                          onChange={(e) => setSiteUrl(e.target.value)}
+                          placeholder="https://clientstore.com"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Server Details */}
+                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                      <HardDrive className="w-4 h-4 text-brand-400" />
+                      Server & Network Details
+                    </h4>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="col-span-2">
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          Host Address
+                        </label>
+                        <input
+                          type="text"
+                          value={host}
+                          onChange={(e) => setHost(e.target.value)}
+                          placeholder="192.168.1.50 or myserver.com"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          Port Number
+                        </label>
+                        <input
+                          type="number"
+                          value={port}
+                          onChange={(e) => setPort(e.target.value)}
+                          placeholder="22"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          SSH / FTP Username
+                        </label>
+                        <input
+                          type="text"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="deploy_user"
+                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                          Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••••••••••"
+                            className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white font-mono outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* WordPress Root Path Dropdown Selection */}
+                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <Folder className="w-4 h-4 text-emerald-400" />
+                        WordPress Root Directory
+                      </h4>
+
+                      <button
+                        type="button"
+                        onClick={() => fetchProjects(site.id)}
+                        disabled={isScanningProjects}
+                        className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isScanningProjects ? 'animate-spin' : ''}`} />
+                        <span>{isScanningProjects ? 'Scanning...' : 'Re-scan Projects'}</span>
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      <select
+                        value={wpRootPath}
+                        onChange={(e) => setWpRootPath(e.target.value)}
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none cursor-pointer"
+                      >
+                        {wpRootPath && !discoveredProjects.some(p => p.path === wpRootPath) && (
+                          <option value={wpRootPath}>Current: {wpRootPath}</option>
+                        )}
+                        {discoveredProjects.map((p) => (
+                          <option key={p.path} value={p.path}>
+                            📁 {p.folder_name} — ({p.path})
+                          </option>
+                        ))}
+                        {discoveredProjects.length === 0 && !wpRootPath && (
+                          <option value="">No root paths loaded. Click "Re-scan Projects".</option>
+                        )}
+                      </select>
+
+                      <input
+                        type="text"
+                        value={wpRootPath}
+                        onChange={(e) => setWpRootPath(e.target.value)}
+                        placeholder="/var/www/html/custom-wp-dir"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Target Theme Selection */}
+                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-purple-400" />
+                        Target Deployment Theme
+                      </h4>
+
+                      <button
+                        type="button"
+                        onClick={() => fetchThemes(site.id)}
+                        disabled={isFetchingThemes}
+                        className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isFetchingThemes ? 'animate-spin' : ''}`} />
+                        <span>Refresh Themes</span>
+                      </button>
+                    </div>
+
+                    <select
+                      value={selectedTargetTheme}
+                      onChange={(e) => setSelectedTargetTheme(e.target.value)}
+                      className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                    >
+                      {themes.length === 0 ? (
+                        <option value={site.target_theme || ''}>{site.target_theme || 'Select or default theme'}</option>
+                      ) : (
+                        themes.map((t) => (
+                          <option key={t.slug} value={t.slug}>
+                            {t.name} ({t.slug}) {t.is_active ? '— Active Theme' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+
+                  {/* Actions Bar */}
+                  <div className="flex items-center justify-between pt-4 border-t border-dark-border">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSite(false)}
+                      className="flex items-center gap-2 text-xs text-slate-400 hover:text-white"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Cancel Editing</span>
+                    </button>
+
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleDeleteSite}
+                        className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Disconnect Site</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleSaveChanges}
+                        disabled={isSaving}
+                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>{isSaving ? 'Saving Changes...' : 'Save Site Settings'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

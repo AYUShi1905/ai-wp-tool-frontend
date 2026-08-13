@@ -4,7 +4,7 @@ import { useSite } from '../../context/SiteContext';
 import { SiteSelectorDropdown } from '../site/SiteSelectorDropdown';
 
 export const ChatHeader = () => {
-  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, setIsSiteManagementOpen } = useSite();
+  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, navigateTo } = useSite();
 
   return (
     <header className="h-16 bg-dark-surface border-b border-dark-border px-4 sm:px-6 flex items-center justify-between shrink-0 z-30">
@@ -19,13 +19,16 @@ export const ChatHeader = () => {
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 text-white flex items-center justify-center shadow-lg shadow-brand-600/30">
+        <div 
+          onClick={() => navigateTo('chat')}
+          className="flex items-center gap-2.5 cursor-pointer group"
+        >
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 text-white flex items-center justify-center shadow-lg shadow-brand-600/30 group-hover:scale-105 transition-transform">
             <Bot className="w-5 h-5" />
           </div>
           <div className="hidden sm:flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold text-white tracking-tight">AI Multi-Site Tool</span>
+              <span className="text-sm font-bold text-white tracking-tight group-hover:text-brand-300 transition-colors">AI Multi-Site Tool</span>
               <span className="text-[10px] bg-brand-500/20 text-brand-300 px-1.5 py-0.2 rounded font-semibold uppercase">
                 WP Core
               </span>
@@ -43,9 +46,9 @@ export const ChatHeader = () => {
 
         {/* Manage Sites Settings Button */}
         <button
-          onClick={() => setIsSiteManagementOpen(true)}
+          onClick={() => navigateTo('sites')}
           className="p-2 text-slate-400 hover:text-white hover:bg-dark-card rounded-xl border border-dark-border transition-all"
-          title="Manage Sites & Settings"
+          title="Manage Sites & Operations Page"
         >
           <Settings className="w-4 h-4" />
         </button>
@@ -62,6 +65,7 @@ export const ChatHeader = () => {
     </header>
   );
 };
+
 
 
 
