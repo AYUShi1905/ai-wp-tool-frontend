@@ -55,16 +55,61 @@ export const siteService = {
 
   // GET /api/v1/sites/{site_id}
   getSiteById: async (siteId) => {
+    if (!siteId) return null;
     return await request(`/sites/${siteId}`, { method: 'GET' });
+  },
+
+  // PUT /api/v1/sites/{site_id}
+  updateSite: async (siteId, siteData) => {
+    if (!siteId) throw new Error("Site ID is required for update");
+    console.log(`[API Call] PUT /sites/${siteId} with payload:`, siteData);
+    try {
+      const res = await request(`/sites/${siteId}`, {
+        method: 'PUT',
+        body: JSON.stringify(siteData)
+      });
+      console.log(`[API Response] PUT /sites/${siteId} success:`, res);
+      return res;
+    } catch (err) {
+      console.warn(`[API Warning] PUT /sites/${siteId} error:`, err.message);
+      // If 405 Method Not Allowed occurs on PUT /sites/{site_id}, fallback to target-theme endpoint if updating target theme
+      if (err.message?.includes('405') || err.message?.includes('Method Not Allowed')) {
+        if (siteData.target_theme) {
+          const themeRes = await siteService.setTargetTheme(siteId, siteData.target_theme);
+          return { ...siteData, ...themeRes };
+        }
+      }
+      throw err;
+    }
+  },
+
+  // GET /api/v1/sites/{site_id}/discover-projects
+  discoverProjectsForSite: async (siteId) => {
+    if (!siteId) return { discovered_projects: [] };
+    try {
+      return await request(`/sites/${siteId}/discover-projects`, { method: 'GET' });
+    } catch (err) {
+      if (err.message?.includes('405') || err.message?.includes('Method Not Allowed')) {
+        try {
+          return await request(`/sites/${siteId}/discover-projects`, { method: 'POST' });
+        } catch (fbErr) {
+          console.warn('Fallback POST discover-projects failed:', fbErr.message);
+          return { discovered_projects: [] };
+        }
+      }
+      throw err;
+    }
   },
 
   // GET /api/v1/sites/{site_id}/themes
   getSiteThemes: async (siteId) => {
+    if (!siteId) return { themes: [] };
     return await request(`/sites/${siteId}/themes`, { method: 'GET' });
   },
 
   // PUT /api/v1/sites/{site_id}/target-theme
   setTargetTheme: async (siteId, targetTheme) => {
+    if (!siteId) throw new Error("Site ID is required for target theme");
     return await request(`/sites/${siteId}/target-theme`, {
       method: 'PUT',
       body: JSON.stringify({ target_theme: targetTheme })
@@ -73,11 +118,15 @@ export const siteService = {
 
   // POST /api/v1/sites/{site_id}/test-connection
   testConnection: async (siteId) => {
+    if (!siteId) throw new Error("Site ID is required for test connection");
     return await request(`/sites/${siteId}/test-connection`, { method: 'POST' });
   },
 
   // DELETE /api/v1/sites/{site_id}
   deleteSite: async (siteId) => {
+    if (!siteId) return null;
     return await request(`/sites/${siteId}`, { method: 'DELETE' });
   }
 };
+
+

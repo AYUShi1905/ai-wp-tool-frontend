@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Globe, Server, ShieldCheck, Terminal, CheckCircle, 
-  Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, HardDrive, Key
+  Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, 
+  HardDrive, Folder, Key, Save, Search, Hash
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -12,55 +13,94 @@ export const SiteManagementModal = () => {
     activeSiteId, 
     selectSite, 
     deleteSite, 
+    updateSite,
     updateTargetTheme, 
     testSiteConnection, 
     isSiteManagementOpen, 
     setIsSiteManagementOpen, 
-    setIsAddSiteModalOpen 
+    setIsAddSiteModalOpen,
+    showToast
   } = useSite();
 
   const [selectedSiteId, setSelectedSiteId] = useState(null);
   
+  // Editable Site Form Inputs
+  const [siteName, setSiteName] = useState('');
+  const [siteUrl, setSiteUrl] = useState('');
+  const [host, setHost] = useState('');
+  const [port, setPort] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [wpRootPath, setWpRootPath] = useState('');
+  
+  // Discovered Root Paths / Projects for Site
+  const [discoveredProjects, setDiscoveredProjects] = useState([]);
+  const [isScanningProjects, setIsScanningProjects] = useState(false);
+
   // Theme state
   const [themes, setThemes] = useState([]);
   const [activeThemeSlug, setActiveThemeSlug] = useState('');
   const [selectedTargetTheme, setSelectedTargetTheme] = useState('');
   const [isFetchingThemes, setIsFetchingThemes] = useState(false);
-  const [isSavingTheme, setIsSavingTheme] = useState(false);
-  const [themeSuccessMsg, setThemeSuccessMsg] = useState('');
-
-  // Diagnostics state
+  
+  // Status & Notifications
+  const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
-
-  // Status & Error state
+  const [successMsg, setSuccessMsg] = useState('');
   const [error, setError] = useState('');
 
-  // Sync selected site when modal opens
+  // Sync selected site & populate editable form fields when selection changes or modal opens
+  const site = sites.find(s => s.id === selectedSiteId) || sites[0] || null;
+
   useEffect(() => {
     if (isSiteManagementOpen) {
       const targetId = activeSiteId || (sites[0]?.id || null);
       setSelectedSiteId(targetId);
       setError('');
+      setSuccessMsg('');
       setTestResult(null);
-      setThemeSuccessMsg('');
     }
   }, [isSiteManagementOpen, activeSiteId, sites]);
 
-  const site = sites.find(s => s.id === selectedSiteId) || sites[0] || null;
-
-  // Load themes when site selection changes
   useEffect(() => {
     if (site) {
+      setSiteName(site.name || site.siteLabel || '');
+      setSiteUrl(site.url || '');
+      setHost(site.host || '');
+      setPort(site.port || 22);
+      setUsername(site.username || '');
+      setPassword('');
+      setWpRootPath(site.wp_root_path || '');
       setSelectedTargetTheme(site.target_theme || '');
+      setError('');
+      setSuccessMsg('');
+
+      // Auto load themes & available projects for selected site
       fetchThemes(site.id);
+      fetchProjects(site.id);
     }
   }, [selectedSiteId]);
+
+  const fetchProjects = async (siteId) => {
+    if (!siteId) return;
+    setIsScanningProjects(true);
+    try {
+      const res = await siteService.discoverProjectsForSite(siteId);
+      if (res.discovered_projects) {
+        setDiscoveredProjects(res.discovered_projects);
+      }
+    } catch (err) {
+      console.warn('Could not re-discover projects for site:', err.message);
+      setDiscoveredProjects([]);
+    } finally {
+      setIsScanningProjects(false);
+    }
+  };
 
   const fetchThemes = async (siteId) => {
     if (!siteId) return;
     setIsFetchingThemes(true);
-    setThemeSuccessMsg('');
     try {
       const res = await siteService.getSiteThemes(siteId);
       if (res.themes) {
@@ -75,20 +115,58 @@ export const SiteManagementModal = () => {
     }
   };
 
-  const handleSaveTargetTheme = async () => {
-    if (!site || !selectedTargetTheme) return;
-    setIsSavingTheme(true);
+  const handleSaveChanges = async (e) => {
+    if (e) e.preventDefault();
+    console.log('>>> [handleSaveChanges] Save Button Clicked!');
+
+    const targetSiteId = site?.id || activeSiteId || (sites[0]?.id || null);
+    if (!targetSiteId) {
+      console.error('>>> Error: No valid site ID found!');
+      setError('No valid site selected to update.');
+      return;
+    }
+
+    setIsSaving(true);
     setError('');
-    setThemeSuccessMsg('');
+    setSuccessMsg('');
+
     try {
-      await updateTargetTheme(site.id, selectedTargetTheme);
-      setThemeSuccessMsg(`Target deployment theme set to "${selectedTargetTheme}"`);
+      const updateData = {
+        name: siteName || null,
+        url: siteUrl || null,
+        host: host || null,
+        port: port ? Number(port) : null,
+        username: username || null,
+        wp_root_path: wpRootPath || null,
+        target_theme: selectedTargetTheme || null
+      };
+
+      if (password && password.trim()) {
+        updateData.password = password;
+      }
+
+      console.log(`>>> [NETWORK TRIGGER] Calling PUT /v1/sites/${targetSiteId}`, updateData);
+
+      // Direct service API invocation
+      const apiResponse = await siteService.updateSite(targetSiteId, updateData);
+      console.log('>>> [NETWORK RESPONSE SUCCESS]:', apiResponse);
+
+      // Context state sync
+      await updateSite(targetSiteId, updateData);
+
+      setSuccessMsg('Site configuration updated successfully!');
+      if (showToast) showToast('Site settings saved & API called successfully!', 'success');
+      setPassword('');
     } catch (err) {
-      setError(err.message || 'Failed to update target theme.');
+      console.error('>>> [NETWORK ERROR]:', err.message);
+      setError(err.message || 'Failed to update site configuration.');
+      if (showToast) showToast(err.message || 'Failed to update site configuration.', 'error');
     } finally {
-      setIsSavingTheme(false);
+      setIsSaving(false);
     }
   };
+
+
 
   const handleTestConnection = async () => {
     if (!site) return;
@@ -98,12 +176,17 @@ export const SiteManagementModal = () => {
     try {
       const res = await testSiteConnection(site.id);
       setTestResult(res);
+      if (showToast) {
+        showToast(res.status === 'success' ? 'Connection test passed!' : 'Connection test failed', res.status === 'success' ? 'success' : 'error');
+      }
     } catch (err) {
       setError(err.message || 'Connection test failed.');
+      if (showToast) showToast(err.message || 'Connection test failed', 'error');
     } finally {
       setIsTesting(false);
     }
   };
+
 
   const handleDeleteSite = async () => {
     if (!site) return;
@@ -139,7 +222,7 @@ export const SiteManagementModal = () => {
             </div>
             <div>
               <h3 className="text-base font-bold text-white">Site Management & Settings</h3>
-              <p className="text-xs text-slate-400">Configure remote server ports, deployment themes, and connection status</p>
+              <p className="text-xs text-slate-400">Modify server ports, WordPress root paths, deployment themes, and credentials</p>
             </div>
           </div>
 
@@ -154,7 +237,7 @@ export const SiteManagementModal = () => {
         {/* Content Body */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
           
-          {/* Left Sidebar: Sites List */}
+          {/* Left Sidebar: Connected Sites List */}
           <div className="w-64 border-r border-dark-border bg-dark-bg/60 p-3 flex flex-col justify-between shrink-0 overflow-y-auto">
             <div className="space-y-1">
               <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
@@ -198,7 +281,7 @@ export const SiteManagementModal = () => {
               )}
             </div>
 
-            {/* Add New Site Button at bottom of sidebar */}
+            {/* Add New Site Button */}
             <div className="pt-3 border-t border-dark-border">
               <button
                 onClick={() => {
@@ -213,16 +296,17 @@ export const SiteManagementModal = () => {
             </div>
           </div>
 
-          {/* Right Main Details View */}
+          {/* Right Main Editable Form View */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {!site ? (
               <div className="flex flex-col items-center justify-center h-full text-center text-slate-400">
                 <Globe className="w-12 h-12 mb-3 text-slate-600" />
                 <h4 className="text-base font-semibold text-white">No Site Selected</h4>
-                <p className="text-xs text-slate-500 max-w-xs mt-1">Select a site from the list or add a new remote WordPress server.</p>
+                <p className="text-xs text-slate-500 max-w-xs mt-1">Select a site from the left menu or add a new remote WordPress server.</p>
               </div>
             ) : (
-              <>
+              <form onSubmit={handleSaveChanges} className="space-y-6">
+                
                 {/* Site Header Banner */}
                 <div className="bg-dark-card border border-dark-border rounded-2xl p-4 flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -236,24 +320,35 @@ export const SiteManagementModal = () => {
                           {(site.connection_type || 'SSH').toUpperCase()}
                         </span>
                       </div>
-                      <p className="text-xs font-mono text-slate-400 mt-0.5">{site.url || site.host}</p>
+                      <p className="text-xs font-mono text-slate-400 mt-0.5">{site.host}:{site.port || 22}</p>
                     </div>
                   </div>
 
-                  <button
-                    onClick={handleTestConnection}
-                    disabled={isTesting}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
-                    <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleTestConnection}
+                      disabled={isTesting}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
+                      <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
+                    </button>
+                  </div>
+
                 </div>
 
                 {error && (
                   <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{error}</span>
+                  </div>
+                )}
+
+                {successMsg && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{successMsg}</span>
                   </div>
                 )}
 
@@ -270,37 +365,172 @@ export const SiteManagementModal = () => {
                   </div>
                 )}
 
-                {/* Grid Section 1: Server Configuration */}
-                <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-4 space-y-3">
+                {/* Section 1: Basic Site Identification */}
+                <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-4 space-y-4">
                   <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                    <HardDrive className="w-4 h-4 text-brand-400" />
-                    Server Configuration & Network Details
+                    <Globe className="w-4 h-4 text-brand-400" />
+                    General Site Information
                   </h5>
 
-                  <div className="grid grid-cols-2 gap-4 pt-1 text-xs">
-                    <div className="p-3 bg-dark-bg border border-dark-border/60 rounded-xl space-y-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">Host Address</span>
-                      <p className="font-mono text-slate-200">{site.host || 'Not set'}</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        Site Display Name
+                      </label>
+                      <input
+                        type="text"
+                        value={siteName}
+                        onChange={(e) => setSiteName(e.target.value)}
+                        placeholder="Client WooCommerce Store"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                      />
                     </div>
 
-                    <div className="p-3 bg-dark-bg border border-dark-border/60 rounded-xl space-y-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">Port Number</span>
-                      <p className="font-mono text-slate-200">{site.port || 22}</p>
-                    </div>
-
-                    <div className="p-3 bg-dark-bg border border-dark-border/60 rounded-xl space-y-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">Username & Auth</span>
-                      <p className="font-mono text-slate-200">{site.username || 'user'} ({site.auth_method || 'password'})</p>
-                    </div>
-
-                    <div className="p-3 bg-dark-bg border border-dark-border/60 rounded-xl space-y-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">WordPress Root Path</span>
-                      <p className="font-mono text-slate-200 truncate">{site.wp_root_path || '/var/www/html'}</p>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        Public Site URL
+                      </label>
+                      <input
+                        type="text"
+                        value={siteUrl}
+                        onChange={(e) => setSiteUrl(e.target.value)}
+                        placeholder="https://clientstore.com"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Grid Section 2: Deployment Target Theme */}
+                {/* Section 2: Server Credentials & Network Details */}
+                <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-4 space-y-4">
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                    <HardDrive className="w-4 h-4 text-brand-400" />
+                    Server & Network Details
+                  </h5>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        Host Address
+                      </label>
+                      <input
+                        type="text"
+                        value={host}
+                        onChange={(e) => setHost(e.target.value)}
+                        placeholder="192.168.1.50 or myserver.com"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        Port Number
+                      </label>
+                      <input
+                        type="number"
+                        value={port}
+                        onChange={(e) => setPort(e.target.value)}
+                        placeholder="22"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        SSH / FTP Username
+                      </label>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="deploy_user"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+                      </label>
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••••••"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 3: WordPress Root Path Dropdown Selection */}
+                <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                      <Folder className="w-4 h-4 text-emerald-400" />
+                      WordPress Root Path Selection
+                    </h5>
+
+                    <button
+                      type="button"
+                      onClick={() => fetchProjects(site.id)}
+                      disabled={isScanningProjects}
+                      className="text-[11px] text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isScanningProjects ? 'animate-spin' : ''}`} />
+                      <span>{isScanningProjects ? 'Scanning...' : 'Re-scan Projects'}</span>
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-slate-400">
+                    Select a WordPress root directory path from discovered projects on this server.
+                  </p>
+
+                  <div className="space-y-3 pt-1">
+                    {/* Primary Dropdown for WordPress Root Path */}
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        WordPress Root Directory Dropdown <span className="text-brand-400">*</span>
+                      </label>
+                      <select
+                        value={wpRootPath}
+                        onChange={(e) => setWpRootPath(e.target.value)}
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none cursor-pointer"
+                      >
+                        {wpRootPath && !discoveredProjects.some(p => p.path === wpRootPath) && (
+                          <option value={wpRootPath}>Current: {wpRootPath}</option>
+                        )}
+                        {discoveredProjects.map((p) => (
+                          <option key={p.path} value={p.path}>
+                            📁 {p.folder_name} — ({p.path})
+                          </option>
+                        ))}
+                        {discoveredProjects.length === 0 && !wpRootPath && (
+                          <option value="">No root paths loaded. Click "Re-scan Projects".</option>
+                        )}
+                      </select>
+                    </div>
+
+                    {/* Custom Path Override Input */}
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                        Or Specify Custom Root Directory Path
+                      </label>
+                      <input
+                        type="text"
+                        value={wpRootPath}
+                        onChange={(e) => setWpRootPath(e.target.value)}
+                        placeholder="/var/www/html/custom-wp-dir"
+                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+
+                {/* Section 4: Target Deployment Theme */}
                 <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
@@ -309,6 +539,7 @@ export const SiteManagementModal = () => {
                     </h5>
 
                     <button
+                      type="button"
                       onClick={() => fetchThemes(site.id)}
                       disabled={isFetchingThemes}
                       className="text-[11px] text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
@@ -318,65 +549,49 @@ export const SiteManagementModal = () => {
                     </button>
                   </div>
 
-                  {themeSuccessMsg && (
-                    <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs px-3 py-2 rounded-xl">
-                      {themeSuccessMsg}
-                    </div>
-                  )}
-
                   <div className="space-y-3 pt-1">
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1">
-                        <select
-                          value={selectedTargetTheme}
-                          onChange={(e) => setSelectedTargetTheme(e.target.value)}
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                        >
-                          {themes.length === 0 ? (
-                            <option value={site.target_theme || ''}>{site.target_theme || 'Select or default theme'}</option>
-                          ) : (
-                            themes.map((t) => (
-                              <option key={t.slug} value={t.slug}>
-                                {t.name} ({t.slug}) {t.is_active ? '— Active' : ''}
-                              </option>
-                            ))
-                          )}
-                        </select>
-                      </div>
-
-                      <button
-                        onClick={handleSaveTargetTheme}
-                        disabled={isSavingTheme || !selectedTargetTheme}
-                        className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-purple-600/20 transition-all disabled:opacity-50 shrink-0"
-                      >
-                        {isSavingTheme ? 'Saving...' : 'Set Target Theme'}
-                      </button>
-                    </div>
-
-                    {site.target_theme_path && (
-                      <p className="text-[11px] text-slate-400 font-mono">
-                        Deploy Path: <span className="text-slate-200">{site.target_theme_path}</span>
-                      </p>
-                    )}
+                    <select
+                      value={selectedTargetTheme}
+                      onChange={(e) => setSelectedTargetTheme(e.target.value)}
+                      className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                    >
+                      {themes.length === 0 ? (
+                        <option value={site.target_theme || ''}>{site.target_theme || 'Select or default theme'}</option>
+                      ) : (
+                        themes.map((t) => (
+                          <option key={t.slug} value={t.slug}>
+                            {t.name} ({t.slug}) {t.is_active ? '— Active Theme' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
                   </div>
                 </div>
 
-                {/* Danger Zone */}
-                <div className="border border-red-500/20 bg-red-500/5 rounded-2xl p-4 flex items-center justify-between">
-                  <div>
-                    <h5 className="text-xs font-bold text-red-400 uppercase tracking-wider">Disconnect Remote Site</h5>
-                    <p className="text-[11px] text-slate-400">Remove saved SSH/FTP connection credentials for this site.</p>
-                  </div>
-
+                {/* Save & Danger Zone Row */}
+                <div className="flex items-center justify-between pt-2">
                   <button
+                    type="button"
                     onClick={handleDeleteSite}
                     className="flex items-center gap-1.5 px-3.5 py-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Disconnect Site</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveChanges}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isSaving ? 'Saving Changes...' : 'Save Site Settings'}</span>
+                  </button>
+
                 </div>
-              </>
+
+              </form>
             )}
           </div>
         </div>

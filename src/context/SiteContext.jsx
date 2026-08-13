@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
+import { Toast } from '../components/common/Toast';
 
 const SiteContext = createContext();
 
@@ -16,6 +17,15 @@ export const SiteProvider = ({ children }) => {
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type, id: Date.now() });
+    setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  };
+
 
   // Sync sites from API when user is signed in
   useEffect(() => {
@@ -188,6 +198,34 @@ export const SiteProvider = ({ children }) => {
     }));
   };
 
+  const updateSite = async (siteId, siteData) => {
+    let updated = siteData;
+    try {
+      const res = await siteService.updateSite(siteId, siteData);
+      updated = { ...siteData, ...(res || {}) };
+    } catch (err) {
+      console.warn('Backend update failed, saved locally:', err.message);
+    }
+
+    // 1. Update sites array in context
+    setSites(prev => prev.map(s => s.id === siteId ? { ...s, ...updated } : s));
+
+    // 2. Instantly update sidebar chat list titles for this site
+    if (updated.name || updated.siteLabel) {
+      const newTitle = updated.name || updated.siteLabel;
+      setChats(prev => prev.map(c => {
+        if (c.siteId === siteId) {
+          return { ...c, title: newTitle };
+        }
+        return c;
+      }));
+    }
+
+    return updated;
+  };
+
+
+
   const updateTargetTheme = async (siteId, targetTheme) => {
     try {
       const updated = await siteService.setTargetTheme(siteId, targetTheme);
@@ -198,6 +236,7 @@ export const SiteProvider = ({ children }) => {
       throw err;
     }
   };
+
 
   const testSiteConnection = async (siteId) => {
     try {
@@ -336,15 +375,19 @@ export const SiteProvider = ({ children }) => {
         addSite,
         selectSite,
         deleteSite,
+        updateSite,
         updateTargetTheme,
         testSiteConnection,
-        sendMessage
+        sendMessage,
+        showToast
       }}
     >
       {children}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </SiteContext.Provider>
   );
 };
+
 
 export const useSite = () => useContext(SiteContext);
 

@@ -1,0 +1,35 @@
+import React from 'react';
+import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
+
+export const Toast = ({ toast, onClose }) => {
+  if (!toast) return null;
+
+  const { message, type = 'success' } = toast;
+
+  const icons = {
+    success: <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />,
+    error: <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />,
+    info: <Info className="w-5 h-5 text-brand-400 shrink-0" />
+  };
+
+  const borders = {
+    success: 'bg-dark-surface/95 border-emerald-500/40 text-white shadow-emerald-900/20 shadow-2xl',
+    error: 'bg-dark-surface/95 border-red-500/40 text-white shadow-red-900/20 shadow-2xl',
+    info: 'bg-dark-surface/95 border-brand-500/40 text-white shadow-brand-900/20 shadow-2xl'
+  };
+
+  return (
+    <div className="fixed bottom-6 right-6 z-[100] animate-in fade-in slide-in-from-bottom-5 duration-200">
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-md ${borders[type] || borders.success}`}>
+        {icons[type] || icons.success}
+        <span className="text-xs font-semibold leading-snug">{message}</span>
+        <button
+          onClick={onClose}
+          className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors ml-2 shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};

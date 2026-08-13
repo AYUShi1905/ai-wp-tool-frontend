@@ -351,7 +351,80 @@ sequenceDiagram
 
 ---
 
-### 3.3 Get Live Themes for an Existing Site
+### 3.3 Update Site Details & Credentials
+- **Method & Route:** `PUT /v1/sites/{site_id}`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Purpose:** Update site display name, URL, target theme, WordPress root path, or rotated server credentials. If credentials or paths are modified, connection health is automatically re-verified.
+
+#### Request Body (All fields optional)
+```json
+{
+  "name": "Updated Client Store",
+  "url": "https://newdomain.com",
+  "host": "192.168.1.55",
+  "username": "deploy_user",
+  "password": "NewSecretPassword123",
+  "ssh_key": null,
+  "port": 22,
+  "wp_root_path": "/var/www/html/new-store-folder",
+  "target_theme": "astra-child"
+}
+```
+
+#### Response (`200 OK`)
+```json
+{
+  "id": "65b9999999999abcdef99999",
+  "user_id": "65b1234567890abcdef12345",
+  "name": "Updated Client Store",
+  "url": "https://newdomain.com",
+  "connection_type": "ssh",
+  "host": "192.168.1.55",
+  "port": 22,
+  "username": "deploy_user",
+  "auth_method": "password",
+  "wp_root_path": "/var/www/html/new-store-folder",
+  "target_theme": "astra-child",
+  "target_theme_path": "wp-content/themes/astra-child",
+  "wp_cli_available": true,
+  "acf_active": true,
+  "connection_status": "connected",
+  "last_connected_at": "2026-08-13T10:45:00Z",
+  "created_at": "2026-08-13T10:30:00Z",
+  "updated_at": "2026-08-13T10:45:00Z"
+}
+```
+
+---
+
+### 3.4 Re-discover Projects on Existing Site Server
+- **Method & Route:** `GET /v1/sites/{site_id}/discover-projects`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Purpose:** Uses the saved credentials on file to re-scan the remote server for WordPress projects (used when changing project folder in UI).
+
+#### Response (`200 OK`)
+```json
+{
+  "status": "success",
+  "connection_type": "ssh",
+  "discovered_projects": [
+    {
+      "path": "/var/www/html/client-store",
+      "folder_name": "client-store"
+    },
+    {
+      "path": "/var/www/html/new-store-folder",
+      "folder_name": "new-store-folder"
+    }
+  ],
+  "message": "Found 2 WordPress project(s) via SSH."
+}
+```
+
+---
+
+### 3.5 Get Live Themes for an Existing Site
+
 - **Method & Route:** `GET /v1/sites/{site_id}/themes`
 - **Auth Required:** Yes (`Bearer <token>`)
 - **Purpose:** Fetches the fresh list of installed themes directly from the remote server for an already-connected site.
@@ -381,7 +454,7 @@ sequenceDiagram
 
 ---
 
-### 3.4 Switch / Set Deployment Target Theme
+### 3.6 Switch / Set Deployment Target Theme
 - **Method & Route:** `PUT /v1/sites/{site_id}/target-theme`
 - **Auth Required:** Yes (`Bearer <token>`)
 - **Purpose:** Switch the target theme where sections, templates, and ACF fields will be deployed.
@@ -407,7 +480,7 @@ sequenceDiagram
 
 ---
 
-### 3.5 Test / Refresh Site Connection
+### 3.7 Test / Refresh Site Connection
 - **Method & Route:** `POST /v1/sites/{site_id}/test-connection`
 - **Auth Required:** Yes (`Bearer <token>`)
 
@@ -424,7 +497,8 @@ sequenceDiagram
 
 ---
 
-### 3.6 Delete a Connected Site
+### 3.8 Delete a Connected Site
+
 - **Method & Route:** `DELETE /v1/sites/{site_id}`
 - **Auth Required:** Yes (`Bearer <token>`)
 
