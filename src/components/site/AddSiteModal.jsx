@@ -210,13 +210,13 @@ export const AddSiteModal = () => {
     >
       {/* 3-Step Wizard Progress Bar */}
       <div className="flex items-center gap-2 mb-6">
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-500' : 'bg-dark-border'}`} />
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-500' : 'bg-dark-border'}`} />
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 3 ? 'bg-brand-500' : 'bg-dark-border'}`} />
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 3 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
+        <div className="mb-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
           {error}
         </div>
       )}
@@ -224,26 +224,26 @@ export const AddSiteModal = () => {
       {/* STEP 1 FORM: SERVER CREDENTIALS & DISCOVERY */}
       {step === 1 && (
         <form onSubmit={handleDiscoverProjects} className="space-y-4">
-          <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-3 flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-            <p className="text-xs text-brand-200 leading-relaxed">
-              Enter host details and SSH/FTP credentials. System will automatically scan for folders containing <code className="bg-brand-950/60 text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
+          <div className="bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 rounded-xl p-3 flex items-start gap-2.5">
+            <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-brand-700 dark:text-brand-200 leading-relaxed">
+              Enter host details and SSH/FTP credentials. System will automatically scan for folders containing <code className="bg-brand-100 dark:bg-brand-950/60 text-brand-800 dark:text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
             </p>
           </div>
 
           {/* Auth Method Selector */}
-          <div className="flex items-center gap-2 p-1 bg-dark-bg border border-dark-border rounded-xl">
+          <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl">
             <button
               type="button"
               onClick={() => setAuthMethod('password')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'password' ? 'bg-dark-card text-white border border-dark-border shadow-xs' : 'text-slate-400 hover:text-white'}`}
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'password' ? 'bg-white dark:bg-dark-card text-slate-900 dark:text-white border border-slate-200 dark:border-dark-border shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               Password Auth
             </button>
             <button
               type="button"
               onClick={() => setAuthMethod('ssh_key')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'ssh_key' ? 'bg-dark-card text-white border border-dark-border shadow-xs' : 'text-slate-400 hover:text-white'}`}
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${authMethod === 'ssh_key' ? 'bg-white dark:bg-dark-card text-slate-900 dark:text-white border border-slate-200 dark:border-dark-border shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               SSH Key Auth
             </button>
@@ -252,11 +252,11 @@ export const AddSiteModal = () => {
           {/* Host & Port Row */}
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Host Address <span className="text-brand-400">*</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Host Address <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Globe className="w-4 h-4" />
                 </div>
                 <input
@@ -264,17 +264,17 @@ export const AddSiteModal = () => {
                   value={host}
                   onChange={(e) => setHost(e.target.value)}
                   placeholder="192.168.1.50 or myserver.com"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Port <span className="text-slate-500">(Optional)</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Port <span className="text-slate-400 dark:text-slate-500">(Optional)</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Hash className="w-3.5 h-3.5" />
                 </div>
                 <input
@@ -282,7 +282,7 @@ export const AddSiteModal = () => {
                   value={port}
                   onChange={(e) => setPort(e.target.value)}
                   placeholder="22"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-8 pr-2 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-8 pr-2 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
                 />
               </div>
             </div>
@@ -290,11 +290,11 @@ export const AddSiteModal = () => {
 
           {/* Username Field */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              SSH / FTP Username <span className="text-brand-400">*</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              SSH / FTP Username <span className="text-brand-600 dark:text-brand-400">*</span>
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <User className="w-4 h-4" />
               </div>
               <input
@@ -302,7 +302,7 @@ export const AddSiteModal = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="deploy_user or root"
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
               />
             </div>
           </div>
@@ -310,11 +310,11 @@ export const AddSiteModal = () => {
           {/* Password or SSH Key Input */}
           {authMethod === 'password' ? (
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Password <span className="text-brand-400">*</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Password <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -322,12 +322,12 @@ export const AddSiteModal = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••••••"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-sm text-white placeholder-slate-500 outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                   title={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -335,33 +335,32 @@ export const AddSiteModal = () => {
               </div>
             </div>
           ) : (
-
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Private SSH Key <span className="text-brand-400">*</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Private SSH Key <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
               <textarea
                 value={sshKey}
                 onChange={(e) => setSshKey(e.target.value)}
                 rows={3}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 outline-none resize-none"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl p-3 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none resize-none shadow-xs"
               />
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-dark-border">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-dark-border">
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
             >
               {isLoading ? (
                 <>
@@ -382,12 +381,12 @@ export const AddSiteModal = () => {
       {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & DISCOVER THEMES */}
       {step === 2 && (
         <form onSubmit={handleDiscoverThemes} className="space-y-4">
-          <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
-              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>Found {discoveredProjects.length} WordPress installation(s)</span>
             </div>
-            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded">
+            <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-mono px-2 py-0.5 rounded">
               Connection Verified
             </span>
           </div>
@@ -395,8 +394,8 @@ export const AddSiteModal = () => {
           {/* Search Projects Input Bar */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-                Select WordPress Installation <span className="text-brand-400">*</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Select WordPress Installation <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
               <span className="text-[10px] text-slate-500 font-mono">
                 Showing {filteredProjects.length} of {discoveredProjects.length}
@@ -404,7 +403,7 @@ export const AddSiteModal = () => {
             </div>
 
             <div className="relative mb-2">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <Search className="w-3.5 h-3.5" />
               </div>
               <input
@@ -412,14 +411,14 @@ export const AddSiteModal = () => {
                 value={projectSearchQuery}
                 onChange={(e) => setProjectSearchQuery(e.target.value)}
                 placeholder="Search projects by name or path..."
-                className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
               />
             </div>
 
             {/* Discovered Projects List */}
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
               {filteredProjects.length === 0 ? (
-                <div className="p-4 text-center text-xs text-slate-500 bg-dark-bg border border-dark-border rounded-xl">
+                <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl">
                   No WordPress projects match "{projectSearchQuery}"
                 </div>
               ) : (
@@ -432,23 +431,23 @@ export const AddSiteModal = () => {
                         setSelectedPath(proj.path);
                         if (!siteName) setSiteName(proj.folder_name);
                       }}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs ${
                         isSelected
-                          ? 'bg-brand-600/15 border-brand-500 text-white'
-                          : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
+                          ? 'bg-brand-50 dark:bg-brand-600/15 border-brand-500 text-slate-900 dark:text-white ring-1 ring-brand-500/30'
+                          : 'bg-white dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 dark:bg-dark-card text-slate-500 dark:text-slate-400'}`}>
                           <Folder className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <h5 className="text-xs font-semibold text-white truncate">{proj.folder_name}</h5>
-                          <p className="text-[11px] font-mono text-slate-400 truncate">{proj.path}</p>
+                          <h5 className="text-xs font-semibold text-slate-900 dark:text-white truncate">{proj.folder_name}</h5>
+                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">{proj.path}</p>
                         </div>
                       </div>
 
-                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
+                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />}
                     </div>
                   );
                 })
@@ -456,11 +455,11 @@ export const AddSiteModal = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-dark-border">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border">
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
@@ -469,7 +468,7 @@ export const AddSiteModal = () => {
             <button
               type="submit"
               disabled={isLoading || !selectedPath}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
             >
               {isLoading ? (
                 <>
@@ -490,13 +489,13 @@ export const AddSiteModal = () => {
       {/* STEP 3 FORM: PICK TARGET THEME & SAVE SITE */}
       {step === 3 && (
         <form onSubmit={handleConfirmSave} className="space-y-4">
-          <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
-              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>Discovered {discoveredThemes.length} installed theme(s)</span>
             </div>
             {activeThemeSlug && (
-              <span className="text-[10px] bg-purple-500/20 text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-500/30">
+              <span className="text-[10px] bg-purple-50 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-200 dark:border-purple-500/30">
                 Active: {activeThemeSlug}
               </span>
             )}
@@ -505,8 +504,8 @@ export const AddSiteModal = () => {
           {/* Theme Picker */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-                Select Target Deployment Theme <span className="text-brand-400">*</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Select Target Deployment Theme <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
               {discoveredThemes.length > 3 && (
                 <span className="text-[10px] text-slate-500 font-mono">
@@ -517,7 +516,7 @@ export const AddSiteModal = () => {
 
             {discoveredThemes.length > 3 && (
               <div className="relative mb-2">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Search className="w-3.5 h-3.5" />
                 </div>
                 <input
@@ -525,17 +524,17 @@ export const AddSiteModal = () => {
                   value={themeSearchQuery}
                   onChange={(e) => setThemeSearchQuery(e.target.value)}
                   placeholder="Search installed themes..."
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
                 />
               </div>
             )}
 
             {discoveredThemes.length === 0 ? (
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl text-xs text-slate-400 text-center">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-500 text-center">
                 No themes found. You can enter a target theme slug manually or save default.
               </div>
             ) : filteredThemes.length === 0 ? (
-              <div className="p-4 text-center text-xs text-slate-500 bg-dark-bg border border-dark-border rounded-xl">
+              <div className="p-4 text-center text-xs text-slate-500 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl">
                 No themes match "{themeSearchQuery}"
               </div>
             ) : (
@@ -546,30 +545,30 @@ export const AddSiteModal = () => {
                     <div
                       key={t.slug || t.path}
                       onClick={() => setTargetTheme(t.slug)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs ${
                         isSelected
-                          ? 'bg-brand-600/15 border-brand-500 text-white'
-                          : 'bg-dark-bg border-dark-border text-slate-300 hover:border-slate-600'
+                          ? 'bg-brand-50 dark:bg-brand-600/15 border-brand-500 text-slate-900 dark:text-white ring-1 ring-brand-500/30'
+                          : 'bg-white dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-dark-card text-slate-400'}`}>
+                        <div className={`p-2 rounded-lg shrink-0 ${isSelected ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 dark:bg-dark-card text-slate-500 dark:text-slate-400'}`}>
                           <Palette className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h5 className="text-xs font-semibold text-white truncate">{t.name || t.slug}</h5>
+                            <h5 className="text-xs font-semibold text-slate-900 dark:text-white truncate">{t.name || t.slug}</h5>
                             {t.is_active && (
-                              <span className="text-[9px] bg-emerald-500/20 text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-500/30 uppercase">
+                              <span className="text-[9px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-500/30 uppercase">
                                 Active Theme
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] font-mono text-slate-400 truncate">{t.path || t.slug}</p>
+                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">{t.path || t.slug}</p>
                         </div>
                       </div>
 
-                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />}
+                      {isSelected && <CheckCircle className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />}
                     </div>
                   );
                 })}
@@ -579,37 +578,37 @@ export const AddSiteModal = () => {
 
           {/* Optional Site Display Name */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Site Display Name <span className="text-slate-500">(Optional)</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              Site Display Name <span className="text-slate-400 dark:text-slate-500">(Optional)</span>
             </label>
             <input
               type="text"
               value={siteName}
               onChange={(e) => setSiteName(e.target.value)}
               placeholder="Client WooCommerce Store"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
             />
           </div>
 
           {/* Optional Site Public URL */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Public Site URL <span className="text-slate-500">(Optional)</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              Public Site URL <span className="text-slate-400 dark:text-slate-500">(Optional)</span>
             </label>
             <input
               type="text"
               value={siteUrl}
               onChange={(e) => setSiteUrl(e.target.value)}
               placeholder="https://clientstore.com"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-dark-border">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border">
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
@@ -618,7 +617,7 @@ export const AddSiteModal = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
             >
               {isLoading ? (
                 <>

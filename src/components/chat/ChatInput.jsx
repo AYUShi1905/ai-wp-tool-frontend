@@ -61,23 +61,23 @@ export const ChatInput = () => {
   };
 
   return (
-    <div className="relative px-4 pb-4 bg-dark-bg">
+    <div className="relative px-4 pb-4 bg-slate-50 dark:bg-dark-bg transition-colors duration-150">
       {isDisconnected ? (
         /* Read-Only State Banner */
-        <div className="max-w-4xl mx-auto bg-dark-surface border border-amber-500/30 rounded-2xl shadow-xl overflow-hidden p-4 sm:p-5">
+        <div className="max-w-4xl mx-auto bg-white dark:bg-dark-surface border border-amber-300 dark:border-amber-500/30 rounded-2xl shadow-card overflow-hidden p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/25 shrink-0">
+              <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400 border border-amber-200 dark:border-amber-500/25 shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                   <span>Site is Disconnected</span>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
                     Read-Only Mode
                   </span>
                 </h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Past conversation and generated code are preserved. Reconnect to resume AI modifications.
                 </p>
               </div>
@@ -87,7 +87,7 @@ export const ChatInput = () => {
               type="button"
               onClick={handleReconnect}
               disabled={isReconnecting}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/25 transition-all shrink-0 disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isReconnecting ? 'animate-spin' : ''}`} />
               <span>{isReconnecting ? 'Reconnecting...' : 'Reconnect Site'}</span>
@@ -96,7 +96,7 @@ export const ChatInput = () => {
         </div>
       ) : (
         /* Standard Interactive Input Container */
-        <div className="max-w-4xl mx-auto bg-dark-surface border border-dark-border rounded-2xl shadow-xl overflow-hidden focus-within:border-brand-500/60 focus-within:ring-1 focus-within:ring-brand-500/50 transition-all">
+        <div className="max-w-4xl mx-auto bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-card overflow-hidden focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500/30 transition-all">
           
           {/* Render Image Attachment Thumbnail Previews */}
           <ImageAttachmentPreview
@@ -115,16 +115,16 @@ export const ChatInput = () => {
           />
 
           {/* Main Input Controls Row */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-dark-surface">
+          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-dark-surface">
             
             {/* '+' Plus Icon Button for Image Attachment Support */}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach images (+)"
-              className="p-2 text-slate-400 hover:text-white bg-dark-card hover:bg-brand-600/20 hover:border-brand-500/30 border border-dark-border rounded-xl transition-all group shrink-0"
+              className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-brand-600/20 hover:border-slate-300 dark:hover:border-brand-500/30 border border-slate-200 dark:border-dark-border rounded-xl transition-all group shrink-0"
             >
-              <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200 text-brand-400" />
+              <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200 text-brand-600 dark:text-brand-400" />
             </button>
 
             {/* Text Area */}
@@ -139,7 +139,7 @@ export const ChatInput = () => {
               }
               disabled={!activeSite}
               rows={1}
-              className="flex-1 bg-transparent border-none text-sm text-white placeholder-slate-500 focus:outline-none resize-none py-2 px-1 max-h-32 min-h-[40px]"
+              className="flex-1 bg-transparent border-none text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-none py-2 px-1 max-h-32 min-h-[40px]"
             />
 
             {/* Send Button */}
@@ -147,19 +147,19 @@ export const ChatInput = () => {
               type="button"
               onClick={handleSend}
               disabled={(!text.trim() && attachments.length === 0) || !activeSite}
-              className="p-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl shadow-lg shadow-brand-600/25 transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0"
+              className="p-2.5 bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>
           </div>
 
           {/* Footer Hint */}
-          <div className="flex items-center justify-between px-4 py-1.5 bg-dark-card/40 border-t border-dark-border/40 text-[10px] text-slate-500">
+          <div className="flex items-center justify-between px-4 py-1.5 bg-slate-50 dark:bg-dark-card/40 border-t border-slate-200 dark:border-dark-border/40 text-[10px] text-slate-500">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-brand-400" />
-              <span>Targeting isolated site: <strong className="text-slate-300">{activeSite?.siteLabel || activeSite?.name || 'None'}</strong></span>
+              <Sparkles className="w-3 h-3 text-brand-600 dark:text-brand-400" />
+              <span>Targeting isolated site: <strong className="text-slate-700 dark:text-slate-300">{activeSite?.siteLabel || activeSite?.name || 'None'}</strong></span>
             </div>
-            <span>Press Enter to send, Shift + Enter for new line</span>
+            <span className="hidden sm:inline">Press Enter to send, Shift + Enter for new line</span>
           </div>
         </div>
       )}

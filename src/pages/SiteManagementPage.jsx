@@ -218,18 +218,18 @@ export const SiteManagementPage = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-dark-bg text-slate-100 overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-hidden transition-colors duration-150">
       {/* Top Page Banner Header */}
-      <div className="px-6 py-4 border-b border-dark-border bg-dark-surface/80 flex items-center justify-between shrink-0">
+      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border bg-white dark:bg-dark-surface/80 flex items-center justify-between shrink-0 shadow-subtle">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-brand-500/10 text-brand-400 rounded-2xl border border-brand-500/20 shadow-sm">
+          <div className="p-2.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-2xl border border-brand-200 dark:border-brand-500/20 shadow-xs">
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white tracking-tight">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               {isEditingSite ? "Edit Site Settings & Server Configuration" : "Remote Site Operations Center"}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Manage remote WordPress servers, SSH/FTP credentials, and deployment themes
             </p>
           </div>
@@ -237,7 +237,7 @@ export const SiteManagementPage = () => {
 
         <button
           onClick={() => setIsAddSiteModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-md shadow-brand-600/20 transition-all shrink-0"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 hover:scale-105 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add New Site</span>
@@ -247,14 +247,14 @@ export const SiteManagementPage = () => {
       {/* Main Container Layout */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Left Column: Sites Navigation List */}
-        <div className="w-72 border-r border-dark-border bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
+        <div className="w-72 border-r border-slate-200 dark:border-dark-border bg-slate-50/50 dark:bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
           <div className="space-y-2">
-            <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+            <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
               Configured Sites ({sites.length})
             </div>
 
             {sites.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500 bg-dark-card/50 rounded-2xl border border-dark-border">
+              <div className="p-6 text-center text-xs text-slate-500 bg-white dark:bg-dark-card/50 rounded-2xl border border-slate-200 dark:border-dark-border">
                 No remote sites connected yet.
               </div>
             ) : (
@@ -267,29 +267,29 @@ export const SiteManagementPage = () => {
                     onClick={() => handleSelectSite(s.id)}
                     className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all ${
                       isSelected
-                        ? 'bg-brand-600/15 border border-brand-500/40 text-white shadow-sm'
-                        : 'hover:bg-dark-card text-slate-400 hover:text-slate-200 border border-transparent'
+                        ? 'bg-brand-50 dark:bg-brand-600/15 border border-brand-200 dark:border-brand-500/40 text-brand-950 dark:text-white shadow-xs'
+                        : 'hover:bg-slate-100 dark:hover:bg-dark-card text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     <div className={`p-2 rounded-xl shrink-0 ${
                       isSelected 
-                        ? (isSiteDisconnected ? 'bg-amber-500/20 text-amber-300' : 'bg-brand-500/20 text-brand-300')
-                        : (isSiteDisconnected ? 'bg-amber-500/10 text-amber-400' : 'bg-slate-800 text-slate-400')
+                        ? (isSiteDisconnected ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300')
+                        : (isSiteDisconnected ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')
                     }`}>
                       {isSiteDisconnected ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <p className={`text-xs font-semibold truncate ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                        <p className={`text-xs font-semibold truncate ${isSelected ? 'text-brand-900 dark:text-white' : 'text-slate-800 dark:text-slate-300'}`}>
                           {s.name || s.siteLabel || 'Site'}
                         </p>
                         {isSiteDisconnected && (
-                          <span className="text-[8px] bg-amber-500/15 text-amber-400 border border-amber-500/25 px-1 rounded uppercase font-bold shrink-0">
+                          <span className="text-[8px] bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25 px-1 rounded uppercase font-bold shrink-0">
                             Paused
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] font-mono text-slate-500 truncate">
+                      <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
                         {s.host}:{s.port || 22}
                       </p>
                     </div>
@@ -304,39 +304,39 @@ export const SiteManagementPage = () => {
         <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-5xl mx-auto">
           {!site ? (
             <div className="flex flex-col items-center justify-center h-full text-center text-slate-400">
-              <Globe className="w-16 h-16 mb-4 text-slate-600" />
-              <h3 className="text-lg font-bold text-white">No Site Selected</h3>
+              <Globe className="w-16 h-16 mb-4 text-slate-400 dark:text-slate-600" />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">No Site Selected</h3>
               <p className="text-xs text-slate-500 max-w-sm mt-1">Select a site from the left list or click "Add New Site" to connect a remote WordPress installation.</p>
             </div>
           ) : (
             <div className="space-y-6">
               {/* Site Header Banner */}
-              <div className="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-sm">
+              <div className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-card">
                 <div className="flex items-center gap-4">
                   <div className={`p-3.5 rounded-2xl border ${
                     site.connection_status === 'disconnected'
-                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                      : 'bg-brand-500/10 text-brand-400 border-brand-500/20'
+                      ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'
+                      : 'bg-brand-50 text-brand-600 border-brand-200 dark:bg-brand-500/10 dark:text-brand-400 dark:border-brand-500/20'
                   }`}>
                     {site.connection_status === 'disconnected' ? <Lock className="w-7 h-7" /> : <Globe className="w-7 h-7" />}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-bold text-white">{site.name || site.siteLabel || 'WordPress Site'}</h3>
-                      <span className="text-[10px] uppercase bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">{site.name || site.siteLabel || 'WordPress Site'}</h3>
+                      <span className="text-[10px] uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-200 dark:border-emerald-500/20">
                         {(site.connection_type || 'SSH').toUpperCase()}
                       </span>
                       {site.connection_status === 'disconnected' ? (
-                        <span className="text-[10px] uppercase bg-amber-500/15 text-amber-400 px-2.5 py-0.5 rounded-full font-bold border border-amber-500/25">
+                        <span className="text-[10px] uppercase bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 px-2.5 py-0.5 rounded-full font-bold border border-amber-200 dark:border-amber-500/25">
                           Disconnected
                         </span>
                       ) : (
-                        <span className="text-[10px] uppercase bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20">
+                        <span className="text-[10px] uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-200 dark:border-emerald-500/20">
                           Connected
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-slate-400 mt-1">{site.host}:{site.port || 22}</p>
+                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">{site.host}:{site.port || 22}</p>
                   </div>
                 </div>
 
@@ -345,7 +345,7 @@ export const SiteManagementPage = () => {
                     <button
                       type="button"
                       onClick={() => reconnectSite(site.id)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white transition-all shadow-md shadow-brand-600/20"
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-xs font-semibold text-white transition-all shadow-xs"
                     >
                       <RefreshCw className="w-4 h-4" />
                       <span>Reconnect Site</span>
@@ -355,9 +355,9 @@ export const SiteManagementPage = () => {
                       type="button"
                       onClick={handleTestConnection}
                       disabled={isTesting}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all disabled:opacity-50"
                     >
-                      <RefreshCw className={`w-4 h-4 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`w-4 h-4 text-brand-600 dark:text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
                       <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
                     </button>
                   )}
@@ -366,7 +366,7 @@ export const SiteManagementPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingSite(true)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-semibold transition-all shrink-0"
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0"
                     >
                       <Edit3 className="w-4 h-4" />
                       <span>Edit Site Settings</span>
@@ -376,23 +376,23 @@ export const SiteManagementPage = () => {
               </div>
 
               {error && (
-                <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+                <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
               {successMsg && (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
               {testResult && (
-                <div className={`p-4 rounded-2xl border text-xs flex items-center justify-between ${testResult.status === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
+                <div className={`p-4 rounded-2xl border text-xs flex items-center justify-between ${testResult.status === 'success' ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-300'}`}>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{testResult.message || 'Connection verified successfully.'}</span>
                   </div>
                   <div className="flex items-center gap-3 font-mono text-xs">
@@ -405,80 +405,80 @@ export const SiteManagementPage = () => {
               {/* MODE 1: READ-ONLY VIEW (DEFAULT) */}
               {!isEditingSite ? (
                 <div className="space-y-5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Server & Installation Specifications
                   </h4>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Display Name */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                       <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <Globe className="w-3.5 h-3.5 text-brand-400" />
+                        <Globe className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                         <span>Site Display Name</span>
                       </div>
-                      <p className="text-sm font-semibold text-white truncate">{site.name || site.siteLabel || 'WordPress Site'}</p>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{site.name || site.siteLabel || 'WordPress Site'}</p>
                     </div>
 
                     {/* Public Site URL */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                       <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <Globe className="w-3.5 h-3.5 text-purple-400" />
+                        <Globe className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                         <span>Public Site URL</span>
                       </div>
-                      <p className="text-sm font-mono font-semibold text-white truncate">{site.url || 'Not configured'}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.url || 'Not configured'}</p>
                     </div>
 
                     {/* Host & Port */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                       <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+                        <HardDrive className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>Host & Port</span>
                       </div>
-                      <p className="text-sm font-mono font-semibold text-white truncate">{site.host}:{site.port || 22}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.host}:{site.port || 22}</p>
                     </div>
 
                     {/* Username */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                       <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <Key className="w-3.5 h-3.5 text-amber-400" />
+                        <Key className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                         <span>SSH / FTP Username</span>
                       </div>
-                      <p className="text-sm font-mono font-semibold text-white truncate">{site.username || 'deploy_user'}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.username || 'deploy_user'}</p>
                     </div>
 
                     {/* WP Root Path */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2 shadow-xs">
                       <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <Folder className="w-3.5 h-3.5 text-emerald-400" />
+                        <Folder className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>WordPress Root Directory Path</span>
                       </div>
-                      <p className="text-sm font-mono font-semibold text-white truncate">{site.wp_root_path || 'Not specified'}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.wp_root_path || 'Not specified'}</p>
                     </div>
 
                     {/* Target Theme */}
-                    <div className="p-4 bg-dark-card/50 border border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2">
+                    <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                          <Palette className="w-3.5 h-3.5 text-purple-400" />
+                          <Palette className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                           <span>Target Deployment Theme</span>
                         </div>
                         {activeThemeSlug && (
-                          <span className="text-[10px] bg-purple-500/20 text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-500/30">
+                          <span className="text-[10px] bg-purple-50 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-200 dark:border-purple-500/30">
                             Active: {activeThemeSlug}
                           </span>
                         )}
                       </div>
-                      <p className="text-sm font-mono font-semibold text-white truncate">{selectedTargetTheme || site.target_theme || 'Default Theme'}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{selectedTargetTheme || site.target_theme || 'Default Theme'}</p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-dark-border">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-dark-border">
                     <div className="flex items-center gap-2.5">
                       {site.connection_status === 'disconnected' ? (
                         <button
                           type="button"
                           onClick={() => reconnectSite(site.id)}
-                          className="flex items-center gap-2 px-4 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                          className="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-600/20 dark:hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-white border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
                         >
                           <RefreshCw className="w-4 h-4" />
                           <span>Reconnect Site</span>
@@ -487,7 +487,7 @@ export const SiteManagementPage = () => {
                         <button
                           type="button"
                           onClick={() => setActionModal({ isOpen: true, actionType: 'disconnect', targetSite: site })}
-                          className="flex items-center gap-2 px-4 py-2 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                          className="flex items-center gap-2 px-4 py-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-600/20 dark:hover:bg-amber-600 text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-white border border-amber-200 dark:border-amber-500/30 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
                         >
                           <Unlink className="w-4 h-4" />
                           <span>Disconnect Site</span>
@@ -497,7 +497,7 @@ export const SiteManagementPage = () => {
                       <button
                         type="button"
                         onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
-                        className="flex items-center gap-2 px-3.5 py-2 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/20 hover:border-red-500/40 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        className="flex items-center gap-2 px-3.5 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-600/10 dark:hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-red-200 dark:border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
                         title="Permanently remove site connection and chat history"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -508,7 +508,7 @@ export const SiteManagementPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingSite(true)}
-                      className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all"
+                      className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all"
                     >
                       <Edit3 className="w-4 h-4" />
                       <span>Edit Site Settings</span>
@@ -519,15 +519,15 @@ export const SiteManagementPage = () => {
                 /* MODE 2: EDITABLE FORM */
                 <form onSubmit={handleSaveChanges} className="space-y-6">
                   {/* General Site Info */}
-                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-brand-400" />
+                  <div className="bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl p-5 space-y-4 shadow-card">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                       General Site Information
                     </h4>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                           Site Display Name
                         </label>
                         <input
@@ -535,12 +535,12 @@ export const SiteManagementPage = () => {
                           value={siteName}
                           onChange={(e) => setSiteName(e.target.value)}
                           placeholder="Client WooCommerce Store"
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                           Public Site URL
                         </label>
                         <input
@@ -548,22 +548,22 @@ export const SiteManagementPage = () => {
                           value={siteUrl}
                           onChange={(e) => setSiteUrl(e.target.value)}
                           placeholder="https://clientstore.com"
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                          className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Server Details */}
-                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                      <HardDrive className="w-4 h-4 text-brand-400" />
+                  <div className="bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl p-5 space-y-4 shadow-card">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
+                      <HardDrive className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                       Server & Network Details
                     </h4>
 
                     <div className="grid grid-cols-3 gap-3">
                       <div className="col-span-2">
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                           Host Address
                         </label>
                         <input
@@ -571,12 +571,12 @@ export const SiteManagementPage = () => {
                           value={host}
                           onChange={(e) => setHost(e.target.value)}
                           placeholder="192.168.1.50 or myserver.com"
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                          className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                           Port Number
                         </label>
                         <input
@@ -584,14 +584,14 @@ export const SiteManagementPage = () => {
                           value={port}
                           onChange={(e) => setPort(e.target.value)}
                           placeholder="22"
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                          className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                           SSH / FTP Username
                         </label>
                         <input
@@ -599,13 +599,13 @@ export const SiteManagementPage = () => {
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
                           placeholder="deploy_user"
-                          className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                          className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                          Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                          Password <span className="text-slate-400 dark:text-slate-500">(Leave blank to keep existing)</span>
                         </label>
                         <div className="relative">
                           <input
@@ -613,12 +613,12 @@ export const SiteManagementPage = () => {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••••••••••"
-                            className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white font-mono outline-none"
+                            className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                           >
                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -628,10 +628,10 @@ export const SiteManagementPage = () => {
                   </div>
 
                   {/* WordPress Root Path Dropdown Selection */}
-                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                  <div className="bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl p-5 space-y-4 shadow-card">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                        <Folder className="w-4 h-4 text-emerald-400" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
+                        <Folder className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         WordPress Root Directory
                       </h4>
 
@@ -639,7 +639,7 @@ export const SiteManagementPage = () => {
                         type="button"
                         onClick={() => fetchProjects(site.id)}
                         disabled={isScanningProjects}
-                        className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                        className="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isScanningProjects ? 'animate-spin' : ''}`} />
                         <span>{isScanningProjects ? 'Scanning...' : 'Re-scan Projects'}</span>
@@ -650,7 +650,7 @@ export const SiteManagementPage = () => {
                       <select
                         value={wpRootPath}
                         onChange={(e) => setWpRootPath(e.target.value)}
-                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none cursor-pointer"
+                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none cursor-pointer shadow-xs"
                       >
                         {wpRootPath && !discoveredProjects.some(p => p.path === wpRootPath) && (
                           <option value={wpRootPath}>Current: {wpRootPath}</option>
@@ -670,16 +670,16 @@ export const SiteManagementPage = () => {
                         value={wpRootPath}
                         onChange={(e) => setWpRootPath(e.target.value)}
                         placeholder="/var/www/html/custom-wp-dir"
-                        className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none"
+                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                       />
                     </div>
                   </div>
 
                   {/* Target Theme Selection */}
-                  <div className="bg-dark-card/50 border border-dark-border rounded-2xl p-5 space-y-4">
+                  <div className="bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl p-5 space-y-4 shadow-card">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                        <Palette className="w-4 h-4 text-purple-400" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                         Target Deployment Theme
                       </h4>
 
@@ -687,7 +687,7 @@ export const SiteManagementPage = () => {
                         type="button"
                         onClick={() => fetchThemes(site.id)}
                         disabled={isFetchingThemes}
-                        className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                        className="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isFetchingThemes ? 'animate-spin' : ''}`} />
                         <span>Refresh Themes</span>
@@ -697,7 +697,7 @@ export const SiteManagementPage = () => {
                     <select
                       value={selectedTargetTheme}
                       onChange={(e) => setSelectedTargetTheme(e.target.value)}
-                      className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                     >
                       {themes.length === 0 ? (
                         <option value={site.target_theme || ''}>{site.target_theme || 'Select or default theme'}</option>
@@ -712,11 +712,11 @@ export const SiteManagementPage = () => {
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-dark-border">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-dark-border">
                     <button
                       type="button"
                       onClick={() => setIsEditingSite(false)}
-                      className="flex items-center gap-2 text-xs text-slate-400 hover:text-white"
+                      className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>Cancel Editing</span>
@@ -726,7 +726,7 @@ export const SiteManagementPage = () => {
                       <button
                         type="button"
                         onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        className="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-600/10 dark:hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-red-200 dark:border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
                       >
                         <Trash2 className="w-4 h-4" />
                         <span>Remove Site</span>
@@ -736,7 +736,7 @@ export const SiteManagementPage = () => {
                         type="button"
                         onClick={handleSaveChanges}
                         disabled={isSaving}
-                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
                         <span>{isSaving ? 'Saving Changes...' : 'Save Site Settings'}</span>

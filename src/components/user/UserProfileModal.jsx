@@ -67,22 +67,22 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
       <div className="space-y-5">
         
         {/* Profile Header Card */}
-        <div className="bg-dark-card border border-dark-border rounded-2xl p-4 flex items-center justify-between">
+        <div className="bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl p-4 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-purple-600 text-white flex items-center justify-center text-lg font-bold shadow-lg shadow-brand-600/20 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-lg font-bold shadow-md shadow-brand-600/20 shrink-0">
               {fullName[0]?.toUpperCase() || email[0]?.toUpperCase() || 'U'}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-white truncate">{fullName || 'User Profile'}</h4>
-                <BadgeCheck className="w-4 h-4 text-brand-400 shrink-0" />
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{fullName || 'User Profile'}</h4>
+                <BadgeCheck className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
               </div>
-              <p className="text-xs text-slate-400 font-mono truncate mt-0.5">{email}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5">{email}</p>
               
               <div className="mt-1 flex items-center gap-2">
-                <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/20 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[10px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-200 dark:border-emerald-500/20 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {isActive ? 'Active Account' : 'Inactive Account'}
                 </span>
               </div>
@@ -92,7 +92,7 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
           {!isEditing && (
             <button
               onClick={() => setIsEditing(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-semibold transition-all shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Profile</span>
@@ -101,7 +101,7 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
+          <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs px-3.5 py-2.5 rounded-xl">
             {error}
           </div>
         )}
@@ -109,62 +109,62 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
         {/* MODE 1: READ-ONLY VIEW (DEFAULT) */}
         {!isEditing ? (
           <div className="space-y-4">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Account Profile Information
             </h5>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Full Name */}
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 shadow-xs">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                  <User className="w-3.5 h-3.5 text-brand-400" />
+                  <User className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Full Name</span>
                 </div>
-                <p className="text-xs font-semibold text-white truncate">{fullName || 'Not specified'}</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{fullName || 'Not specified'}</p>
               </div>
 
               {/* Email Address */}
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 shadow-xs">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                  <Mail className="w-3.5 h-3.5 text-purple-400" />
+                  <Mail className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                   <span>Email Address</span>
                 </div>
-                <p className="text-xs font-mono font-semibold text-white truncate">{email}</p>
+                <p className="text-xs font-mono font-semibold text-slate-900 dark:text-white truncate">{email}</p>
               </div>
 
               {/* Company / Agency */}
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 shadow-xs">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                  <Building className="w-3.5 h-3.5 text-emerald-400" />
+                  <Building className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Company / Agency</span>
                 </div>
-                <p className="text-xs font-semibold text-white truncate">{companyName || 'Individual Account'}</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{companyName || 'Individual Account'}</p>
               </div>
 
               {/* Phone Number */}
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 shadow-xs">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                  <Phone className="w-3.5 h-3.5 text-amber-400" />
+                  <Phone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Phone Number</span>
                 </div>
-                <p className="text-xs font-mono font-semibold text-white truncate">{phoneNumber || 'Not specified'}</p>
+                <p className="text-xs font-mono font-semibold text-slate-900 dark:text-white truncate">{phoneNumber || 'Not specified'}</p>
               </div>
 
               {/* Member Registration Date */}
-              <div className="p-3 bg-dark-bg border border-dark-border rounded-xl space-y-1 col-span-1 sm:col-span-2">
+              <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 col-span-1 sm:col-span-2 shadow-xs">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
-                  <Calendar className="w-3.5 h-3.5 text-brand-400" />
+                  <Calendar className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Registration Date</span>
                 </div>
-                <p className="text-xs font-semibold text-white truncate">{createdAt}</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{createdAt}</p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end pt-3 border-t border-dark-border">
+            <div className="flex items-center justify-end pt-3 border-t border-slate-200 dark:border-dark-border">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-dark-card hover:bg-slate-800 text-white text-xs font-semibold border border-dark-border transition-all"
+                className="px-5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 dark:text-white text-xs font-semibold border border-slate-200 dark:border-dark-border transition-all shadow-xs"
               >
                 Close
               </button>
@@ -173,17 +173,17 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
         ) : (
           /* MODE 2: EDIT FORM */
           <form onSubmit={handleSubmit} className="space-y-4">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Edit Account Information
             </h5>
 
             {/* Full Name */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 Full Name
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -191,25 +191,25 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Sarah Connor"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                 />
               </div>
             </div>
 
             {/* Email Address (Read Only) */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Email Address <span className="text-slate-500">(Read-Only)</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Email Address <span className="text-slate-400 dark:text-slate-500">(Read-Only)</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
                   type="email"
                   value={email}
                   disabled
-                  className="w-full bg-dark-bg/60 border border-dark-border/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-400 font-mono outline-none cursor-not-allowed"
+                  className="w-full bg-slate-100 dark:bg-dark-bg/60 border border-slate-200 dark:border-dark-border/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-500 dark:text-slate-400 font-mono outline-none cursor-not-allowed shadow-xs"
                 />
               </div>
             </div>
@@ -217,11 +217,11 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Company Name */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Company / Agency
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <Building className="w-4 h-4" />
                   </div>
                   <input
@@ -229,18 +229,18 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Resistance Inc"
-                    className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white outline-none"
+                    className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                   />
                 </div>
               </div>
 
               {/* Phone Number */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Phone Number
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <Phone className="w-4 h-4" />
                   </div>
                   <input
@@ -248,7 +248,7 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="+9876543210"
-                    className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white font-mono outline-none"
+                    className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                   />
                 </div>
               </div>
@@ -256,11 +256,11 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
 
             {/* New Password (Optional) */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Change Password <span className="text-slate-500">(Leave blank to keep existing)</span>
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                Change Password <span className="text-slate-400 dark:text-slate-500">(Leave blank to keep existing)</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -268,12 +268,12 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••••••"
-                  className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-white font-mono outline-none"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                   title={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -282,11 +282,11 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
             </div>
 
             {/* Edit Mode Buttons */}
-            <div className="flex items-center justify-between pt-3 border-t border-dark-border">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border">
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
+                className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Profile</span>
@@ -296,14 +296,14 @@ export const UserProfileModal = ({ isOpen, onClose, user }) => {
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/25 transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

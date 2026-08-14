@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteProvider } from './context/SiteContext';
 import { AppLayout } from './components/layout/AppLayout';
@@ -85,11 +86,14 @@ const AppRoutes = () => {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <SiteProvider>
-          <AppRoutes />
-        </SiteProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SiteProvider>
+            <AppRoutes />
+          </SiteProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }
+

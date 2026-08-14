@@ -6,7 +6,7 @@ import { AddSiteModal } from '../site/AddSiteModal';
 
 export const AppLayout = () => {
   return (
-    <div className="h-screen w-screen flex flex-col bg-dark-bg text-slate-100 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-hidden transition-colors duration-150">
       {/* Top Navigation Header */}
       <ChatHeader />
 
@@ -16,7 +16,7 @@ export const AppLayout = () => {
         <SidebarLayout />
 
         {/* Central Router Workspace */}
-        <main className="flex-1 flex flex-col min-w-0 bg-dark-bg relative overflow-hidden">
+        <main className="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-dark-bg relative overflow-hidden">
           <Outlet />
         </main>
       </div>

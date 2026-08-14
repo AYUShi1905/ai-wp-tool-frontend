@@ -104,14 +104,14 @@ export const SignUpForm = ({ onToggleMode }) => {
   return (
     <div className="space-y-5">
       <div className="text-center space-y-1">
-        <h2 className="text-2xl font-bold text-white tracking-tight">Create Account</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Create Account</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Register your profile with the backend API
         </p>
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl text-center leading-relaxed flex items-center justify-center gap-2">
+        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs p-3 rounded-xl text-center leading-relaxed flex items-center justify-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -120,11 +120,11 @@ export const SignUpForm = ({ onToggleMode }) => {
       <form method="post" action="#" onSubmit={handleSubmit} noValidate className="space-y-3.5">
         {/* Full Name */}
         <div>
-          <label htmlFor="signup-name" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-            Full Name <span className="text-brand-400">*</span>
+          <label htmlFor="signup-name" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            Full Name <span className="text-brand-600 dark:text-brand-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
               <User className="w-4 h-4" />
             </div>
             <input
@@ -135,13 +135,13 @@ export const SignUpForm = ({ onToggleMode }) => {
               value={fullName}
               onChange={handleNameChange}
               placeholder="Sarah Connor"
-              className={`w-full bg-dark-bg border ${
-                fieldErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
+              className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                fieldErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
             />
           </div>
           {fieldErrors.fullName && (
-            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+            <p className="text-[11px] text-red-500 dark:text-red-400 mt-1 font-medium flex items-center gap-1">
               <AlertCircle className="w-3 h-3" />
               <span>{fieldErrors.fullName}</span>
             </p>
@@ -150,11 +150,11 @@ export const SignUpForm = ({ onToggleMode }) => {
 
         {/* Work Email */}
         <div>
-          <label htmlFor="signup-email" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-            Work Email <span className="text-brand-400">*</span>
+          <label htmlFor="signup-email" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            Work Email <span className="text-brand-600 dark:text-brand-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
               <Mail className="w-4 h-4" />
             </div>
             <input
@@ -165,13 +165,13 @@ export const SignUpForm = ({ onToggleMode }) => {
               value={email}
               onChange={handleEmailChange}
               placeholder="sarah@agency.com"
-              className={`w-full bg-dark-bg border ${
-                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
+              className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
             />
           </div>
           {fieldErrors.email && (
-            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+            <p className="text-[11px] text-red-500 dark:text-red-400 mt-1 font-medium flex items-center gap-1">
               <AlertCircle className="w-3 h-3" />
               <span>{fieldErrors.email}</span>
             </p>
@@ -180,11 +180,11 @@ export const SignUpForm = ({ onToggleMode }) => {
 
         {/* Password */}
         <div>
-          <label htmlFor="signup-password" className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-            Password <span className="text-brand-400">*</span>
+          <label htmlFor="signup-password" className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            Password <span className="text-brand-600 dark:text-brand-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
               <Lock className="w-4 h-4" />
             </div>
             <input
@@ -195,22 +195,21 @@ export const SignUpForm = ({ onToggleMode }) => {
               value={password}
               onChange={handlePasswordChange}
               placeholder="e.g. Secret123!"
-
-              className={`w-full bg-dark-bg border ${
-                fieldErrors.password ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-slate-500 outline-none`}
+              className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                fieldErrors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+              } rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
               title={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
           {fieldErrors.password && (
-            <p className="text-[11px] text-red-400 mt-1 font-medium flex items-center gap-1">
+            <p className="text-[11px] text-red-500 dark:text-red-400 mt-1 font-medium flex items-center gap-1">
               <AlertCircle className="w-3 h-3" />
               <span>{fieldErrors.password}</span>
             </p>
@@ -220,35 +219,35 @@ export const SignUpForm = ({ onToggleMode }) => {
         {/* Optional Company & Phone */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Company <span className="text-slate-500">(Opt)</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Company <span className="text-slate-400 dark:text-slate-500">(Opt)</span>
             </label>
             <input
               type="text"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Agency Inc"
-              className="w-full bg-dark-bg border border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+              className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Phone <span className="text-slate-500">(Opt)</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              Phone <span className="text-slate-400 dark:text-slate-500">(Opt)</span>
             </label>
             <input
               type="text"
               value={phoneNumber}
               onChange={handlePhoneChange}
               placeholder="+1234567890"
-              className={`w-full bg-dark-bg border ${
-                fieldErrors.phoneNumber ? 'border-red-500 focus:border-red-500' : 'border-dark-border focus:border-brand-500'
-              } rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none`}
+              className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                fieldErrors.phoneNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+              } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
             />
           </div>
         </div>
         {fieldErrors.phoneNumber && (
-          <p className="text-[11px] text-red-400 mt-0.5 font-medium flex items-center gap-1">
+          <p className="text-[11px] text-red-500 dark:text-red-400 mt-0.5 font-medium flex items-center gap-1">
             <AlertCircle className="w-3 h-3" />
             <span>{fieldErrors.phoneNumber}</span>
           </p>
@@ -257,7 +256,7 @@ export const SignUpForm = ({ onToggleMode }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs shadow-lg shadow-brand-600/30 transition-all group disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white font-semibold text-xs shadow-xs transition-all group disabled:opacity-50"
         >
           {isSubmitting ? (
             <>
@@ -273,13 +272,13 @@ export const SignUpForm = ({ onToggleMode }) => {
         </button>
       </form>
 
-      <div className="text-center pt-2 border-t border-dark-border">
-        <p className="text-xs text-slate-400">
+      <div className="text-center pt-2 border-t border-slate-200 dark:border-dark-border">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Already registered?{' '}
           <button
             type="button"
             onClick={onToggleMode}
-            className="text-brand-400 hover:text-brand-300 font-semibold underline underline-offset-2"
+            className="text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-semibold underline underline-offset-2"
           >
             Sign in
           </button>
