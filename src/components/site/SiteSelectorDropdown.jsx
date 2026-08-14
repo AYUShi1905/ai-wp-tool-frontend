@@ -96,8 +96,11 @@ export const SiteSelectorDropdown = () => {
                   <div
                     key={site.id}
                     onClick={() => {
-                      selectSite(site.id);
+                      const targetChatId = selectSite(site.id);
                       setIsOpen(false);
+                      if (targetChatId) {
+                        navigate(`/chat/${targetChatId}`);
+                      }
                     }}
                     className={`group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all ${
                       isSelected

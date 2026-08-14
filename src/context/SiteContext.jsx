@@ -66,16 +66,39 @@ export const SiteProvider = ({ children }) => {
           setActiveSiteId(sitesWithStatus[0].id);
 
           // Create a chat session for each real live site
-          const initialChatList = sitesWithStatus.map(site => ({
-            id: `chat_site_${site.id}`,
-            title: site.name || site.siteLabel || 'WordPress Site',
-            siteId: site.id,
-            lastMessage: `Connected to ${site.name || site.siteLabel || 'Site'}`,
-            timestamp: 'Just now'
-          }));
+          const initialChatList = [];
+          const initialMessages = {};
 
+          sitesWithStatus.forEach((site) => {
+            const chatId = `chat_site_${site.id}`;
+            initialChatList.push({
+              id: chatId,
+              title: `${site.name || site.siteLabel || 'WordPress Site'} Chat`,
+              siteId: site.id,
+              lastMessage: `Connected to ${site.name || site.siteLabel || 'Site'}`,
+              timestamp: 'Just now'
+            });
+
+            initialMessages[chatId] = [
+              {
+                id: `msg_init_${site.id}`,
+                sender: 'assistant',
+                text: `🎉 Connected to **${site.name || site.siteLabel || 'WordPress Site'}**!\n\n` +
+                      `• **Host:** \`${site.host}:${site.port || 22}\`\n` +
+                      `• **Path:** \`${site.wp_root_path || 'Default'}\`\n` +
+                      `• **Status:** ${site.connection_status === 'disconnected' ? '⚠️ Disconnected' : '✅ Connected'}\n\n` +
+                      `All messages and actions in this conversation are strictly isolated to **${site.name || site.siteLabel || 'this site'}**. How can I help you?`,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                attachments: []
+              }
+            ];
+          });
+
+          setSites(sitesWithStatus);
+          setActiveSiteId(sitesWithStatus[0].id);
           setChats(initialChatList);
           setActiveChatId(initialChatList[0].id);
+          setMessages(initialMessages);
         } else {
           setSites([]);
           setActiveSiteId(null);
@@ -97,6 +120,9 @@ export const SiteProvider = ({ children }) => {
   const activeSite = sites.find(s => s.id === activeSiteId) || sites[0] || null;
   const activeChat = chats.find(c => c.id === activeChatId) || chats[0] || null;
 
+  // Site-isolated chats list
+  const siteChats = activeSiteId ? chats.filter(c => c.siteId === activeSiteId) : [];
+
   // Active messages based on activeChatId, fallback to activeSiteId
   const activeMessages = activeChatId
     ? (messages[activeChatId] || [])
@@ -105,36 +131,55 @@ export const SiteProvider = ({ children }) => {
   const selectChat = (chatId) => {
     setActiveChatId(chatId);
     const chat = chats.find(c => c.id === chatId);
-    if (chat && chat.siteId) {
+    if (chat && chat.siteId && chat.siteId !== activeSiteId) {
       setActiveSiteId(chat.siteId);
     }
   };
 
   const selectSite = (siteId) => {
     setActiveSiteId(siteId);
-    const existingChat = chats.find(c => c.siteId === siteId);
-    if (existingChat) {
-      setActiveChatId(existingChat.id);
+    const siteObj = sites.find(s => s.id === siteId);
+    const existingChats = chats.filter(c => c.siteId === siteId);
+
+    if (existingChats.length > 0) {
+      setActiveChatId(existingChats[0].id);
+      return existingChats[0].id;
     } else {
-      const siteObj = sites.find(s => s.id === siteId);
       const newChatId = `chat_site_${siteId}_${Date.now()}`;
       const newChat = {
         id: newChatId,
-        title: siteObj?.name || siteObj?.siteLabel || 'WordPress Site',
+        title: `${siteObj?.name || siteObj?.siteLabel || 'Site'} Chat`,
         siteId: siteId,
         lastMessage: 'Session started',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setChats(prev => [newChat, ...prev]);
       setActiveChatId(newChatId);
+      setMessages(prev => ({
+        ...prev,
+        [newChatId]: [
+          {
+            id: `msg_init_${Date.now()}`,
+            sender: 'assistant',
+            text: `🎉 Started chat session for **${siteObj?.name || siteObj?.siteLabel || 'WordPress Site'}**!\n\nAll actions in this conversation are strictly isolated to this site context. How can I help you?`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            attachments: []
+          }
+        ]
+      }));
+      return newChatId;
     }
   };
 
-  const createNewChat = () => {
-    const newChatId = `chat_${Date.now()}`;
-    const targetSite = activeSite || sites[0] || null;
+  const createNewChat = (siteIdOverride) => {
+    const targetSiteId = siteIdOverride || activeSiteId || (sites[0]?.id || null);
+    const targetSite = sites.find(s => s.id === targetSiteId) || activeSite || sites[0] || null;
+    const existingForSite = chats.filter(c => c.siteId === targetSite?.id);
+    const chatNumber = existingForSite.length + 1;
+
+    const newChatId = `chat_${targetSite?.id || 'site'}_${Date.now()}`;
     const chatTitle = targetSite
-      ? `Chat (${targetSite.name || targetSite.siteLabel})`
+      ? `Chat #${chatNumber}`
       : `New Chat ${chats.length + 1}`;
 
     const newChat = {
@@ -149,7 +194,7 @@ export const SiteProvider = ({ children }) => {
     setActiveChatId(newChatId);
 
     const initText = targetSite
-      ? `🎉 Started new chat session for **${targetSite.name || 'Remote Site'}**!\n\nAll actions in this conversation are isolated to this site context. How can I help you?`
+      ? `🎉 Started new chat session for **${targetSite.name || targetSite.siteLabel || 'Remote Site'}**!\n\nAll actions in this conversation are isolated to this site context. How can I help you?`
       : `🎉 New chat session started! Connect or select a site from top dropdown to begin.`;
 
     setMessages(prev => ({
@@ -169,22 +214,47 @@ export const SiteProvider = ({ children }) => {
   };
 
   const deleteChat = (chatId) => {
-    setChats(prev => {
-      const remaining = prev.filter(c => c.id !== chatId);
-      if (activeChatId === chatId && remaining.length > 0) {
-        setActiveChatId(remaining[0].id);
-        if (remaining[0].siteId) setActiveSiteId(remaining[0].siteId);
-      } else if (remaining.length === 0) {
-        setActiveChatId(null);
-      }
-      return remaining;
-    });
+    const chatToDelete = chats.find(c => c.id === chatId);
+    const targetSiteId = chatToDelete?.siteId || activeSiteId;
+
+    setChats(prev => prev.filter(c => c.id !== chatId));
 
     setMessages(prev => {
       const updated = { ...prev };
       delete updated[chatId];
       return updated;
     });
+
+    if (activeChatId === chatId) {
+      const remainingForSite = chats.filter(c => c.id !== chatId && c.siteId === targetSiteId);
+      if (remainingForSite.length > 0) {
+        setActiveChatId(remainingForSite[0].id);
+      } else {
+        const siteObj = sites.find(s => s.id === targetSiteId);
+        const newChatId = `chat_${targetSiteId}_${Date.now()}`;
+        const newChat = {
+          id: newChatId,
+          title: `Chat #1`,
+          siteId: targetSiteId,
+          lastMessage: 'Chat initialized',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        setChats(prev => [newChat, ...prev.filter(c => c.id !== chatId)]);
+        setActiveChatId(newChatId);
+        setMessages(prev => ({
+          ...prev,
+          [newChatId]: [
+            {
+              id: `msg_init_${Date.now()}`,
+              sender: 'assistant',
+              text: `🎉 Started chat session for **${siteObj?.name || siteObj?.siteLabel || 'WordPress Site'}**!\n\nHow can I help you?`,
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              attachments: []
+            }
+          ]
+        }));
+      }
+    }
   };
 
   const addSite = (newSite) => {
@@ -460,6 +530,7 @@ export const SiteProvider = ({ children }) => {
         activeSite,
         activeSiteId,
         chats,
+        siteChats,
         activeChat,
         activeChatId,
         activeMessages,
