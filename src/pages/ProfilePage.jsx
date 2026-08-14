@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   User, Mail, Building, Phone, Calendar, BadgeCheck, 
-  Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft, Sun, Moon
+  Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft, Sun, Moon, CheckCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { ProfileEditConfirmModal } from '../components/auth/ProfileEditConfirmModal';
 
 export const ProfilePage = () => {
   const navigate = useNavigate();
@@ -20,6 +21,12 @@ export const ProfilePage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [formErrors, setFormErrors] = useState({});
+
+  // Human Approval Modal State
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [pendingProfileData, setPendingProfileData] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -28,6 +35,7 @@ export const ProfilePage = () => {
       setPhoneNumber(user.phone_number || '');
       setPassword('');
       setError('');
+      setFormErrors({});
       setIsEditing(false);
     }
   }, [user]);
@@ -38,41 +46,80 @@ export const ProfilePage = () => {
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : 'Registered User';
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+  const validateForm = () => {
+    const errors = {};
 
-    if (password && password.trim()) {
-      if (password.length < 6) {
-        setError('New password must be at least 6 characters long.');
-        return;
-      }
-      if (!/[A-Z]/.test(password)) {
-        setError('New password must contain at least 1 uppercase letter (A-Z).');
-        return;
-      }
-      if (!/[0-9]/.test(password)) {
-        setError('New password must contain at least 1 number (0-9).');
-        return;
-      }
-      if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-        setError('New password must contain at least 1 special character (e.g. !, @, #, $).');
-        return;
+    // Full name validation
+    if (!fullName || !fullName.trim()) {
+      errors.fullName = 'Full name is required.';
+    } else if (fullName.trim().length < 2) {
+      errors.fullName = 'Full name must be at least 2 characters.';
+    }
+
+    // Phone number validation (if provided)
+    if (phoneNumber && phoneNumber.trim()) {
+      const phoneClean = phoneNumber.trim();
+      const phoneRegex = /^[\d\s+()\-]{7,20}$/;
+      if (!phoneRegex.test(phoneClean)) {
+        errors.phoneNumber = 'Enter a valid phone number (7-20 digits, +, -, ( )).';
       }
     }
 
+    // Password validation (if provided)
+    if (password && password.trim()) {
+      if (password.length < 6) {
+        errors.password = 'New password must be at least 6 characters long.';
+      } else if (!/[A-Z]/.test(password)) {
+        errors.password = 'New password must contain at least 1 uppercase letter (A-Z).';
+      } else if (!/[0-9]/.test(password)) {
+        errors.password = 'New password must contain at least 1 number (0-9).';
+      } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+        errors.password = 'New password must contain at least 1 special character (e.g. !, @, #, $).';
+      }
+    }
 
+    return errors;
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+
+    // Step 1: Form Validation
+    const validationErrors = validateForm();
+    setFormErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      const firstError = Object.values(validationErrors)[0];
+      setError(`Validation error: ${firstError}`);
+      return;
+    }
+
+    // Step 2: Open Human Approval Modal
+    const payload = {
+      full_name: fullName.trim(),
+      company_name: companyName.trim() || null,
+      phone_number: phoneNumber.trim() || null,
+      password: password && password.trim() ? password : undefined
+    };
+
+    setPendingProfileData(payload);
+    setIsConfirmModalOpen(true);
+  };
+
+  const handleApproveSave = async () => {
+    if (!pendingProfileData) return;
     setIsSubmitting(true);
-
+    setError('');
 
     try {
-      await updateProfile({
-        full_name: fullName,
-        company_name: companyName,
-        phone_number: phoneNumber,
-        password: password ? password : undefined
-      });
+      await updateProfile(pendingProfileData);
+      setSuccessMsg('Account profile approved and updated successfully!');
+      setIsConfirmModalOpen(false);
       setIsEditing(false);
+      setPassword('');
+      setFormErrors({});
     } catch (err) {
       setError(err.message || 'Failed to update profile details.');
     } finally {
@@ -126,7 +173,11 @@ export const ProfilePage = () => {
 
           {!isEditing && (
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setIsEditing(true);
+                setError('');
+                setSuccessMsg('');
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 shadow-xs"
             >
               <Edit3 className="w-4 h-4" />
@@ -166,6 +217,13 @@ export const ProfilePage = () => {
         {error && (
           <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs px-4 py-3 rounded-xl">
             {error}
+          </div>
+        )}
+
+        {successMsg && (
+          <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs px-4 py-3 rounded-xl flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 shrink-0" />
+            <span>{successMsg}</span>
           </div>
         )}
 
@@ -226,7 +284,11 @@ export const ProfilePage = () => {
             <div className="flex items-center justify-end pt-4 border-t border-slate-200 dark:border-dark-border">
               <button
                 type="button"
-                onClick={() => setIsEditing(true)}
+                onClick={() => {
+                  setIsEditing(true);
+                  setError('');
+                  setSuccessMsg('');
+                }}
                 className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all"
               >
                 <Edit3 className="w-4 h-4" />
@@ -245,7 +307,7 @@ export const ProfilePage = () => {
               {/* Full Name */}
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Full Name
+                  Full Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -254,11 +316,19 @@ export const ProfilePage = () => {
                   <input
                     type="text"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (formErrors.fullName) setFormErrors(prev => ({ ...prev, fullName: null }));
+                    }}
                     placeholder="Sarah Connor"
-                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                    className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                      formErrors.fullName ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                    } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
                   />
                 </div>
+                {formErrors.fullName && (
+                  <p className="text-[11px] text-red-500 mt-1">{formErrors.fullName}</p>
+                )}
               </div>
 
               {/* Email Address (Read Only) */}
@@ -311,11 +381,19 @@ export const ProfilePage = () => {
                     <input
                       type="text"
                       value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="+9876543210"
-                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                      onChange={(e) => {
+                        setPhoneNumber(e.target.value);
+                        if (formErrors.phoneNumber) setFormErrors(prev => ({ ...prev, phoneNumber: null }));
+                      }}
+                      placeholder="+1 (555) 123-4567"
+                      className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                        formErrors.phoneNumber ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                      } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                     />
                   </div>
+                  {formErrors.phoneNumber && (
+                    <p className="text-[11px] text-red-500 mt-1">{formErrors.phoneNumber}</p>
+                  )}
                 </div>
               </div>
 
@@ -331,9 +409,14 @@ export const ProfilePage = () => {
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (formErrors.password) setFormErrors(prev => ({ ...prev, password: null }));
+                    }}
                     placeholder="••••••••••••••••"
-                    className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                    className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                      formErrors.password ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                   />
                   <button
                     type="button"
@@ -343,6 +426,9 @@ export const ProfilePage = () => {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {formErrors.password && (
+                  <p className="text-[11px] text-red-500 mt-1">{formErrors.password}</p>
+                )}
               </div>
             </div>
 
@@ -350,7 +436,11 @@ export const ProfilePage = () => {
             <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-dark-border">
               <button
                 type="button"
-                onClick={() => setIsEditing(false)}
+                onClick={() => {
+                  setIsEditing(false);
+                  setFormErrors({});
+                  setError('');
+                }}
                 className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -360,7 +450,11 @@ export const ProfilePage = () => {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsEditing(false)}
+                  onClick={() => {
+                    setIsEditing(false);
+                    setFormErrors({});
+                    setError('');
+                  }}
                   className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                 >
                   Cancel
@@ -371,17 +465,8 @@ export const ProfilePage = () => {
                   disabled={isSubmitting}
                   className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Saving Profile...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      <span>Save Changes</span>
-                    </>
-                  )}
+                  <Save className="w-4 h-4" />
+                  <span>Save Changes</span>
                 </button>
               </div>
             </div>
@@ -389,6 +474,16 @@ export const ProfilePage = () => {
         )}
 
       </div>
+
+      {/* Human Approval Confirmation Modal */}
+      <ProfileEditConfirmModal
+        isOpen={isConfirmModalOpen}
+        onClose={() => setIsConfirmModalOpen(false)}
+        onConfirm={handleApproveSave}
+        currentUser={user}
+        pendingData={pendingProfileData}
+        isLoading={isSubmitting}
+      />
     </div>
   );
 };

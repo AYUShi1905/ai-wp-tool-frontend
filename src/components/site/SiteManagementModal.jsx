@@ -32,10 +32,12 @@ export const SiteManagementModal = () => {
   // Human Approval Action Modal
   const [actionModal, setActionModal] = useState({
     isOpen: false,
-    actionType: 'disconnect', // 'disconnect' | 'delete'
-    targetSite: null
+    actionType: 'disconnect', // 'disconnect' | 'delete' | 'edit'
+    targetSite: null,
+    pendingData: null
   });
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
   
   // Editable Site Form Inputs
   const [siteName, setSiteName] = useState('');
@@ -76,6 +78,7 @@ export const SiteManagementModal = () => {
       setError('');
       setSuccessMsg('');
       setTestResult(null);
+      setFormErrors({});
     }
   }, [isSiteManagementOpen, activeSiteId, sites]);
 
@@ -92,6 +95,7 @@ export const SiteManagementModal = () => {
       setIsEditingSite(false);
       setError('');
       setSuccessMsg('');
+      setFormErrors({});
 
       // Auto load themes & available projects for selected site
       fetchThemes(site.id);
@@ -132,7 +136,53 @@ export const SiteManagementModal = () => {
     }
   };
 
-  const handleSaveChanges = async (e) => {
+  const validateForm = () => {
+    const errors = {};
+
+    if (!siteName || !siteName.trim()) {
+      errors.siteName = 'Site display name is required.';
+    } else if (siteName.trim().length < 2) {
+      errors.siteName = 'Site name must be at least 2 characters.';
+    }
+
+    if (siteUrl && siteUrl.trim()) {
+      const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
+      if (!urlPattern.test(siteUrl.trim()) && !siteUrl.includes('localhost') && !siteUrl.includes('127.0.0.1')) {
+        errors.siteUrl = 'Enter a valid URL (e.g. https://mysite.com or localhost).';
+      }
+    }
+
+    if (!host || !host.trim()) {
+      errors.host = 'Server host address or IP is required.';
+    } else if (/\s/.test(host.trim())) {
+      errors.host = 'Host address cannot contain whitespace.';
+    }
+
+    if (port === '' || port === null || port === undefined) {
+      errors.port = 'Port number is required (default 22).';
+    } else {
+      const p = Number(port);
+      if (!Number.isInteger(p) || p < 1 || p > 65535) {
+        errors.port = 'Port must be an integer between 1 and 65535.';
+      }
+    }
+
+    if (!username || !username.trim()) {
+      errors.username = 'SSH / FTP username is required.';
+    }
+
+    if (!wpRootPath || !wpRootPath.trim()) {
+      errors.wpRootPath = 'WordPress root directory path is required.';
+    }
+
+    if (password && password.trim() && password.length < 4) {
+      errors.password = 'Password must be at least 4 characters if modifying.';
+    }
+
+    return errors;
+  };
+
+  const handleSaveChanges = (e) => {
     if (e) e.preventDefault();
 
     const targetSiteId = site?.id || activeSiteId || (sites[0]?.id || null);
@@ -141,40 +191,38 @@ export const SiteManagementModal = () => {
       return;
     }
 
-    setIsSaving(true);
     setError('');
     setSuccessMsg('');
 
-    try {
-      const updateData = {
-        name: siteName || null,
-        url: siteUrl || null,
-        host: host || null,
-        port: port ? Number(port) : null,
-        username: username || null,
-        wp_root_path: wpRootPath || null,
-        target_theme: selectedTargetTheme || null
-      };
+    const validationErrors = validateForm();
+    setFormErrors(validationErrors);
 
-      if (password && password.trim()) {
-        updateData.password = password;
-      }
-
-      // Direct service API invocation
-      await siteService.updateSite(targetSiteId, updateData);
-      // Context state sync
-      await updateSite(targetSiteId, updateData);
-
-      setSuccessMsg('Site configuration updated successfully!');
-      if (showToast) showToast('Site settings saved successfully!', 'success');
-      setPassword('');
-      setIsEditingSite(false);
-    } catch (err) {
-      setError(err.message || 'Failed to update site configuration.');
-      if (showToast) showToast(err.message || 'Failed to update site configuration.', 'error');
-    } finally {
-      setIsSaving(false);
+    if (Object.keys(validationErrors).length > 0) {
+      const firstError = Object.values(validationErrors)[0];
+      setError(`Validation error: ${firstError}`);
+      return;
     }
+
+    const updateData = {
+      name: siteName.trim(),
+      url: siteUrl.trim() || null,
+      host: host.trim(),
+      port: Number(port),
+      username: username.trim(),
+      wp_root_path: wpRootPath.trim(),
+      target_theme: selectedTargetTheme || null
+    };
+
+    if (password && password.trim()) {
+      updateData.password = password;
+    }
+
+    setActionModal({
+      isOpen: true,
+      actionType: 'edit',
+      targetSite: site,
+      pendingData: updateData
+    });
   };
 
   const handleTestConnection = async () => {
@@ -199,8 +247,23 @@ export const SiteManagementModal = () => {
   const handleConfirmAction = async () => {
     if (!actionModal.targetSite) return;
     setIsProcessingAction(true);
+    setError('');
+    setSuccessMsg('');
+
     try {
-      if (actionModal.actionType === 'disconnect') {
+      if (actionModal.actionType === 'edit') {
+        const targetId = actionModal.targetSite.id;
+        const updateData = actionModal.pendingData;
+
+        await siteService.updateSite(targetId, updateData);
+        await updateSite(targetId, updateData);
+
+        setSuccessMsg('Site configuration approved and saved successfully!');
+        if (showToast) showToast('Site settings saved successfully!', 'success');
+        setPassword('');
+        setFormErrors({});
+        setIsEditingSite(false);
+      } else if (actionModal.actionType === 'disconnect') {
         disconnectSite(actionModal.targetSite.id);
       } else if (actionModal.actionType === 'delete') {
         const targetId = actionModal.targetSite.id;
@@ -212,7 +275,10 @@ export const SiteManagementModal = () => {
           setIsSiteManagementOpen(false);
         }
       }
-      setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null });
+      setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null });
+    } catch (err) {
+      setError(err.message || 'Action failed.');
+      if (showToast) showToast(err.message || 'Action failed.', 'error');
     } finally {
       setIsProcessingAction(false);
     }
@@ -558,15 +624,23 @@ export const SiteManagementModal = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            Site Display Name
+                            Site Display Name <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
                             value={siteName}
-                            onChange={(e) => setSiteName(e.target.value)}
+                            onChange={(e) => {
+                              setSiteName(e.target.value);
+                              if (formErrors.siteName) setFormErrors(prev => ({ ...prev, siteName: null }));
+                            }}
                             placeholder="Client WooCommerce Store"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.siteName ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
                           />
+                          {formErrors.siteName && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.siteName}</p>
+                          )}
                         </div>
 
                         <div>
@@ -576,10 +650,18 @@ export const SiteManagementModal = () => {
                           <input
                             type="text"
                             value={siteUrl}
-                            onChange={(e) => setSiteUrl(e.target.value)}
+                            onChange={(e) => {
+                              setSiteUrl(e.target.value);
+                              if (formErrors.siteUrl) setFormErrors(prev => ({ ...prev, siteUrl: null }));
+                            }}
                             placeholder="https://clientstore.com"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.siteUrl ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
                           />
+                          {formErrors.siteUrl && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.siteUrl}</p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -594,43 +676,67 @@ export const SiteManagementModal = () => {
                       <div className="grid grid-cols-3 gap-3">
                         <div className="col-span-2">
                           <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            Host Address
+                            Host Address <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
                             value={host}
-                            onChange={(e) => setHost(e.target.value)}
+                            onChange={(e) => {
+                              setHost(e.target.value);
+                              if (formErrors.host) setFormErrors(prev => ({ ...prev, host: null }));
+                            }}
                             placeholder="192.168.1.50 or myserver.com"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.host ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                           />
+                          {formErrors.host && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.host}</p>
+                          )}
                         </div>
 
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            Port Number
+                            Port Number <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="number"
                             value={port}
-                            onChange={(e) => setPort(e.target.value)}
+                            onChange={(e) => {
+                              setPort(e.target.value);
+                              if (formErrors.port) setFormErrors(prev => ({ ...prev, port: null }));
+                            }}
                             placeholder="22"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.port ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                           />
+                          {formErrors.port && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.port}</p>
+                          )}
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            SSH / FTP Username
+                            SSH / FTP Username <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
+                            onChange={(e) => {
+                              setUsername(e.target.value);
+                              if (formErrors.username) setFormErrors(prev => ({ ...prev, username: null }));
+                            }}
                             placeholder="deploy_user"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.username ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                           />
+                          {formErrors.username && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.username}</p>
+                          )}
                         </div>
 
                         <div>
@@ -641,9 +747,14 @@ export const SiteManagementModal = () => {
                             <input
                               type={showPassword ? "text" : "password"}
                               value={password}
-                              onChange={(e) => setPassword(e.target.value)}
+                              onChange={(e) => {
+                                setPassword(e.target.value);
+                                if (formErrors.password) setFormErrors(prev => ({ ...prev, password: null }));
+                              }}
                               placeholder="••••••••••••••••"
-                              className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                              className={`w-full bg-white dark:bg-dark-bg border ${
+                                formErrors.password ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                              } rounded-xl pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                             />
                             <button
                               type="button"
@@ -654,6 +765,9 @@ export const SiteManagementModal = () => {
                               {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                             </button>
                           </div>
+                          {formErrors.password && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.password}</p>
+                          )}
                         </div>
 
                       </div>
@@ -664,7 +778,7 @@ export const SiteManagementModal = () => {
                       <div className="flex items-center justify-between">
                         <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
                           <Folder className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                          WordPress Root Path Selection
+                          WordPress Root Path Selection <span className="text-red-500">*</span>
                         </h5>
 
                         <button
@@ -685,7 +799,10 @@ export const SiteManagementModal = () => {
                           </label>
                           <select
                             value={wpRootPath}
-                            onChange={(e) => setWpRootPath(e.target.value)}
+                            onChange={(e) => {
+                              setWpRootPath(e.target.value);
+                              if (formErrors.wpRootPath) setFormErrors(prev => ({ ...prev, wpRootPath: null }));
+                            }}
                             className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none cursor-pointer shadow-xs"
                           >
                             {wpRootPath && !discoveredProjects.some(p => p.path === wpRootPath) && (
@@ -709,10 +826,18 @@ export const SiteManagementModal = () => {
                           <input
                             type="text"
                             value={wpRootPath}
-                            onChange={(e) => setWpRootPath(e.target.value)}
+                            onChange={(e) => {
+                              setWpRootPath(e.target.value);
+                              if (formErrors.wpRootPath) setFormErrors(prev => ({ ...prev, wpRootPath: null }));
+                            }}
                             placeholder="/var/www/html/custom-wp-dir"
-                            className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs"
+                            className={`w-full bg-white dark:bg-dark-bg border ${
+                              formErrors.wpRootPath ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                            } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
                           />
+                          {formErrors.wpRootPath && (
+                            <p className="text-[11px] text-red-500 mt-1">{formErrors.wpRootPath}</p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -759,7 +884,10 @@ export const SiteManagementModal = () => {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-dark-border">
                       <button
                         type="button"
-                        onClick={() => setIsEditingSite(false)}
+                        onClick={() => {
+                          setIsEditingSite(false);
+                          setFormErrors({});
+                        }}
                         className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                       >
                         <ArrowLeft className="w-4 h-4" />
@@ -769,7 +897,7 @@ export const SiteManagementModal = () => {
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
+                          onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site, pendingData: null })}
                           className="flex items-center gap-1.5 px-3.5 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-600/10 dark:hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-red-200 dark:border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -779,7 +907,7 @@ export const SiteManagementModal = () => {
                         <button
                           type="button"
                           onClick={handleSaveChanges}
-                          disabled={isSaving}
+                          disabled={isSaving || isProcessingAction}
                           className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
                         >
                           <Save className="w-4 h-4" />
@@ -801,10 +929,11 @@ export const SiteManagementModal = () => {
       {/* Human Approval Confirmation Modal */}
       <SiteActionConfirmModal
         isOpen={actionModal.isOpen}
-        onClose={() => setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null })}
+        onClose={() => setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null })}
         onConfirm={handleConfirmAction}
         actionType={actionModal.actionType}
         site={actionModal.targetSite}
+        pendingData={actionModal.pendingData}
         isLoading={isProcessingAction}
       />
     </div>
