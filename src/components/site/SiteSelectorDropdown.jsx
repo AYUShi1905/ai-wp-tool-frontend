@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Globe, ChevronDown, Plus, Check, Trash2, Folder, Terminal, Settings } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 
-
 export const SiteSelectorDropdown = () => {
-  const { sites, activeSite, selectSite, deleteSite, setIsAddSiteModalOpen, setIsSiteManagementOpen } = useSite();
+  const navigate = useNavigate();
+  const { sites, activeSite, selectSite, deleteSite, setIsAddSiteModalOpen } = useSite();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
-
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -126,20 +126,16 @@ export const SiteSelectorDropdown = () => {
             <button
               onClick={() => {
                 setIsOpen(false);
-                if (setIsSiteManagementOpen) {
-                  setIsSiteManagementOpen(true);
-                }
+                navigate('/sites');
               }}
               className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-dark-card hover:bg-slate-800 text-slate-300 hover:text-white border border-dark-border text-xs font-medium transition-all"
             >
               <Settings className="w-3.5 h-3.5 text-slate-400" />
               <span>Manage All Sites & Settings</span>
             </button>
-
           </div>
         </div>
       )}
     </div>
   );
 };
-

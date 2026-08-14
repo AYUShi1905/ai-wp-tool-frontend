@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
@@ -8,6 +9,9 @@ import { useSite } from '../context/SiteContext';
 import { siteService } from '../services/siteService';
 
 export const SiteManagementPage = () => {
+  const navigate = useNavigate();
+  const { siteId: routeSiteId } = useParams();
+
   const { 
     sites, 
     activeSiteId, 
@@ -19,7 +23,7 @@ export const SiteManagementPage = () => {
     showToast
   } = useSite();
 
-  const [selectedSiteId, setSelectedSiteId] = useState(null);
+  const [selectedSiteId, setSelectedSiteId] = useState(routeSiteId || activeSiteId || null);
   const [isEditingSite, setIsEditingSite] = useState(false);
   
   // Form State
@@ -49,12 +53,18 @@ export const SiteManagementPage = () => {
   const [successMsg, setSuccessMsg] = useState('');
   const [error, setError] = useState('');
 
-  const site = sites.find(s => s.id === selectedSiteId) || sites[0] || null;
+  // Find currently targeted site
+  const site = sites.find(s => s.id === (routeSiteId || selectedSiteId)) || sites[0] || null;
 
+  // Sync route param with internal selectedSiteId
   useEffect(() => {
-    const targetId = activeSiteId || (sites[0]?.id || null);
-    setSelectedSiteId(targetId);
-  }, [activeSiteId, sites]);
+    if (routeSiteId && sites.some(s => s.id === routeSiteId)) {
+      setSelectedSiteId(routeSiteId);
+    } else if (sites.length > 0) {
+      const fallbackId = activeSiteId || sites[0].id;
+      setSelectedSiteId(fallbackId);
+    }
+  }, [routeSiteId, sites, activeSiteId]);
 
   useEffect(() => {
     if (site) {
@@ -73,7 +83,7 @@ export const SiteManagementPage = () => {
       fetchThemes(site.id);
       fetchProjects(site.id);
     }
-  }, [selectedSiteId]);
+  }, [site?.id]);
 
   const fetchProjects = async (siteId) => {
     if (!siteId) return;
@@ -89,7 +99,6 @@ export const SiteManagementPage = () => {
       setIsScanningProjects(false);
     }
   };
-
 
   const fetchThemes = async (siteId) => {
     if (!siteId) return;
@@ -107,10 +116,16 @@ export const SiteManagementPage = () => {
     }
   };
 
+  const handleSelectSite = (siteId) => {
+    setSelectedSiteId(siteId);
+    selectSite(siteId);
+    navigate(`/sites/${siteId}`);
+  };
+
   const handleSaveChanges = async (e) => {
     if (e) e.preventDefault();
 
-    const targetSiteId = site?.id || activeSiteId || (sites[0]?.id || null);
+    const targetSiteId = site?.id || selectedSiteId || (sites[0]?.id || null);
     if (!targetSiteId) {
       setError('No valid site selected to update.');
       return;
@@ -175,7 +190,9 @@ export const SiteManagementPage = () => {
       await deleteSite(site.id);
       const remaining = sites.filter(s => s.id !== site.id);
       if (remaining.length > 0) {
-        setSelectedSiteId(remaining[0].id);
+        handleSelectSite(remaining[0].id);
+      } else {
+        navigate('/sites');
       }
     }
   };
@@ -222,14 +239,11 @@ export const SiteManagementPage = () => {
               </div>
             ) : (
               sites.map((s) => {
-                const isSelected = selectedSiteId === s.id;
+                const isSelected = (site?.id === s.id);
                 return (
                   <button
                     key={s.id}
-                    onClick={() => {
-                      setSelectedSiteId(s.id);
-                      selectSite(s.id);
-                    }}
+                    onClick={() => handleSelectSite(s.id)}
                     className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all ${
                       isSelected
                         ? 'bg-brand-600/15 border border-brand-500/40 text-white shadow-sm'
@@ -264,7 +278,6 @@ export const SiteManagementPage = () => {
             </div>
           ) : (
             <div className="space-y-6">
-              
               {/* Site Header Banner */}
               <div className="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-4">
@@ -339,7 +352,6 @@ export const SiteManagementPage = () => {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Server & Installation Specifications
                   </h4>
-
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Display Name */}
@@ -654,7 +666,6 @@ export const SiteManagementPage = () => {
                   </div>
                 </form>
               )}
-
             </div>
           )}
         </div>

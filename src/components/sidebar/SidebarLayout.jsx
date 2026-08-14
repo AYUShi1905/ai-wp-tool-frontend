@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageSquare, Plus, Shield, X, Trash2, Globe, LogOut, User as UserIcon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
-import { UserProfileModal } from '../user/UserProfileModal';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
 
 export const SidebarLayout = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const { 
-    activeView,
-    navigateTo,
-    sites,
+    sites, 
     chats = [], 
     activeChatId, 
     selectChat, 
@@ -21,6 +22,9 @@ export const SidebarLayout = () => {
 
   const { user, logout } = useAuth();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+
+  const isProfileActive = location.pathname === '/profile';
+  const isChatActive = location.pathname.startsWith('/chat') || location.pathname === '/';
 
   if (!isSidebarOpen) return null;
 
@@ -56,13 +60,12 @@ export const SidebarLayout = () => {
           </div>
         </div>
 
-
         {/* Start New Chat Action Button */}
         <div className="p-3 pb-1">
           <button
             onClick={() => {
-              createNewChat();
-              navigateTo('chat');
+              const newId = createNewChat();
+              navigate(newId ? `/chat/${newId}` : '/chat');
             }}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-dark-card hover:bg-slate-800/80 border border-dark-border hover:border-slate-700 text-slate-200 hover:text-white font-medium text-xs shadow-sm transition-all group"
           >
@@ -83,7 +86,7 @@ export const SidebarLayout = () => {
             </div>
           ) : (
             chats.map((chat) => {
-              const isSelected = activeChatId === chat.id && activeView === 'chat';
+              const isSelected = isChatActive && activeChatId === chat.id;
               const associatedSite = sites.find(s => s.id === chat.siteId);
 
               return (
@@ -91,7 +94,7 @@ export const SidebarLayout = () => {
                   key={chat.id}
                   onClick={() => {
                     selectChat(chat.id);
-                    navigateTo('chat');
+                    navigate(`/chat/${chat.id}`);
                   }}
                   className={`group relative w-full flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-all ${
                     isSelected
@@ -99,7 +102,6 @@ export const SidebarLayout = () => {
                       : 'hover:bg-dark-card text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
-
                   <div className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-slate-800/80 text-slate-400'}`}>
                     <MessageSquare className="w-4 h-4" />
                   </div>
@@ -152,12 +154,12 @@ export const SidebarLayout = () => {
         {/* Sidebar Footer: User Profile & Sign Out */}
         <div className="p-3 border-t border-dark-border bg-dark-card/30 space-y-2">
           <div className={`flex items-center justify-between p-2 rounded-xl border transition-all ${
-            activeView === 'profile'
+            isProfileActive
               ? 'bg-brand-600/15 border-brand-500/40 text-white shadow-sm'
               : 'bg-dark-card border-dark-border'
           }`}>
             <button
-              onClick={() => navigateTo('profile')}
+              onClick={() => navigate('/profile')}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-800/60 transition-colors group"
               title="Open Account Profile Page"
             >
@@ -169,7 +171,7 @@ export const SidebarLayout = () => {
                 />
               ) : (
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold ring-2 transition-all shrink-0 ${
-                  activeView === 'profile'
+                  isProfileActive
                     ? 'bg-brand-600 text-white ring-brand-400'
                     : 'bg-slate-800 group-hover:bg-brand-600/20 text-slate-300 group-hover:text-brand-300 ring-dark-border group-hover:ring-brand-500/50'
                 }`}>
@@ -178,7 +180,7 @@ export const SidebarLayout = () => {
               )}
               <div className="min-w-0 flex-1">
                 <p className={`text-xs font-semibold truncate transition-colors ${
-                  activeView === 'profile' ? 'text-white' : 'text-slate-200 group-hover:text-brand-300'
+                  isProfileActive ? 'text-white' : 'text-slate-200 group-hover:text-brand-300'
                 }`}>
                   {user?.full_name || user?.name || 'User Account'}
                 </p>
@@ -197,8 +199,6 @@ export const SidebarLayout = () => {
             </button>
           </div>
         </div>
-
-
       </aside>
 
       {/* Sign-Out Confirmation Modal */}
@@ -207,9 +207,6 @@ export const SidebarLayout = () => {
         onClose={() => setIsSignOutModalOpen(false)}
         onConfirm={logout}
       />
-
     </>
   );
 };
-
-

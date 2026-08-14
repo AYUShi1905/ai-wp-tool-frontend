@@ -1,13 +1,19 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Plus, Bot, Settings, ArrowLeft } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { SiteSelectorDropdown } from '../site/SiteSelectorDropdown';
 
-
 export const ChatHeader = () => {
-  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, activeView, navigateTo } = useSite();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen } = useSite();
   const { user } = useAuth();
+
+  const isChatView = location.pathname.startsWith('/chat') || location.pathname === '/';
+  const isSitesView = location.pathname.startsWith('/sites');
+  const isProfileView = location.pathname === '/profile';
 
   return (
     <header className="h-16 bg-dark-surface border-b border-dark-border px-3 sm:px-4 flex items-center justify-between shrink-0 z-30 shadow-xs">
@@ -23,7 +29,7 @@ export const ChatHeader = () => {
         </button>
 
         <div 
-          onClick={() => navigateTo('chat')}
+          onClick={() => navigate('/chat')}
           className="flex items-center gap-2 cursor-pointer group"
           title="Return to AI Chat"
         >
@@ -44,11 +50,10 @@ export const ChatHeader = () => {
         </div>
       </div>
 
-
       {/* Center Section: Page Breadcrumb when viewing Settings/Profile */}
-      {activeView !== 'chat' && (
+      {!isChatView && (
         <div className="flex items-center justify-center">
-          {activeView === 'sites' ? (
+          {isSitesView ? (
             <div className="flex items-center gap-2 px-3 py-1 bg-dark-bg/80 border border-dark-border rounded-xl text-xs text-slate-300 font-semibold">
               <span className="text-brand-400 font-mono text-[10px] uppercase">Workspace</span>
               <span className="text-slate-600">/</span>
@@ -66,11 +71,10 @@ export const ChatHeader = () => {
 
       {/* Right Section: Actions, Site Selector & Settings */}
       <div className="flex items-center gap-2">
-        
         {/* Dynamic Action: "Back to Chat" when viewing Settings/Profile */}
-        {activeView !== 'chat' ? (
+        {!isChatView ? (
           <button
-            onClick={() => navigateTo('chat')}
+            onClick={() => navigate('/chat')}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-semibold transition-all shadow-sm"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -81,9 +85,9 @@ export const ChatHeader = () => {
             {/* Active Isolated Site Selector Dropdown */}
             <SiteSelectorDropdown />
 
-            {/* Site Operations Settings Icon (Smaller) */}
+            {/* Site Operations Settings Icon */}
             <button
-              onClick={() => navigateTo('sites')}
+              onClick={() => navigate('/sites')}
               className="p-1.5 text-slate-400 hover:text-white hover:bg-dark-card rounded-lg border border-dark-border transition-all"
               title="Site Operations & Settings"
             >
@@ -91,7 +95,6 @@ export const ChatHeader = () => {
             </button>
           </>
         )}
-
 
         {/* Add Site Button */}
         <button
@@ -106,10 +109,3 @@ export const ChatHeader = () => {
     </header>
   );
 };
-
-
-
-
-
-
-

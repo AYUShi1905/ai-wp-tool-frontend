@@ -150,6 +150,8 @@ export const SiteProvider = ({ children }) => {
         }
       ]
     }));
+
+    return newChatId;
   };
 
   const deleteChat = (chatId) => {

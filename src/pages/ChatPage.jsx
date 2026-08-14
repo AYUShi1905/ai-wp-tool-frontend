@@ -1,48 +1,26 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { useSite } from '../context/SiteContext';
-import { ChatHeader } from '../components/chat/ChatHeader';
-import { SidebarLayout } from '../components/sidebar/SidebarLayout';
 import { MessageList } from '../components/chat/MessageList';
 import { ChatInput } from '../components/chat/ChatInput';
-import { AddSiteModal } from '../components/site/AddSiteModal';
-import { SiteManagementPage } from './SiteManagementPage';
-import { ProfilePage } from './ProfilePage';
 
 export const ChatPage = () => {
-  const { activeView } = useSite();
+  const { chatId } = useParams();
+  const { selectChat, activeChatId } = useSite();
+
+  useEffect(() => {
+    if (chatId && chatId !== activeChatId) {
+      selectChat(chatId);
+    }
+  }, [chatId]);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-dark-bg text-slate-100 overflow-hidden">
-      {/* Top Header */}
-      <ChatHeader />
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-dark-bg">
+      {/* Chat Stream Feed */}
+      <MessageList />
 
-      {/* Main Content Workspace */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Sidebar */}
-        <SidebarLayout />
-
-        {/* Central Workspace Rendering Active View */}
-        <main className="flex-1 flex flex-col min-w-0 bg-dark-bg relative">
-          {activeView === 'sites' ? (
-            <SiteManagementPage />
-          ) : activeView === 'profile' ? (
-            <ProfilePage />
-          ) : (
-            <>
-              {/* Chat Stream Feed */}
-              <MessageList />
-
-              {/* Chat Input Bar featuring '+' Plus image attachment icon */}
-              <ChatInput />
-            </>
-          )}
-        </main>
-      </div>
-
-      {/* Global Add Site Modal */}
-      <AddSiteModal />
+      {/* Chat Input Bar */}
+      <ChatInput />
     </div>
   );
 };
-
-
