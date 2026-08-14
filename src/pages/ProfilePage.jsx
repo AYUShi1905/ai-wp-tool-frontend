@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   User, Mail, Building, Phone, Calendar, BadgeCheck, 
-  Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft
+  Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft, Sun, Moon
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-
+import { useTheme } from '../context/ThemeContext';
 
 export const ProfilePage = () => {
+  const navigate = useNavigate();
   const { user, updateProfile } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -80,30 +83,57 @@ export const ProfilePage = () => {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-y-auto transition-colors duration-150">
       {/* Top Page Banner Header */}
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border bg-white dark:bg-dark-surface/80 flex items-center justify-between shrink-0 shadow-subtle">
+      <div className="h-16 px-4 sm:px-6 border-b border-slate-200 dark:border-dark-border bg-white dark:bg-dark-surface flex items-center justify-between shrink-0 z-10 shadow-subtle">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-2xl border border-brand-200 dark:border-brand-500/20 shadow-xs">
-            <User className="w-5 h-5" />
+          {/* Back to Chat Button */}
+          <button
+            onClick={() => navigate('/chat')}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs"
+            title="Return to AI Chat"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-500 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Chat</span>
+          </button>
+
+          <div className="h-6 w-px bg-slate-200 dark:bg-dark-border mx-1 hidden sm:block" />
+
+          <div className="p-2 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-500/20 shadow-xs hidden sm:flex">
+            <User className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
               {isEditing ? "Edit Account Profile" : "Account & Security Center"}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block leading-tight">
               Manage personal details, organization info, and security credentials
             </p>
           </div>
         </div>
 
-        {!isEditing && (
+        <div className="flex items-center gap-2">
+          {/* Theme Toggle Button */}
           <button
-            onClick={() => setIsEditing(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 shadow-xs"
+            onClick={toggleTheme}
+            className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
-            <Edit3 className="w-4 h-4" />
-            <span>Edit Profile</span>
+            {isDark ? (
+              <Sun className="w-4 h-4 text-amber-400 hover:rotate-45 transition-transform" />
+            ) : (
+              <Moon className="w-4 h-4 text-slate-600 hover:-rotate-12 transition-transform" />
+            )}
           </button>
-        )}
+
+          {!isEditing && (
+            <button
+              onClick={() => setIsEditing(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 shadow-xs"
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Edit Profile</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main Profile Content Area */}

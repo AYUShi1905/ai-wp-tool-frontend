@@ -3,7 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteProvider } from './context/SiteContext';
-import { AppLayout } from './components/layout/AppLayout';
+import { ChatLayout } from './components/layout/ChatLayout';
+import { PageLayout } from './components/layout/PageLayout';
 import { AuthPage } from './pages/AuthPage';
 import { ChatPage } from './pages/ChatPage';
 import { SiteManagementPage } from './pages/SiteManagementPage';
@@ -55,20 +56,27 @@ const AppRoutes = () => {
         }
       />
 
-      {/* Protected Main Application Shell */}
+      {/* Protected Chat Workspace Routes (With Left Chat Sidebar & Chat Header) */}
       <Route
         element={
           <ProtectedRoute>
-            <AppLayout />
+            <ChatLayout />
           </ProtectedRoute>
         }
       >
         <Route index element={<Navigate to="/chat" replace />} />
-        
-        {/* Dedicated Chat Routes */}
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/:chatId" element={<ChatPage />} />
+      </Route>
 
+      {/* Protected Standalone Management & Profile Routes (Full-page standalone layout without Chat sidebar) */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <PageLayout />
+          </ProtectedRoute>
+        }
+      >
         {/* Dedicated Site Operations & Management Routes */}
         <Route path="/sites" element={<SiteManagementPage />} />
         <Route path="/sites/:siteId" element={<SiteManagementPage />} />
@@ -96,4 +104,3 @@ export default function App() {
     </BrowserRouter>
   );
 }
-

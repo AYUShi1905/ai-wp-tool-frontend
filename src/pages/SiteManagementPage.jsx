@@ -3,15 +3,17 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
 
 export const SiteManagementPage = () => {
   const navigate = useNavigate();
   const { siteId: routeSiteId } = useParams();
+  const { isDark, toggleTheme } = useTheme();
 
   const { 
     sites, 
@@ -28,6 +30,7 @@ export const SiteManagementPage = () => {
 
   const [selectedSiteId, setSelectedSiteId] = useState(routeSiteId || activeSiteId || null);
   const [isEditingSite, setIsEditingSite] = useState(false);
+  const [siteSearchQuery, setSiteSearchQuery] = useState('');
 
   // Human Approval Action Modal
   const [actionModal, setActionModal] = useState({
@@ -220,82 +223,137 @@ export const SiteManagementPage = () => {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-hidden transition-colors duration-150">
       {/* Top Page Banner Header */}
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-dark-border bg-white dark:bg-dark-surface/80 flex items-center justify-between shrink-0 shadow-subtle">
+      <div className="h-16 px-4 sm:px-6 border-b border-slate-200 dark:border-dark-border bg-white dark:bg-dark-surface flex items-center justify-between shrink-0 z-10 shadow-subtle">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-2xl border border-brand-200 dark:border-brand-500/20 shadow-xs">
-            <Server className="w-5 h-5" />
+          {/* Back to Chat Button */}
+          <button
+            onClick={() => navigate('/chat')}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs"
+            title="Return to AI Chat"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-500 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Chat</span>
+          </button>
+
+          <div className="h-6 w-px bg-slate-200 dark:bg-dark-border mx-1 hidden sm:block" />
+
+          <div className="p-2 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-500/20 shadow-xs hidden sm:flex">
+            <Server className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
               {isEditingSite ? "Edit Site Settings & Server Configuration" : "Remote Site Operations Center"}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block leading-tight">
               Manage remote WordPress servers, SSH/FTP credentials, and deployment themes
             </p>
           </div>
         </div>
 
-        <button
-          onClick={() => setIsAddSiteModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 hover:scale-105 active:scale-95"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Site</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Theme Toggle Button */}
+          <button
+            onClick={toggleTheme}
+            className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-amber-400 hover:rotate-45 transition-transform" />
+            ) : (
+              <Moon className="w-4 h-4 text-slate-600 hover:-rotate-12 transition-transform" />
+            )}
+          </button>
+
+          {/* Add New Site Button */}
+          <button
+            onClick={() => setIsAddSiteModalOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 hover:scale-105 active:scale-95"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Add New Site</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Container Layout */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Left Column: Sites Navigation List */}
-        <div className="w-72 border-r border-slate-200 dark:border-dark-border bg-slate-50/50 dark:bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
-          <div className="space-y-2">
-            <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
-              Configured Sites ({sites.length})
+        <div className="w-80 border-r border-slate-200 dark:border-dark-border bg-slate-50/50 dark:bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="px-1 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
+                Configured Sites ({sites.length})
+              </div>
             </div>
+
+            {/* Search Sites Bar */}
+            {sites.length > 3 && (
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={siteSearchQuery}
+                  onChange={(e) => setSiteSearchQuery(e.target.value)}
+                  placeholder="Search sites..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-brand-500 transition-colors shadow-xs"
+                />
+              </div>
+            )}
 
             {sites.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500 bg-white dark:bg-dark-card/50 rounded-2xl border border-slate-200 dark:border-dark-border">
                 No remote sites connected yet.
               </div>
             ) : (
-              sites.map((s) => {
-                const isSelected = (site?.id === s.id);
-                const isSiteDisconnected = s.connection_status === 'disconnected';
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => handleSelectSite(s.id)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all ${
-                      isSelected
-                        ? 'bg-brand-50 dark:bg-brand-600/15 border border-brand-200 dark:border-brand-500/40 text-brand-950 dark:text-white shadow-xs'
-                        : 'hover:bg-slate-100 dark:hover:bg-dark-card text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
-                    }`}
-                  >
-                    <div className={`p-2 rounded-xl shrink-0 ${
-                      isSelected 
-                        ? (isSiteDisconnected ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300')
-                        : (isSiteDisconnected ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')
-                    }`}>
-                      {isSiteDisconnected ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <p className={`text-xs font-semibold truncate ${isSelected ? 'text-brand-900 dark:text-white' : 'text-slate-800 dark:text-slate-300'}`}>
-                          {s.name || s.siteLabel || 'Site'}
-                        </p>
-                        {isSiteDisconnected && (
-                          <span className="text-[8px] bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25 px-1 rounded uppercase font-bold shrink-0">
-                            Paused
-                          </span>
-                        )}
+              sites
+                .filter((s) => {
+                  if (!siteSearchQuery) return true;
+                  const q = siteSearchQuery.toLowerCase();
+                  return (
+                    (s.name && s.name.toLowerCase().includes(q)) ||
+                    (s.siteLabel && s.siteLabel.toLowerCase().includes(q)) ||
+                    (s.host && s.host.toLowerCase().includes(q)) ||
+                    (s.wp_root_path && s.wp_root_path.toLowerCase().includes(q))
+                  );
+                })
+                .map((s) => {
+                  const isSelected = (site?.id === s.id);
+                  const isSiteDisconnected = s.connection_status === 'disconnected';
+                  return (
+                    <button
+                      key={s.id}
+                      onClick={() => handleSelectSite(s.id)}
+                      className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all ${
+                        isSelected
+                          ? 'bg-brand-50 dark:bg-brand-600/15 border border-brand-200 dark:border-brand-500/40 text-brand-950 dark:text-white shadow-xs'
+                          : 'hover:bg-slate-100 dark:hover:bg-dark-card text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-xl shrink-0 ${
+                        isSelected 
+                          ? (isSiteDisconnected ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300')
+                          : (isSiteDisconnected ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')
+                      }`}>
+                        {isSiteDisconnected ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                       </div>
-                      <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                        {s.host}:{s.port || 22}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className={`text-xs font-semibold truncate ${isSelected ? 'text-brand-900 dark:text-white' : 'text-slate-800 dark:text-slate-300'}`}>
+                            {s.name || s.siteLabel || 'Site'}
+                          </p>
+                          {isSiteDisconnected && (
+                            <span className="text-[8px] bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25 px-1 rounded uppercase font-bold shrink-0">
+                              Paused
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                          {s.host}:{s.port || 22}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
             )}
           </div>
         </div>
