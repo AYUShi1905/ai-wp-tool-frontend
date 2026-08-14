@@ -3,10 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft 
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { siteService } from '../services/siteService';
+import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
 
 export const SiteManagementPage = () => {
   const navigate = useNavigate();
@@ -16,6 +17,8 @@ export const SiteManagementPage = () => {
     sites, 
     activeSiteId, 
     selectSite, 
+    disconnectSite,
+    reconnectSite,
     deleteSite, 
     updateSite, 
     testSiteConnection, 
@@ -25,6 +28,14 @@ export const SiteManagementPage = () => {
 
   const [selectedSiteId, setSelectedSiteId] = useState(routeSiteId || activeSiteId || null);
   const [isEditingSite, setIsEditingSite] = useState(false);
+
+  // Human Approval Action Modal
+  const [actionModal, setActionModal] = useState({
+    isOpen: false,
+    actionType: 'disconnect', // 'disconnect' | 'delete'
+    targetSite: null
+  });
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
   
   // Form State
   const [siteName, setSiteName] = useState('');
@@ -184,16 +195,25 @@ export const SiteManagementPage = () => {
     }
   };
 
-  const handleDeleteSite = async () => {
-    if (!site) return;
-    if (window.confirm(`Are you sure you want to disconnect site "${site.name || site.host}"?`)) {
-      await deleteSite(site.id);
-      const remaining = sites.filter(s => s.id !== site.id);
-      if (remaining.length > 0) {
-        handleSelectSite(remaining[0].id);
-      } else {
-        navigate('/sites');
+  const handleConfirmAction = async () => {
+    if (!actionModal.targetSite) return;
+    setIsProcessingAction(true);
+    try {
+      if (actionModal.actionType === 'disconnect') {
+        disconnectSite(actionModal.targetSite.id);
+      } else if (actionModal.actionType === 'delete') {
+        const targetId = actionModal.targetSite.id;
+        await deleteSite(targetId);
+        const remaining = sites.filter(s => s.id !== targetId);
+        if (remaining.length > 0) {
+          handleSelectSite(remaining[0].id);
+        } else {
+          navigate('/sites');
+        }
       }
+      setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null });
+    } finally {
+      setIsProcessingAction(false);
     }
   };
 
@@ -230,7 +250,7 @@ export const SiteManagementPage = () => {
         <div className="w-72 border-r border-dark-border bg-dark-surface/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
           <div className="space-y-2">
             <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-              Connected Sites ({sites.length})
+              Configured Sites ({sites.length})
             </div>
 
             {sites.length === 0 ? (
@@ -240,6 +260,7 @@ export const SiteManagementPage = () => {
             ) : (
               sites.map((s) => {
                 const isSelected = (site?.id === s.id);
+                const isSiteDisconnected = s.connection_status === 'disconnected';
                 return (
                   <button
                     key={s.id}
@@ -250,13 +271,24 @@ export const SiteManagementPage = () => {
                         : 'hover:bg-dark-card text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
-                    <div className={`p-2 rounded-xl shrink-0 ${isSelected ? 'bg-brand-500/20 text-brand-300' : 'bg-slate-800 text-slate-400'}`}>
-                      <Globe className="w-4 h-4" />
+                    <div className={`p-2 rounded-xl shrink-0 ${
+                      isSelected 
+                        ? (isSiteDisconnected ? 'bg-amber-500/20 text-amber-300' : 'bg-brand-500/20 text-brand-300')
+                        : (isSiteDisconnected ? 'bg-amber-500/10 text-amber-400' : 'bg-slate-800 text-slate-400')
+                    }`}>
+                      {isSiteDisconnected ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className={`text-xs font-semibold truncate ${isSelected ? 'text-white' : 'text-slate-300'}`}>
-                        {s.name || s.siteLabel || 'Site'}
-                      </p>
+                      <div className="flex items-center justify-between gap-1">
+                        <p className={`text-xs font-semibold truncate ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                          {s.name || s.siteLabel || 'Site'}
+                        </p>
+                        {isSiteDisconnected && (
+                          <span className="text-[8px] bg-amber-500/15 text-amber-400 border border-amber-500/25 px-1 rounded uppercase font-bold shrink-0">
+                            Paused
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-mono text-slate-500 truncate">
                         {s.host}:{s.port || 22}
                       </p>
@@ -281,8 +313,12 @@ export const SiteManagementPage = () => {
               {/* Site Header Banner */}
               <div className="bg-dark-card border border-dark-border rounded-2xl p-5 flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-4">
-                  <div className="p-3.5 rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                    <Globe className="w-7 h-7" />
+                  <div className={`p-3.5 rounded-2xl border ${
+                    site.connection_status === 'disconnected'
+                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                      : 'bg-brand-500/10 text-brand-400 border-brand-500/20'
+                  }`}>
+                    {site.connection_status === 'disconnected' ? <Lock className="w-7 h-7" /> : <Globe className="w-7 h-7" />}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -290,21 +326,41 @@ export const SiteManagementPage = () => {
                       <span className="text-[10px] uppercase bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20">
                         {(site.connection_type || 'SSH').toUpperCase()}
                       </span>
+                      {site.connection_status === 'disconnected' ? (
+                        <span className="text-[10px] uppercase bg-amber-500/15 text-amber-400 px-2.5 py-0.5 rounded-full font-bold border border-amber-500/25">
+                          Disconnected
+                        </span>
+                      ) : (
+                        <span className="text-[10px] uppercase bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20">
+                          Connected
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs font-mono text-slate-400 mt-1">{site.host}:{site.port || 22}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleTestConnection}
-                    disabled={isTesting}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-4 h-4 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
-                    <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
-                  </button>
+                  {site.connection_status === 'disconnected' ? (
+                    <button
+                      type="button"
+                      onClick={() => reconnectSite(site.id)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white transition-all shadow-md shadow-brand-600/20"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      <span>Reconnect Site</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleTestConnection}
+                      disabled={isTesting}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-dark-bg hover:bg-slate-800 border border-dark-border text-xs font-semibold text-slate-200 transition-all disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-4 h-4 text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
+                      <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
+                    </button>
+                  )}
 
                   {!isEditingSite && (
                     <button
@@ -416,20 +472,43 @@ export const SiteManagementPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-dark-border">
-                    <button
-                      type="button"
-                      onClick={handleDeleteSite}
-                      className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Disconnect Site</span>
-                    </button>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-dark-border">
+                    <div className="flex items-center gap-2.5">
+                      {site.connection_status === 'disconnected' ? (
+                        <button
+                          type="button"
+                          onClick={() => reconnectSite(site.id)}
+                          className="flex items-center gap-2 px-4 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          <span>Reconnect Site</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActionModal({ isOpen: true, actionType: 'disconnect', targetSite: site })}
+                          className="flex items-center gap-2 px-4 py-2 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        >
+                          <Unlink className="w-4 h-4" />
+                          <span>Disconnect Site</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
+                        className="flex items-center gap-2 px-3.5 py-2 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/20 hover:border-red-500/40 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        title="Permanently remove site connection and chat history"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove Site</span>
+                      </button>
+                    </div>
 
                     <button
                       type="button"
                       onClick={() => setIsEditingSite(true)}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all"
+                      className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg shadow-brand-600/25 transition-all"
                     >
                       <Edit3 className="w-4 h-4" />
                       <span>Edit Site Settings</span>
@@ -633,7 +712,7 @@ export const SiteManagementPage = () => {
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="flex items-center justify-between pt-4 border-t border-dark-border">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-dark-border">
                     <button
                       type="button"
                       onClick={() => setIsEditingSite(false)}
@@ -646,11 +725,11 @@ export const SiteManagementPage = () => {
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={handleDeleteSite}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
+                        className="flex items-center gap-2 px-4 py-2 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
-                        <span>Disconnect Site</span>
+                        <span>Remove Site</span>
                       </button>
 
                       <button
@@ -670,6 +749,16 @@ export const SiteManagementPage = () => {
           )}
         </div>
       </div>
+
+      {/* Human Approval Confirmation Modal */}
+      <SiteActionConfirmModal
+        isOpen={actionModal.isOpen}
+        onClose={() => setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null })}
+        onConfirm={handleConfirmAction}
+        actionType={actionModal.actionType}
+        site={actionModal.targetSite}
+        isLoading={isProcessingAction}
+      />
     </div>
   );
 };

@@ -33,6 +33,15 @@ export const SiteProvider = ({ children }) => {
   };
 
 
+  const [disconnectedSiteIds, setDisconnectedSiteIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('disconnected_site_ids');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
   // Sync sites from API when user is signed in
   useEffect(() => {
     const fetchSites = async () => {
@@ -48,11 +57,16 @@ export const SiteProvider = ({ children }) => {
       try {
         const liveSites = await siteService.getSites();
         if (Array.isArray(liveSites) && liveSites.length > 0) {
-          setSites(liveSites);
-          setActiveSiteId(liveSites[0].id);
+          const sitesWithStatus = liveSites.map(site => ({
+            ...site,
+            connection_status: disconnectedSiteIds.includes(site.id) ? 'disconnected' : (site.connection_status || 'connected')
+          }));
+
+          setSites(sitesWithStatus);
+          setActiveSiteId(sitesWithStatus[0].id);
 
           // Create a chat session for each real live site
-          const initialChatList = liveSites.map(site => ({
+          const initialChatList = sitesWithStatus.map(site => ({
             id: `chat_site_${site.id}`,
             title: site.name || site.siteLabel || 'WordPress Site',
             siteId: site.id,
@@ -267,6 +281,51 @@ export const SiteProvider = ({ children }) => {
     }
   };
 
+  const disconnectSite = (siteId) => {
+    const updatedIds = Array.from(new Set([...disconnectedSiteIds, siteId]));
+    setDisconnectedSiteIds(updatedIds);
+    try {
+      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+    } catch (e) {}
+
+    setSites(prev => prev.map(s => {
+      if (s.id === siteId) {
+        return { ...s, connection_status: 'disconnected' };
+      }
+      return s;
+    }));
+
+    const targetSite = sites.find(s => s.id === siteId);
+    const siteName = targetSite?.name || targetSite?.siteLabel || 'Site';
+    showToast(`Disconnected "${siteName}". Chat history is now read-only.`, 'info');
+  };
+
+  const reconnectSite = async (siteId) => {
+    const updatedIds = disconnectedSiteIds.filter(id => id !== siteId);
+    setDisconnectedSiteIds(updatedIds);
+    try {
+      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+    } catch (e) {}
+
+    setSites(prev => prev.map(s => {
+      if (s.id === siteId) {
+        return { ...s, connection_status: 'connected' };
+      }
+      return s;
+    }));
+
+    const targetSite = sites.find(s => s.id === siteId);
+    const siteName = targetSite?.name || targetSite?.siteLabel || 'Site';
+    showToast(`Reconnected to "${siteName}"! AI actions restored.`, 'success');
+
+    // Optionally test connection in background to refresh capabilities
+    try {
+      await testSiteConnection(siteId);
+    } catch (e) {
+      // Ignored
+    }
+  };
+
   const deleteSite = async (siteId) => {
     try {
       await siteService.deleteSite(siteId);
@@ -274,14 +333,44 @@ export const SiteProvider = ({ children }) => {
       console.error('Failed to delete site on backend:', err.message);
     }
 
+    // Clean up disconnected IDs
+    const updatedIds = disconnectedSiteIds.filter(id => id !== siteId);
+    setDisconnectedSiteIds(updatedIds);
+    try {
+      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+    } catch (e) {}
+
+    // Remove site
     setSites(prev => prev.filter(s => s.id !== siteId));
+
+    // Remove associated chats and their messages
+    const chatsToDelete = chats.filter(c => c.siteId === siteId);
+    setChats(prev => prev.filter(c => c.siteId !== siteId));
+    setMessages(prev => {
+      const updated = { ...prev };
+      chatsToDelete.forEach(c => {
+        delete updated[c.id];
+      });
+      return updated;
+    });
+
     if (activeSiteId === siteId) {
       const remaining = sites.filter(s => s.id !== siteId);
-      setActiveSiteId(remaining[0]?.id || null);
+      const nextSite = remaining[0] || null;
+      setActiveSiteId(nextSite?.id || null);
+      const nextChat = chats.find(c => c.siteId === nextSite?.id);
+      setActiveChatId(nextChat?.id || null);
     }
+
+    showToast('Site connection removed permanently.', 'info');
   };
 
   const sendMessage = (text, attachments = []) => {
+    if (activeSite?.connection_status === 'disconnected') {
+      showToast('This site is disconnected. Reconnect to send messages.', 'error');
+      return;
+    }
+
     const targetChatId = activeChatId || `chat_${Date.now()}`;
 
     // If no active chat existed, create one automatically
@@ -385,6 +474,8 @@ export const SiteProvider = ({ children }) => {
         deleteChat,
         addSite,
         selectSite,
+        disconnectSite,
+        reconnectSite,
         deleteSite,
         updateSite,
         updateTargetTheme,

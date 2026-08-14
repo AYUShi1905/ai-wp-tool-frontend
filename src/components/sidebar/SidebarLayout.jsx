@@ -126,9 +126,14 @@ export const SidebarLayout = () => {
 
                     {associatedSite && (
                       <div className="flex items-center gap-1 mt-1">
-                        <span className="text-[9px] bg-slate-800/80 text-slate-400 px-1.5 py-0.2 rounded font-mono truncate max-w-[140px]">
+                        <span className="text-[9px] bg-slate-800/80 text-slate-400 px-1.5 py-0.2 rounded font-mono truncate max-w-[120px]">
                           {associatedSite.name || associatedSite.siteLabel}
                         </span>
+                        {associatedSite.connection_status === 'disconnected' && (
+                          <span className="text-[8px] bg-amber-500/15 text-amber-400 border border-amber-500/25 px-1 py-0.2 rounded font-semibold uppercase">
+                            Paused
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
