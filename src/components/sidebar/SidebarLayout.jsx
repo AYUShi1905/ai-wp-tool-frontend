@@ -1,6 +1,17 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Plus, Shield, X, Trash2, Globe, LogOut, User as UserIcon, Lock } from 'lucide-react';
+import { 
+  MessageSquare, 
+  Plus, 
+  Trash2, 
+  Globe, 
+  LogOut, 
+  Lock, 
+  X,
+  Layers,
+  CheckCircle2,
+  Sparkles
+} from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
@@ -51,7 +62,7 @@ export const SidebarLayout = () => {
                 <MessageSquare className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
-                Site Chats
+                Section Chats
               </span>
             </div>
 
@@ -102,7 +113,7 @@ export const SidebarLayout = () => {
             </div>
           )}
 
-          {/* Start New Chat Action Button */}
+          {/* Start New Section Chat Button */}
           <div className="p-3 pb-1">
             <button
               onClick={() => {
@@ -113,7 +124,7 @@ export const SidebarLayout = () => {
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform duration-200" />
-              <span>New Chat</span>
+              <span>New Section Chat</span>
             </button>
           </div>
         </div>
@@ -139,7 +150,7 @@ export const SidebarLayout = () => {
                 }}
                 className="mt-2 block mx-auto text-brand-600 dark:text-brand-400 font-semibold hover:underline"
               >
-                + Start New Chat
+                + Start New Section
               </button>
             </div>
           ) : (
@@ -164,7 +175,13 @@ export const SidebarLayout = () => {
                       ? 'bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300' 
                       : 'bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400'
                   }`}>
-                    <MessageSquare className="w-4 h-4" />
+                    {chat.status === 'completed' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : chat.status === 'interrupted' ? (
+                      <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    ) : (
+                      <MessageSquare className="w-4 h-4" />
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -179,11 +196,23 @@ export const SidebarLayout = () => {
                       )}
                     </div>
                     
-                    {chat.lastMessage && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 font-normal">
-                        {chat.lastMessage}
-                      </p>
-                    )}
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      {chat.status === 'interrupted' && (
+                        <span className="text-[8px] font-mono uppercase font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0">
+                          Staged
+                        </span>
+                      )}
+                      {chat.status === 'completed' && (
+                        <span className="text-[8px] font-mono uppercase font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 shrink-0">
+                          Deployed
+                        </span>
+                      )}
+                      {chat.lastMessage && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-normal">
+                          {chat.lastMessage}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {siteChats.length > 1 && (

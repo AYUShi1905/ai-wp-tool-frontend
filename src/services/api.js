@@ -2,25 +2,35 @@
 
 const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'https://baboon-shopping-symphonic.ngrok-free.dev/api/v1').replace(/\/$/, '');
 
-export const getAuthHeaders = () => {
+export const getAuthHeaders = (isMultipart = false) => {
   const token = localStorage.getItem('access_token');
-  return {
-    'Content-Type': 'application/json',
+  const headers = {
     'ngrok-skip-browser-warning': 'true',
     ...(token ? { Authorization: `Bearer ${token}` } : {})
   };
+  if (!isMultipart) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
 };
 
 export const request = async (endpoint, options = {}) => {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${API_BASE_URL}${cleanEndpoint}`;
 
+  const isMultipart = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers = {
+    ...getAuthHeaders(isMultipart),
+    ...(options.headers || {})
+  };
+
+  if (isMultipart && headers['Content-Type']) {
+    delete headers['Content-Type'];
+  }
+
   const config = {
     ...options,
-    headers: {
-      ...getAuthHeaders(),
-      ...(options.headers || {})
-    }
+    headers
   };
 
   try {

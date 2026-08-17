@@ -2,74 +2,29 @@ import React from 'react';
 import { Bot, User, Image as ImageIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
+import { UIBlueprintCard } from './UIBlueprintCard';
+import { StagedCodePreview } from './StagedCodePreview';
+import { ActionGate } from './ActionGate';
 
-// Lightweight, safe Markdown Renderer for chat messages
-const FormattedMarkdown = ({ content }) => {
-  if (!content) return null;
+import { MarkdownRenderer } from '../common/MarkdownRenderer';
 
-  // Split into paragraphs by double linebreaks
-  const paragraphs = content.split(/\n\n+/);
-
-  return (
-    <div className="space-y-2.5">
-      {paragraphs.map((para, pIdx) => {
-        // Handle bullet lists
-        if (para.trim().startsWith('* ') || para.trim().startsWith('- ')) {
-          const listItems = para.split('\n').filter(line => line.trim());
-          return (
-            <ul key={pIdx} className="list-disc list-inside space-y-1 my-1 text-slate-700 dark:text-slate-200">
-              {listItems.map((item, lIdx) => (
-                <li key={lIdx}>
-                  {renderFormattedInlineText(item.replace(/^[\*\-]\s+/, ''))}
-                </li>
-              ))}
-            </ul>
-          );
-        }
-
-        return (
-          <p key={pIdx} className="leading-relaxed">
-            {renderFormattedInlineText(para)}
-          </p>
-        );
-      })}
-    </div>
-  );
-};
-
-// Helper to render bold (**text**), inline code (`code`), and links ([text](url))
-function renderFormattedInlineText(text) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\n)/g);
-
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith('`') && part.endsWith('`')) {
-      return (
-        <code
-          key={idx}
-          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 font-mono text-[12px] border border-slate-200 dark:border-brand-500/30"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    if (part === '\n') {
-      return <br key={idx} />;
-    }
-    return part;
-  });
-}
-
-export const MessageItem = ({ message }) => {
+export const MessageItem = ({ message, isLatestAssistant = false }) => {
   const { user } = useAuth();
-  const { activeSite } = useSite();
+  const { 
+    activeSite, 
+    approveStagedCode, 
+    submitRevisionFeedback, 
+    isDeploying, 
+    isRevising,
+    activeThreadState 
+  } = useSite();
+
   const isUser = message.sender === 'user';
+  const stagedFiles = message.staged_files || (isLatestAssistant ? activeThreadState?.stagedFiles : null) || [];
+  const uiBlueprint = message.ui_blueprint || (isLatestAssistant ? activeThreadState?.uiBlueprint : null) || null;
+  const status = message.status || (isLatestAssistant ? activeThreadState?.status : null) || null;
+  const filesWritten = message.files_written || (isLatestAssistant ? activeThreadState?.filesWritten : []) || [];
+  const backupJobId = message.backup_job_id || (isLatestAssistant ? activeThreadState?.backupJobId : null) || null;
 
   return (
     <div className={`flex gap-3.5 max-w-4xl mx-auto ${isUser ? 'flex-row-reverse' : 'flex-row'} group`}>
@@ -86,13 +41,13 @@ export const MessageItem = ({ message }) => {
         )}
       </div>
 
-      {/* Content Bubble */}
-      <div className={`flex flex-col max-w-[85%] sm:max-w-[78%] ${isUser ? 'items-end' : 'items-start'}`}>
+      {/* Content Bubble Area */}
+      <div className={`flex flex-col w-full max-w-[88%] sm:max-w-[82%] ${isUser ? 'items-end' : 'items-start'}`}>
         
         {/* Header */}
         <div className="flex items-center gap-2 mb-1 px-1 text-[11px] text-slate-500 dark:text-slate-400">
           <span className="font-semibold text-slate-700 dark:text-slate-300">
-            {isUser ? user?.full_name || user?.name || 'You' : 'WP AI Assistant'}
+            {isUser ? user?.full_name || user?.name || 'You' : 'WordPress AI Agent'}
           </span>
           <span>•</span>
           <span>{message.timestamp}</span>
@@ -107,16 +62,16 @@ export const MessageItem = ({ message }) => {
         </div>
 
         {/* Bubble Box */}
-        <div className={`rounded-2xl p-4 shadow-card text-sm leading-relaxed ${
+        <div className={`w-full rounded-2xl p-4 shadow-card text-sm leading-relaxed ${
           isUser
-            ? 'bg-brand-600 text-white rounded-tr-xs'
+            ? 'bg-brand-600 text-white rounded-tr-xs ml-auto max-w-fit'
             : 'bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-100 rounded-tl-xs'
         }`}>
           
-          {/* Render Markdown Content */}
-          <FormattedMarkdown content={message.text} />
+          {/* Render Markdown Text */}
+          <MarkdownRenderer content={message.text} />
 
-          {/* Attached Images */}
+          {/* Render Image Attachments */}
           {message.attachments && message.attachments.length > 0 && (
             <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {message.attachments.map((att, idx) => (
@@ -138,11 +93,35 @@ export const MessageItem = ({ message }) => {
 
                   <div className="flex flex-col min-w-0 pr-2">
                     <span className="text-xs font-semibold truncate text-slate-800 dark:text-white">{att.name}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-300">{att.size || 'Attached image'}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-300">{att.size || 'Attached file'}</span>
                   </div>
                 </div>
               ))}
             </div>
+          )}
+
+          {/* Render UI Blueprint Card */}
+          {uiBlueprint && (
+            <UIBlueprintCard blueprint={uiBlueprint} />
+          )}
+
+          {/* Render Staged Code Tabs */}
+          {stagedFiles && stagedFiles.length > 0 && (
+            <StagedCodePreview stagedFiles={stagedFiles} />
+          )}
+
+          {/* Render Human-in-the-Loop Action Gate or Deployment Banner */}
+          {((isLatestAssistant && status === 'interrupted') || (filesWritten && filesWritten.length > 0) || status === 'completed') && (
+            <ActionGate
+              status={status}
+              onApprove={approveStagedCode}
+              onRequestRevision={submitRevisionFeedback}
+              isDeploying={isDeploying}
+              isRevising={isRevising}
+              filesWritten={filesWritten}
+              backupJobId={backupJobId}
+              latestMessage={message.text}
+            />
           )}
         </div>
       </div>

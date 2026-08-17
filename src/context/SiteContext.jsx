@@ -1,9 +1,22 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
+import { agentService } from '../services/agentService';
 import { Toast } from '../components/common/Toast';
 
 const SiteContext = createContext();
+
+// Helper to generate RFC4122 v4 UUID
+export const generateUUID = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 
 export const SiteProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
@@ -15,6 +28,13 @@ export const SiteProvider = ({ children }) => {
   const [activeChatId, setActiveChatId] = useState(null);
   
   const [messages, setMessages] = useState({});
+  const [threadStates, setThreadStates] = useState({}); // { [threadId]: { status, uiBlueprint, stagedFiles, backupJobId, filesWritten, latestMessage } }
+  
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isDeploying, setIsDeploying] = useState(false);
+  const [isRevising, setIsRevising] = useState(false);
+  const [rateLimitCountdown, setRateLimitCountdown] = useState(null);
+
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -24,14 +44,12 @@ export const SiteProvider = ({ children }) => {
     setActiveView(viewName);
   };
 
-
-  const showToast = (message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
     setTimeout(() => {
       setToast(null);
     }, 3500);
-  };
-
+  }, []);
 
   const [disconnectedSiteIds, setDisconnectedSiteIds] = useState(() => {
     try {
@@ -41,6 +59,21 @@ export const SiteProvider = ({ children }) => {
       return [];
     }
   });
+
+  // Handle Rate Limit Countdown Timer
+  useEffect(() => {
+    if (rateLimitCountdown === null || rateLimitCountdown <= 0) return;
+    const timer = setInterval(() => {
+      setRateLimitCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [rateLimitCountdown]);
 
   // Sync sites from API when user is signed in
   useEffect(() => {
@@ -63,42 +96,8 @@ export const SiteProvider = ({ children }) => {
           }));
 
           setSites(sitesWithStatus);
-          setActiveSiteId(sitesWithStatus[0].id);
-
-          // Create a chat session for each real live site
-          const initialChatList = [];
-          const initialMessages = {};
-
-          sitesWithStatus.forEach((site) => {
-            const chatId = `chat_site_${site.id}`;
-            initialChatList.push({
-              id: chatId,
-              title: `${site.name || site.siteLabel || 'WordPress Site'} Chat`,
-              siteId: site.id,
-              lastMessage: `Connected to ${site.name || site.siteLabel || 'Site'}`,
-              timestamp: 'Just now'
-            });
-
-            initialMessages[chatId] = [
-              {
-                id: `msg_init_${site.id}`,
-                sender: 'assistant',
-                text: `🎉 Connected to **${site.name || site.siteLabel || 'WordPress Site'}**!\n\n` +
-                      `• **Host:** \`${site.host}:${site.port || 22}\`\n` +
-                      `• **Path:** \`${site.wp_root_path || 'Default'}\`\n` +
-                      `• **Status:** ${site.connection_status === 'disconnected' ? '⚠️ Disconnected' : '✅ Connected'}\n\n` +
-                      `All messages and actions in this conversation are strictly isolated to **${site.name || site.siteLabel || 'this site'}**. How can I help you?`,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                attachments: []
-              }
-            ];
-          });
-
-          setSites(sitesWithStatus);
-          setActiveSiteId(sitesWithStatus[0].id);
-          setChats(initialChatList);
-          setActiveChatId(initialChatList[0].id);
-          setMessages(initialMessages);
+          const firstSite = sitesWithStatus[0];
+          setActiveSiteId(firstSite.id);
         } else {
           setSites([]);
           setActiveSiteId(null);
@@ -117,20 +116,149 @@ export const SiteProvider = ({ children }) => {
     fetchSites();
   }, [isAuthenticated]);
 
-  const activeSite = sites.find(s => s.id === activeSiteId) || sites[0] || null;
-  const activeChat = chats.find(c => c.id === activeChatId) || chats[0] || null;
+  // When active site changes, fetch thread list from Agent API
+  useEffect(() => {
+    if (!activeSiteId) {
+      setChats([]);
+      setActiveChatId(null);
+      return;
+    }
 
-  // Site-isolated chats list
-  const siteChats = activeSiteId ? chats.filter(c => c.siteId === activeSiteId) : [];
+    const loadSiteThreads = async () => {
+      try {
+        const res = await agentService.getSiteThreads(activeSiteId);
+        const serverThreads = res?.threads || [];
 
-  // Active messages based on activeChatId, fallback to activeSiteId
-  const activeMessages = activeChatId
-    ? (messages[activeChatId] || [])
-    : (activeSiteId ? (messages[activeSiteId] || []) : []);
+        if (serverThreads.length > 0) {
+          const mappedChats = serverThreads.map((t) => ({
+            id: t.thread_id,
+            title: t.title || t.section_name || 'WordPress Section',
+            section_name: t.section_name,
+            siteId: activeSiteId,
+            status: t.status,
+            lastMessage: t.last_message_preview || 'Ready to assist',
+            timestamp: t.updated_at
+              ? new Date(t.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : 'Recent'
+          }));
+
+          setChats(mappedChats);
+          
+          // Select existing or first thread
+          setActiveChatId((curr) => {
+            const exists = mappedChats.find((c) => c.id === curr);
+            return exists ? curr : mappedChats[0].id;
+          });
+        } else {
+          // Initialize fresh thread UUID for this site
+          const freshId = generateUUID();
+          const targetSite = sites.find((s) => s.id === activeSiteId);
+          const initialChat = {
+            id: freshId,
+            title: targetSite?.name ? `${targetSite.name} Section` : 'New Section Chat',
+            siteId: activeSiteId,
+            status: 'conversational',
+            lastMessage: 'Ready to build WordPress sections',
+            timestamp: 'Just now'
+          };
+
+          setChats([initialChat]);
+          setActiveChatId(freshId);
+          setMessages({
+            [freshId]: [
+              {
+                id: `msg_init_${Date.now()}`,
+                sender: 'assistant',
+                text: `🎉 Connected to **${targetSite?.name || 'WordPress Site'}**!\n\n` +
+                      `Upload a screenshot mockup or provide a prompt (e.g. *"Create a modern hero section with CTA buttons"*), and I will generate the complete ACF field group, PHP template, and scoped CSS styles for your theme.`,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                attachments: []
+              }
+            ]
+          });
+        }
+      } catch (err) {
+        console.warn('[Agent API] Could not fetch site threads:', err.message);
+        // Fallback local initial thread
+        const freshId = generateUUID();
+        const initialChat = {
+          id: freshId,
+          title: 'WordPress Chat',
+          siteId: activeSiteId,
+          status: 'conversational',
+          lastMessage: 'Session started',
+          timestamp: 'Just now'
+        };
+        setChats([initialChat]);
+        setActiveChatId(freshId);
+      }
+    };
+
+    loadSiteThreads();
+  }, [activeSiteId]);
+
+  // Load thread history when activeChatId changes
+  useEffect(() => {
+    if (!activeChatId) return;
+
+    // Check if we already loaded full history for this thread
+    if (messages[activeChatId] && messages[activeChatId].length > 1) {
+      return;
+    }
+
+    const fetchHistory = async () => {
+      try {
+        const historyData = await agentService.getThreadHistory(activeChatId);
+        if (historyData && historyData.messages) {
+          const formattedMessages = historyData.messages.map((m, idx) => ({
+            id: m.id || `hist_${idx}_${Date.now()}`,
+            sender: m.role === 'user' ? 'user' : 'assistant',
+            text: m.content || '',
+            timestamp: m.created_at
+              ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            attachments: [],
+            // Attach staged files and blueprint to the last assistant message if available
+            ...(idx === historyData.messages.length - 1 && historyData.staged_files?.length > 0
+              ? { staged_files: historyData.staged_files, ui_blueprint: historyData.ui_blueprint }
+              : {})
+          }));
+
+          setMessages((prev) => ({
+            ...prev,
+            [activeChatId]: formattedMessages
+          }));
+
+          setThreadStates((prev) => ({
+            ...prev,
+            [activeChatId]: {
+              status: historyData.status || 'conversational',
+              uiBlueprint: historyData.ui_blueprint || null,
+              stagedFiles: historyData.staged_files || [],
+              backupJobId: null,
+              filesWritten: [],
+              latestMessage: historyData.messages[historyData.messages.length - 1]?.content || ''
+            }
+          }));
+        }
+      } catch (err) {
+        // Silently skip if it's a freshly generated local thread not yet stored on server
+        console.debug('[Agent API] Thread history not available yet:', err.message);
+      }
+    };
+
+    fetchHistory();
+  }, [activeChatId]);
+
+  const activeSite = sites.find((s) => s.id === activeSiteId) || sites[0] || null;
+  const activeChat = chats.find((c) => c.id === activeChatId) || chats[0] || null;
+  const siteChats = activeSiteId ? chats.filter((c) => c.siteId === activeSiteId) : [];
+  const activeMessages = activeChatId ? messages[activeChatId] || [] : [];
+  const activeThreadState = activeChatId ? threadStates[activeChatId] || null : null;
 
   const selectChat = (chatId) => {
     setActiveChatId(chatId);
-    const chat = chats.find(c => c.id === chatId);
+    const chat = chats.find((c) => c.id === chatId);
     if (chat && chat.siteId && chat.siteId !== activeSiteId) {
       setActiveSiteId(chat.siteId);
     }
@@ -138,68 +266,36 @@ export const SiteProvider = ({ children }) => {
 
   const selectSite = (siteId) => {
     setActiveSiteId(siteId);
-    const siteObj = sites.find(s => s.id === siteId);
-    const existingChats = chats.filter(c => c.siteId === siteId);
-
-    if (existingChats.length > 0) {
-      setActiveChatId(existingChats[0].id);
-      return existingChats[0].id;
-    } else {
-      const newChatId = `chat_site_${siteId}_${Date.now()}`;
-      const newChat = {
-        id: newChatId,
-        title: `${siteObj?.name || siteObj?.siteLabel || 'Site'} Chat`,
-        siteId: siteId,
-        lastMessage: 'Session started',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setChats(prev => [newChat, ...prev]);
-      setActiveChatId(newChatId);
-      setMessages(prev => ({
-        ...prev,
-        [newChatId]: [
-          {
-            id: `msg_init_${Date.now()}`,
-            sender: 'assistant',
-            text: `🎉 Started chat session for **${siteObj?.name || siteObj?.siteLabel || 'WordPress Site'}**!\n\nAll actions in this conversation are strictly isolated to this site context. How can I help you?`,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            attachments: []
-          }
-        ]
-      }));
-      return newChatId;
-    }
   };
 
   const createNewChat = (siteIdOverride) => {
-    const targetSiteId = siteIdOverride || activeSiteId || (sites[0]?.id || null);
-    const targetSite = sites.find(s => s.id === targetSiteId) || activeSite || sites[0] || null;
-    const existingForSite = chats.filter(c => c.siteId === targetSite?.id);
+    const targetSiteId = siteIdOverride || activeSiteId || sites[0]?.id || null;
+    const targetSite = sites.find((s) => s.id === targetSiteId) || activeSite || sites[0] || null;
+    const existingForSite = chats.filter((c) => c.siteId === targetSite?.id);
     const chatNumber = existingForSite.length + 1;
 
-    const newChatId = `chat_${targetSite?.id || 'site'}_${Date.now()}`;
-    const chatTitle = targetSite
-      ? `Chat #${chatNumber}`
-      : `New Chat ${chats.length + 1}`;
+    const newThreadId = generateUUID();
+    const chatTitle = targetSite ? `Section #${chatNumber}` : `New Section ${chats.length + 1}`;
 
     const newChat = {
-      id: newChatId,
+      id: newThreadId,
       title: chatTitle,
       siteId: targetSite?.id || null,
-      lastMessage: 'Chat initialized',
+      status: 'conversational',
+      lastMessage: 'Ready to build WordPress sections',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    setChats(prev => [newChat, ...prev]);
-    setActiveChatId(newChatId);
+    setChats((prev) => [newChat, ...prev]);
+    setActiveChatId(newThreadId);
 
     const initText = targetSite
-      ? `🎉 Started new chat session for **${targetSite.name || targetSite.siteLabel || 'Remote Site'}**!\n\nAll actions in this conversation are isolated to this site context. How can I help you?`
-      : `🎉 New chat session started! Connect or select a site from top dropdown to begin.`;
+      ? `🎉 Started new section chat for **${targetSite.name || targetSite.siteLabel || 'Remote Site'}**!\n\nUpload an image mockup or tell me what component to build.`
+      : `🎉 New chat session started! Connect or select a site to begin.`;
 
-    setMessages(prev => ({
+    setMessages((prev) => ({
       ...prev,
-      [newChatId]: [
+      [newThreadId]: [
         {
           id: `msg_init_${Date.now()}`,
           sender: 'assistant',
@@ -210,84 +306,45 @@ export const SiteProvider = ({ children }) => {
       ]
     }));
 
-    return newChatId;
+    return newThreadId;
   };
 
-  const deleteChat = (chatId) => {
-    const chatToDelete = chats.find(c => c.id === chatId);
+  const deleteChat = async (chatId) => {
+    const chatToDelete = chats.find((c) => c.id === chatId);
     const targetSiteId = chatToDelete?.siteId || activeSiteId;
 
-    setChats(prev => prev.filter(c => c.id !== chatId));
+    // Delete on backend
+    try {
+      await agentService.deleteThread(chatId);
+    } catch (err) {
+      console.warn('[Agent API] Delete thread backend error:', err.message);
+    }
 
-    setMessages(prev => {
+    setChats((prev) => prev.filter((c) => c.id !== chatId));
+    setMessages((prev) => {
+      const updated = { ...prev };
+      delete updated[chatId];
+      return updated;
+    });
+    setThreadStates((prev) => {
       const updated = { ...prev };
       delete updated[chatId];
       return updated;
     });
 
     if (activeChatId === chatId) {
-      const remainingForSite = chats.filter(c => c.id !== chatId && c.siteId === targetSiteId);
+      const remainingForSite = chats.filter((c) => c.id !== chatId && c.siteId === targetSiteId);
       if (remainingForSite.length > 0) {
         setActiveChatId(remainingForSite[0].id);
       } else {
-        const siteObj = sites.find(s => s.id === targetSiteId);
-        const newChatId = `chat_${targetSiteId}_${Date.now()}`;
-        const newChat = {
-          id: newChatId,
-          title: `Chat #1`,
-          siteId: targetSiteId,
-          lastMessage: 'Chat initialized',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        setChats(prev => [newChat, ...prev.filter(c => c.id !== chatId)]);
-        setActiveChatId(newChatId);
-        setMessages(prev => ({
-          ...prev,
-          [newChatId]: [
-            {
-              id: `msg_init_${Date.now()}`,
-              sender: 'assistant',
-              text: `🎉 Started chat session for **${siteObj?.name || siteObj?.siteLabel || 'WordPress Site'}**!\n\nHow can I help you?`,
-              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              attachments: []
-            }
-          ]
-        }));
+        createNewChat(targetSiteId);
       }
     }
   };
 
   const addSite = (newSite) => {
-    setSites(prev => [newSite, ...prev]);
+    setSites((prev) => [newSite, ...prev]);
     setActiveSiteId(newSite.id);
-
-    const newChatId = `chat_site_${newSite.id}_${Date.now()}`;
-    const newChat = {
-      id: newChatId,
-      title: newSite.name || newSite.siteLabel || 'New Site',
-      siteId: newSite.id,
-      lastMessage: `Connected via ${(newSite.connection_type || 'SSH').toUpperCase()}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-
-    setChats(prev => [newChat, ...prev]);
-    setActiveChatId(newChatId);
-
-    setMessages(prev => ({
-      ...prev,
-      [newChatId]: [
-        {
-          id: `msg_init_${Date.now()}`,
-          sender: 'assistant',
-          text: `🎉 Connected to **${newSite.name || 'Remote Site'}** via ${(newSite.connection_type || 'SSH').toUpperCase()} (\`${newSite.wp_root_path}\`)!\n\n` +
-                `${newSite.wp_cli_available ? '✅ **WP-CLI Available**' : '⚠️ WP-CLI Unavailable'} | ` +
-                `${newSite.acf_active ? '✅ **ACF Active**' : 'ℹ️ ACF Inactive'}\n\n` +
-                `All actions and uploaded image files in this session are isolated to this site context. How can I help you?`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          attachments: []
-        }
-      ]
-    }));
   };
 
   const updateSite = async (siteId, siteData) => {
@@ -299,29 +356,14 @@ export const SiteProvider = ({ children }) => {
       console.warn('Backend update failed, saved locally:', err.message);
     }
 
-    // 1. Update sites array in context
-    setSites(prev => prev.map(s => s.id === siteId ? { ...s, ...updated } : s));
-
-    // 2. Instantly update sidebar chat list titles for this site
-    if (updated.name || updated.siteLabel) {
-      const newTitle = updated.name || updated.siteLabel;
-      setChats(prev => prev.map(c => {
-        if (c.siteId === siteId) {
-          return { ...c, title: newTitle };
-        }
-        return c;
-      }));
-    }
-
+    setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated } : s)));
     return updated;
   };
-
-
 
   const updateTargetTheme = async (siteId, targetTheme) => {
     try {
       const updated = await siteService.setTargetTheme(siteId, targetTheme);
-      setSites(prev => prev.map(s => s.id === siteId ? { ...s, ...updated, target_theme: targetTheme } : s));
+      setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated, target_theme: targetTheme } : s)));
       return updated;
     } catch (err) {
       console.error('Failed to set target theme:', err.message);
@@ -329,21 +371,22 @@ export const SiteProvider = ({ children }) => {
     }
   };
 
-
   const testSiteConnection = async (siteId) => {
     try {
       const res = await siteService.testConnection(siteId);
-      setSites(prev => prev.map(s => {
-        if (s.id === siteId) {
-          return {
-            ...s,
-            wp_cli_available: res.wp_cli_available,
-            acf_active: res.acf_active,
-            connection_status: res.status === 'success' ? 'connected' : 'failed'
-          };
-        }
-        return s;
-      }));
+      setSites((prev) =>
+        prev.map((s) => {
+          if (s.id === siteId) {
+            return {
+              ...s,
+              wp_cli_available: res.wp_cli_available,
+              acf_active: res.acf_active,
+              connection_status: res.status === 'success' ? 'connected' : 'failed'
+            };
+          }
+          return s;
+        })
+      );
       return res;
     } catch (err) {
       console.error('Failed to test connection:', err.message);
@@ -358,42 +401,27 @@ export const SiteProvider = ({ children }) => {
       localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
     } catch (e) {}
 
-    setSites(prev => prev.map(s => {
-      if (s.id === siteId) {
-        return { ...s, connection_status: 'disconnected' };
-      }
-      return s;
-    }));
+    setSites((prev) =>
+      prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'disconnected' } : s))
+    );
 
-    const targetSite = sites.find(s => s.id === siteId);
-    const siteName = targetSite?.name || targetSite?.siteLabel || 'Site';
-    showToast(`Disconnected "${siteName}". Chat history is now read-only.`, 'info');
+    const targetSite = sites.find((s) => s.id === siteId);
+    showToast(`Disconnected "${targetSite?.name || 'Site'}". Chat history is now read-only.`, 'info');
   };
 
   const reconnectSite = async (siteId) => {
-    const updatedIds = disconnectedSiteIds.filter(id => id !== siteId);
+    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
     setDisconnectedSiteIds(updatedIds);
     try {
       localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
     } catch (e) {}
 
-    setSites(prev => prev.map(s => {
-      if (s.id === siteId) {
-        return { ...s, connection_status: 'connected' };
-      }
-      return s;
-    }));
+    setSites((prev) =>
+      prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'connected' } : s))
+    );
 
-    const targetSite = sites.find(s => s.id === siteId);
-    const siteName = targetSite?.name || targetSite?.siteLabel || 'Site';
-    showToast(`Reconnected to "${siteName}"! AI actions restored.`, 'success');
-
-    // Optionally test connection in background to refresh capabilities
-    try {
-      await testSiteConnection(siteId);
-    } catch (e) {
-      // Ignored
-    }
+    const targetSite = sites.find((s) => s.id === siteId);
+    showToast(`Reconnected to "${targetSite?.name || 'Site'}"! AI actions restored.`, 'success');
   };
 
   const deleteSite = async (siteId) => {
@@ -403,121 +431,295 @@ export const SiteProvider = ({ children }) => {
       console.error('Failed to delete site on backend:', err.message);
     }
 
-    // Clean up disconnected IDs
-    const updatedIds = disconnectedSiteIds.filter(id => id !== siteId);
+    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
     setDisconnectedSiteIds(updatedIds);
     try {
       localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
     } catch (e) {}
 
-    // Remove site
-    setSites(prev => prev.filter(s => s.id !== siteId));
-
-    // Remove associated chats and their messages
-    const chatsToDelete = chats.filter(c => c.siteId === siteId);
-    setChats(prev => prev.filter(c => c.siteId !== siteId));
-    setMessages(prev => {
-      const updated = { ...prev };
-      chatsToDelete.forEach(c => {
-        delete updated[c.id];
-      });
-      return updated;
-    });
+    setSites((prev) => prev.filter((s) => s.id !== siteId));
+    setChats((prev) => prev.filter((c) => c.siteId !== siteId));
 
     if (activeSiteId === siteId) {
-      const remaining = sites.filter(s => s.id !== siteId);
+      const remaining = sites.filter((s) => s.id !== siteId);
       const nextSite = remaining[0] || null;
       setActiveSiteId(nextSite?.id || null);
-      const nextChat = chats.find(c => c.siteId === nextSite?.id);
-      setActiveChatId(nextChat?.id || null);
     }
 
-    showToast('Site connection removed permanently.', 'info');
+    showToast('Site connection removed.', 'info');
   };
 
-  const sendMessage = (text, attachments = []) => {
+  // SEND MESSAGE via Agent API
+  const sendMessage = async (text, attachments = []) => {
     if (activeSite?.connection_status === 'disconnected') {
       showToast('This site is disconnected. Reconnect to send messages.', 'error');
       return;
     }
-
-    const targetChatId = activeChatId || `chat_${Date.now()}`;
-
-    // If no active chat existed, create one automatically
-    if (!activeChatId) {
-      const targetSite = activeSite || sites[0] || null;
-      const newChat = {
-        id: targetChatId,
-        title: targetSite ? `Chat (${targetSite.name || targetSite.siteLabel})` : 'New Conversation',
-        siteId: targetSite?.id || null,
-        lastMessage: text,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setChats(prev => [newChat, ...prev]);
-      setActiveChatId(targetChatId);
+    if (!activeSiteId) {
+      showToast('Please select or connect a site first.', 'error');
+      return;
     }
 
+    let targetThreadId = activeChatId;
+    if (!targetThreadId) {
+      targetThreadId = createNewChat();
+    }
+
+    // Capture binary image file if attached
+    const imageAttachment = attachments.find((a) => a.file);
+    const imageFile = imageAttachment?.file || null;
+
+    // 1. Add User Message immediately to UI
     const userMsg = {
       id: `msg_user_${Date.now()}`,
       sender: 'user',
-      text: text,
+      text: text || 'Please inspect attached design mockup.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       attachments: attachments
     };
 
-    setMessages(prev => ({
+    setMessages((prev) => ({
       ...prev,
-      [targetChatId]: [...(prev[targetChatId] || []), userMsg]
+      [targetThreadId]: [...(prev[targetThreadId] || []), userMsg]
     }));
 
-    // Update lastMessage in chat list
-    setChats(prev => prev.map(c => {
-      if (c.id === targetChatId) {
-        return {
-          ...c,
-          lastMessage: text || (attachments.length > 0 ? `${attachments.length} attachment(s)` : 'Message sent'),
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-      }
-      return c;
-    }));
+    // Update lastMessage in sidebar list
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id === targetThreadId
+          ? {
+              ...c,
+              lastMessage: text || (imageFile ? `Image: ${imageFile.name}` : 'Generating code...'),
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            }
+          : c
+      )
+    );
 
-    setTimeout(() => {
-      let aiResponseText = activeSite
-        ? `Targeting **${activeSite.name || activeSite.siteLabel}** at \`${activeSite.wp_root_path || '/var/www/html'}\`.`
-        : `No active site connected yet. Connect a WordPress site via top right "Add Site".`;
-      
-      if (attachments.length > 0) {
-        aiResponseText += `\n\nI processed your ${attachments.length} attached image(s) (\`${attachments.map(a => a.name).join(', ')}\`). Would you like me to upload them to your WordPress media directory?`;
-      } else if (activeSite) {
-        aiResponseText += `\n\nExecuting WP-CLI command on host \`${activeSite.host || 'remote-host'}\` as \`${activeSite.username || 'admin'}\`. Done!`;
-      }
+    setIsGenerating(true);
 
+    try {
+      const response = await agentService.sendChatMessage({
+        siteId: activeSiteId,
+        threadId: targetThreadId,
+        prompt: text || 'Generate WordPress section code for this screenshot.',
+        imageFile: imageFile
+      });
+
+      const {
+        status = 'conversational',
+        latest_message = '',
+        ui_blueprint = null,
+        staged_files = [],
+        title
+      } = response;
+
+      // 2. Append Assistant Response to Chat Transcript
       const aiMsg = {
         id: `msg_ai_${Date.now()}`,
         sender: 'assistant',
-        text: aiResponseText,
+        text: latest_message || 'Staged WordPress section files for your review.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        staged_files: staged_files,
+        ui_blueprint: ui_blueprint,
+        status: status
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [targetThreadId]: [...(prev[targetThreadId] || []), aiMsg]
+      }));
+
+      // Update Thread State Machine
+      setThreadStates((prev) => ({
+        ...prev,
+        [targetThreadId]: {
+          status,
+          uiBlueprint: ui_blueprint,
+          stagedFiles: staged_files,
+          backupJobId: null,
+          filesWritten: [],
+          latestMessage: latest_message
+        }
+      }));
+
+      // Update Chat item metadata in sidebar
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === targetThreadId
+            ? {
+                ...c,
+                title: title || ui_blueprint?.section_title || c.title,
+                status: status,
+                lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || c.lastMessage,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              }
+            : c
+        )
+      );
+
+      if (status === 'interrupted') {
+        showToast('WordPress section code staged! Review in Code Preview tabs.', 'info');
+      }
+    } catch (err) {
+      console.error('[Agent API Error]:', err);
+
+      let errorMsgText = `❌ **Error:** ${err.message}`;
+      if (err.message?.includes('429') || err.message?.toLowerCase().includes('rate limit')) {
+        setRateLimitCountdown(15);
+        errorMsgText = `⚠️ **Groq API Rate Limit Reached.** Please wait 15 seconds before retrying.`;
+        showToast('Rate limit reached. Retrying shortly...', 'error');
+      } else if (err.message?.includes('500')) {
+        errorMsgText = `⚠️ **Connection Error:** Unable to reach remote WordPress host \`${activeSite?.host}\`. Please verify your server connection and credentials.`;
+        showToast('Server connection error. Check credentials.', 'error');
+      } else {
+        showToast(err.message || 'Failed to process prompt', 'error');
+      }
+
+      const errorAiMsg = {
+        id: `msg_err_${Date.now()}`,
+        sender: 'assistant',
+        text: errorMsgText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         attachments: []
       };
 
-      setMessages(prev => ({
+      setMessages((prev) => ({
         ...prev,
-        [targetChatId]: [...(prev[targetChatId] || []), aiMsg]
+        [targetThreadId]: [...(prev[targetThreadId] || []), errorAiMsg]
+      }));
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // APPROVE & DEPLOY staged code
+  const approveStagedCode = async () => {
+    if (!activeChatId || !activeSiteId) return;
+
+    setIsDeploying(true);
+    try {
+      const response = await agentService.approveAndDeploy(activeChatId, activeSiteId);
+      const {
+        status = 'conversational',
+        latest_message = '',
+        files_written = [],
+        backup_job_id = null
+      } = response;
+
+      // Update Thread State
+      setThreadStates((prev) => ({
+        ...prev,
+        [activeChatId]: {
+          ...(prev[activeChatId] || {}),
+          status,
+          stagedFiles: [],
+          filesWritten: files_written,
+          backupJobId: backup_job_id,
+          latestMessage: latest_message
+        }
       }));
 
-      // Update chat lastMessage after AI response
-      setChats(prev => prev.map(c => {
-        if (c.id === targetChatId) {
-          return {
-            ...c,
-            lastMessage: aiResponseText.split('\n')[0].replace(/\*\*/g, ''),
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          };
-        }
-        return c;
+      // Append confirmation message to chat
+      const confirmMsg = {
+        id: `msg_deploy_${Date.now()}`,
+        sender: 'assistant',
+        text: latest_message || 'Files have been successfully approved and written to the WordPress theme with backups created.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: status,
+        files_written: files_written,
+        backup_job_id: backup_job_id
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [activeChatId]: [...(prev[activeChatId] || []), confirmMsg]
       }));
-    }, 1000);
+
+      // Update chat in sidebar
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? {
+                ...c,
+                status: status,
+                lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || 'Deployed to WordPress Theme',
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              }
+            : c
+        )
+      );
+
+      showToast('Successfully deployed section to WordPress theme!', 'success');
+    } catch (err) {
+      console.error('[Agent Resume Approve Error]:', err);
+      showToast(`Deployment failed: ${err.message}`, 'error');
+    } finally {
+      setIsDeploying(false);
+    }
+  };
+
+  // SUBMIT REVISION FEEDBACK
+  const submitRevisionFeedback = async (feedbackText) => {
+    if (!activeChatId || !activeSiteId || !feedbackText.trim()) return;
+
+    // 1. Append user feedback prompt to transcript
+    const userFeedbackMsg = {
+      id: `msg_feedback_user_${Date.now()}`,
+      sender: 'user',
+      text: `🔄 **Revision Request:** ${feedbackText}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      attachments: []
+    };
+
+    setMessages((prev) => ({
+      ...prev,
+      [activeChatId]: [...(prev[activeChatId] || []), userFeedbackMsg]
+    }));
+
+    setIsRevising(true);
+
+    try {
+      const response = await agentService.requestRevision(activeChatId, activeSiteId, feedbackText);
+      const {
+        status = 'interrupted',
+        latest_message = '',
+        staged_files = []
+      } = response;
+
+      // Update Thread State
+      setThreadStates((prev) => ({
+        ...prev,
+        [activeChatId]: {
+          ...(prev[activeChatId] || {}),
+          status,
+          stagedFiles: staged_files,
+          latestMessage: latest_message
+        }
+      }));
+
+      // Append AI response with revised files
+      const aiRevisedMsg = {
+        id: `msg_feedback_ai_${Date.now()}`,
+        sender: 'assistant',
+        text: latest_message || 'I have updated the staged code based on your feedback.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        staged_files: staged_files,
+        status: status
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [activeChatId]: [...(prev[activeChatId] || []), aiRevisedMsg]
+      }));
+
+      showToast('Revised code generated! Check staged files.', 'info');
+    } catch (err) {
+      console.error('[Agent Resume Feedback Error]:', err);
+      showToast(`Revision failed: ${err.message}`, 'error');
+    } finally {
+      setIsRevising(false);
+    }
   };
 
   return (
@@ -534,6 +736,12 @@ export const SiteProvider = ({ children }) => {
         activeChat,
         activeChatId,
         activeMessages,
+        activeThreadState,
+        threadStates,
+        isGenerating,
+        isDeploying,
+        isRevising,
+        rateLimitCountdown,
         isAddSiteModalOpen,
         setIsAddSiteModalOpen,
         isSiteManagementOpen,
@@ -552,17 +760,16 @@ export const SiteProvider = ({ children }) => {
         updateTargetTheme,
         testSiteConnection,
         sendMessage,
+        approveStagedCode,
+        submitRevisionFeedback,
         showToast
       }}
     >
-
       {children}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </SiteContext.Provider>
   );
 };
 
-
 export const useSite = () => useContext(SiteContext);
-
-
+export default SiteContext;
