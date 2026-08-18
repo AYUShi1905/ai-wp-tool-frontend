@@ -100,21 +100,21 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           {stagedFiles && stagedFiles.length > 0 && (
             <StagedCodePreview stagedFiles={stagedFiles} />
           )}
-
-          {/* Render Human-in-the-Loop Action Gate or Deployment Banner */}
-          {((isLatestAssistant && status === 'interrupted') || (filesWritten && filesWritten.length > 0) || status === 'completed') && (
-            <ActionGate
-              status={status}
-              onApprove={approveStagedCode}
-              onRequestRevision={submitRevisionFeedback}
-              isDeploying={isDeploying}
-              isRevising={isRevising}
-              filesWritten={filesWritten}
-              backupJobId={backupJobId}
-              latestMessage={message.text}
-            />
-          )}
         </div>
+
+        {/* Render Human-in-the-Loop Action Gate or Deployment Banner (outside bubble) */}
+        {((isLatestAssistant && status === 'interrupted') || (filesWritten && filesWritten.length > 0) || status === 'completed') && (
+          <ActionGate
+            status={status}
+            onApprove={approveStagedCode}
+            onRequestRevision={submitRevisionFeedback}
+            isDeploying={isDeploying}
+            isRevising={isRevising}
+            filesWritten={filesWritten}
+            backupJobId={backupJobId}
+            latestMessage={message.text}
+          />
+        )}
       </div>
     </div>
   );
