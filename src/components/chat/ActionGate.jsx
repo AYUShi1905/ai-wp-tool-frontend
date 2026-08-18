@@ -12,7 +12,9 @@ import {
   Edit3, 
   AlertCircle,
   X,
-  FolderCheck
+  FolderCheck,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export const ActionGate = ({
@@ -26,6 +28,7 @@ export const ActionGate = ({
   latestMessage = ''
 }) => {
   const [isRevisionOpen, setIsRevisionOpen] = useState(false);
+  const [showFiles, setShowFiles] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [backupCopied, setBackupCopied] = useState(false);
 
@@ -44,80 +47,73 @@ export const ActionGate = ({
     setIsRevisionOpen(false);
   };
 
-  // If status is completed or files were written: render theme deployment confirmation banner
+  // If status is completed or files were written: render compact theme deployment confirmation bar
   if (status === 'completed' || (filesWritten && filesWritten.length > 0)) {
     return (
-      <div className="my-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 dark:from-emerald-500/20 dark:via-emerald-500/10 dark:to-teal-500/20 border border-emerald-300 dark:border-emerald-500/40 p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shrink-0 shadow-2xs">
-              <ShieldCheck className="w-5 h-5" />
+      <div className="my-2.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-300/80 dark:border-emerald-500/30 p-2.5 sm:p-3 text-xs shadow-xs space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          {/* Left: Status and File Count */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 shrink-0">
+              <ShieldCheck className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-100">
-                  Deployed to WordPress Theme
-                </h4>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-800 dark:bg-emerald-500/30 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-500/40">
-                  Active in Theme
-                </span>
-              </div>
-              <p className="text-xs text-emerald-900/80 dark:text-emerald-300/80 mt-0.5">
-                {latestMessage || 'Files have been written to the WordPress theme with an automatic pre-write backup.'}
-              </p>
-            </div>
+            <span className="font-semibold text-emerald-950 dark:text-emerald-100 text-xs">
+              Deployed to WordPress Theme
+            </span>
+            {filesWritten && filesWritten.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowFiles(prev => !prev)}
+                className="flex items-center gap-1 font-mono text-[11px] text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-100 bg-emerald-100/70 dark:bg-emerald-500/20 px-2 py-0.5 rounded transition-colors"
+                title="Toggle file list"
+              >
+                <span>{filesWritten.length} {filesWritten.length === 1 ? 'file' : 'files'}</span>
+                {showFiles ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+            )}
           </div>
+
+          {/* Right: Backup ID + Copy Button */}
+          {backupJobId && (
+            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+              <span className="text-emerald-800/80 dark:text-emerald-300/70 hidden sm:inline">Backup:</span>
+              <span className="bg-emerald-100/70 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 px-2 py-0.5 rounded border border-emerald-200/80 dark:border-emerald-500/30 max-w-[120px] truncate">
+                {backupJobId}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyBackup}
+                title="Copy Backup ID"
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-200/70 hover:bg-emerald-200 dark:bg-emerald-500/30 dark:hover:bg-emerald-500/40 text-emerald-900 dark:text-emerald-100 text-[11px] font-medium transition-colors"
+              >
+                {backupCopied ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Written Files List */}
-        {filesWritten && filesWritten.length > 0 && (
-          <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-500/20 space-y-1.5">
-            <span className="text-[10px] uppercase font-bold text-emerald-800 dark:text-emerald-400 tracking-wider flex items-center gap-1.5">
-              <FolderCheck className="w-3.5 h-3.5" />
-              <span>Written Theme Files ({filesWritten.length})</span>
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[11px]">
-              {filesWritten.map((filePath, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/70 dark:bg-dark-surface/60 border border-emerald-200/70 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200 truncate"
-                >
-                  <FileCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="truncate">{filePath}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Backup Job ID Tag */}
-        {backupJobId && (
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-500/20 text-xs">
-            <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-mono text-[11px]">
-              <span>Pre-write Backup Job:</span>
-              <strong className="text-emerald-950 dark:text-emerald-100 bg-emerald-100/70 dark:bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-500/30">
-                {backupJobId}
-              </strong>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyBackup}
-              title="Copy Backup ID"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100/80 hover:bg-emerald-200/80 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-[11px] font-medium transition-colors"
-            >
-              {backupCopied ? (
-                <>
-                  <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" />
-                  <span>Copy ID</span>
-                </>
-              )}
-            </button>
+        {/* Collapsible Written Files List */}
+        {showFiles && filesWritten && filesWritten.length > 0 && (
+          <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-500/20 space-y-1 font-mono text-[11px]">
+            {filesWritten.map((filePath, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200 truncate"
+              >
+                <FileCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate">{filePath}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
