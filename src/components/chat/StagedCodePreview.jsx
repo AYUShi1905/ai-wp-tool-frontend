@@ -5,12 +5,9 @@ import {
   Palette, 
   Copy, 
   Check, 
-  Download, 
   Code2, 
-  Terminal,
-  FileCheck,
-  FilePlus2,
-  FileEdit
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 const getFileMeta = (filePath = '') => {
@@ -53,6 +50,7 @@ const getFileMeta = (filePath = '') => {
 
 export const StagedCodePreview = ({ stagedFiles = [] }) => {
   const [activeTab, setActiveTab] = useState(0);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!stagedFiles || stagedFiles.length === 0) return null;
@@ -68,60 +66,87 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = () => {
-    if (!currentFile) return;
-    const blob = new Blob([currentFile.content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const fileName = currentFile.path.split('/').pop() || 'staged-file.txt';
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="my-3 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden text-slate-100 font-sans">
       
-      {/* Tab Navigation Header */}
-      <div className="flex items-center justify-between bg-slate-950/80 px-3 py-2 border-b border-slate-800/80 gap-2 overflow-x-auto select-none">
+      {/* Header with Dropdown File Selector & Copy Action */}
+      <div className="relative flex items-center justify-between bg-slate-950/80 px-3 py-2 border-b border-slate-800/80 gap-2 select-none">
         
-        {/* File Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 scrollbar-none">
-          {stagedFiles.map((file, idx) => {
-            const meta = getFileMeta(file.path);
-            const Icon = meta.icon;
-            const fileName = file.path.split('/').pop() || file.path;
-            const isActive = activeTab === idx;
+        {/* Dropdown File Selector */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(prev => !prev)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-800 text-white border border-slate-700 transition-all shadow-xs"
+          >
+            <fileMeta.icon className={`w-3.5 h-3.5 ${fileMeta.color}`} />
+            <span className="font-mono text-[11px] max-w-[160px] sm:max-w-[240px] truncate">
+              {currentFile.path.split('/').pop() || currentFile.path}
+            </span>
+            <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold border ${
+              currentFile.action === 'modify'
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+            }`}>
+              {currentFile.action || 'create'}
+            </span>
+            {stagedFiles.length > 1 && (
+              <span className="text-[10px] text-slate-400 font-mono">
+                ({activeTab + 1}/{stagedFiles.length})
+              </span>
+            )}
+            {isDropdownOpen ? (
+              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            )}
+          </button>
 
-            return (
-              <button
-                key={file.path || idx}
-                type="button"
-                onClick={() => setActiveTab(idx)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-                  isActive
-                    ? 'bg-slate-800/90 text-white border-slate-700 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900 border-transparent'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${meta.color}`} />
-                <span className="font-mono text-[11px]">{fileName}</span>
-                <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold border ${
-                  file.action === 'modify'
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                }`}>
-                  {file.action || 'create'}
-                </span>
-              </button>
-            );
-          })}
+          {/* Vertical Dropdown Menu */}
+          {isDropdownOpen && (
+            <div className="absolute left-0 top-full mt-1.5 w-64 sm:w-72 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-30 space-y-1">
+              <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Select Staged File ({stagedFiles.length})
+              </div>
+              {stagedFiles.map((file, idx) => {
+                const meta = getFileMeta(file.path);
+                const Icon = meta.icon;
+                const fileName = file.path.split('/').pop() || file.path;
+                const isActive = activeTab === idx;
+
+                return (
+                  <button
+                    key={file.path || idx}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(idx);
+                      setIsDropdownOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors ${
+                      isActive
+                        ? 'bg-slate-800 text-white font-medium border border-slate-600'
+                        : 'text-slate-300 hover:bg-slate-800/60 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${meta.color}`} />
+                      <span className="font-mono text-[11px] truncate">{fileName}</span>
+                    </div>
+                    <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold shrink-0 border ${
+                      file.action === 'modify'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                    }`}>
+                      {file.action || 'create'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Action Buttons */}
+        {/* Copy Action Button */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -140,15 +165,6 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
                 <span className="text-[11px]">Copy</span>
               </>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            title="Download file"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors shadow-2xs"
-          >
-            <Download className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
