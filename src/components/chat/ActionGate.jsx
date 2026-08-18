@@ -134,7 +134,7 @@ export const ActionGate = ({
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">
-                  Human-in-the-Loop Action Gate
+                  Review Staged Code
                 </h4>
                 <span className="text-[10px] font-mono uppercase font-bold px-2 py-0.2 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 border border-amber-200 dark:border-amber-500/25">
                   Awaiting Review

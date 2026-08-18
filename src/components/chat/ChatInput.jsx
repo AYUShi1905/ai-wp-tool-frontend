@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Plus, Send, Image as ImageIcon, Sparkles, Lock, RefreshCw, Clock } from 'lucide-react';
+import { Plus, Send, Image as ImageIcon, Lock, RefreshCw, Clock } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { ImageAttachmentPreview } from './ImageAttachmentPreview';
 
@@ -172,15 +172,6 @@ export const ChatInput = () => {
                 <Send className="w-4 h-4" />
               )}
             </button>
-          </div>
-
-          {/* Footer Status Hint */}
-          <div className="flex items-center justify-between px-4 py-1.5 bg-slate-50 dark:bg-dark-card/40 border-t border-slate-200 dark:border-dark-border/40 text-[10px] text-slate-500">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-brand-600 dark:text-brand-400" />
-              <span>Targeting site: <strong className="text-slate-700 dark:text-slate-300">{activeSite?.name || activeSite?.siteLabel || 'None'}</strong></span>
-            </div>
-            <span className="hidden sm:inline">Press Enter to send, Shift + Enter for new line</span>
           </div>
         </div>
       )}

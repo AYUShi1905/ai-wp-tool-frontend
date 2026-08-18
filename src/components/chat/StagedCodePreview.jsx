@@ -170,16 +170,9 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
       </div>
 
       {/* File Path Breadcrumb Bar */}
-      <div className="px-4 py-2 bg-slate-900/90 border-b border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-        <div className="flex items-center gap-2 truncate pr-2">
-          <span className="text-slate-500">Destination:</span>
-          <span className="text-brand-300 truncate">{currentFile.path}</span>
-        </div>
-        <div className="flex items-center gap-3 shrink-0 text-slate-400">
-          <span>{lines.length} lines</span>
-          <span>•</span>
-          <span>{metaFormatSize(currentFile.content)}</span>
-        </div>
+      <div className="px-4 py-1.5 bg-slate-900/90 border-b border-slate-800/60 flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+        <span className="text-slate-500">Destination:</span>
+        <span className="text-brand-300 truncate">{currentFile.path}</span>
       </div>
 
       {/* Code Body Container with Line Numbers */}
@@ -202,13 +195,6 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
     </div>
   );
 };
-
-// Simple byte size formatter
-function metaFormatSize(content = '') {
-  const bytes = new Blob([content]).size;
-  if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
-}
 
 // Lightweight syntax highlighting token renderer for clean visual display
 function formatCodeLine(line = '', language = 'text') {

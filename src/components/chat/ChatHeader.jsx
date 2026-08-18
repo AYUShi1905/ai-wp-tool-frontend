@@ -34,16 +34,10 @@ export const ChatHeader = () => {
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform shrink-0">
             <Bot className="w-4.5 h-4.5" />
           </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                AI Multi-Site Tool
-              </span>
-              <span className="text-[10px] bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-200 dark:border-brand-500/20 px-1.5 py-0.2 rounded font-semibold uppercase">
-                WP Core
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:inline">AI Agent Workspace</span>
+          <div className="flex items-center">
+            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+              AI Multi-Site Tool
+            </span>
           </div>
         </div>
       </div>
