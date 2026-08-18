@@ -11,7 +11,6 @@ import { MarkdownRenderer } from '../common/MarkdownRenderer';
 export const MessageItem = ({ message, isLatestAssistant = false }) => {
   const { user } = useAuth();
   const { 
-    activeSite, 
     approveStagedCode, 
     submitRevisionFeedback, 
     isDeploying, 
@@ -51,14 +50,6 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           </span>
           <span>•</span>
           <span>{message.timestamp}</span>
-          {!isUser && activeSite && (
-            <>
-              <span>•</span>
-              <span className="text-[10px] bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300 px-1.5 py-0.2 rounded border border-brand-200 dark:border-brand-500/20">
-                {activeSite.name || activeSite.siteLabel}
-              </span>
-            </>
-          )}
         </div>
 
         {/* Bubble Box */}
