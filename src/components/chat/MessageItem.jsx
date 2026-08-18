@@ -55,7 +55,7 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
         {/* Bubble Box */}
         <div className={`w-full rounded-2xl p-4 shadow-card text-sm leading-relaxed ${
           isUser
-            ? 'bg-brand-600 text-white rounded-tr-xs ml-auto max-w-fit'
+            ? 'bg-brand-600 text-white rounded-tr-xs ml-auto max-w-fit selection:bg-white selection:text-slate-900'
             : 'bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-100 rounded-tl-xs'
         }`}>
           

@@ -66,7 +66,7 @@ export const SiteSelectorDropdown = () => {
           }`} />
           <div className="flex flex-col">
             <span className="text-[9px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
-              {isActiveDisconnected ? 'Site Disconnected' : 'Active Isolated Site'}
+              {isActiveDisconnected ? 'Site Disconnected' : 'Active Site'}
             </span>
             <span className="text-xs font-semibold text-slate-900 dark:text-white max-w-[140px] truncate group-hover:text-brand-600 dark:group-hover:text-brand-300 transition-colors">
               {activeSite ? (activeSite.name || activeSite.siteLabel) : 'No Site Selected'}
@@ -79,10 +79,7 @@ export const SiteSelectorDropdown = () => {
           <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden z-40 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-4 py-2.5 border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Configured Sites ({sites.length})
-              </span>
-              <span className="text-[10px] bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300 px-2 py-0.5 rounded-full border border-brand-200 dark:border-brand-500/20 font-medium">
-                Context Isolated
+                Connected Sites ({sites.length})
               </span>
             </div>
 
