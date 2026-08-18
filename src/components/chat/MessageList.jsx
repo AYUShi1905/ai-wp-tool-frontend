@@ -9,6 +9,7 @@ import {
   MessageSquareHeart, 
   Bot, 
   RefreshCw,
+  Loader2,
   Clock
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
@@ -131,20 +132,11 @@ export const MessageList = () => {
           <div className="flex flex-col w-full max-w-[85%] sm:max-w-[78%] items-start">
             <div className="flex items-center gap-2 mb-1 px-1 text-[11px] text-slate-500 dark:text-slate-400">
               <span className="font-semibold text-slate-700 dark:text-slate-300">WordPress AI Agent</span>
-              <span>•</span>
-              <span className="text-brand-600 dark:text-brand-400 font-medium">Extracting Blueprint & Code...</span>
             </div>
 
-            <div className="rounded-2xl p-4 shadow-card text-sm bg-white dark:bg-dark-surface border border-brand-500/30 text-slate-800 dark:text-slate-100 rounded-tl-xs space-y-3">
-              <div className="flex items-center gap-2.5">
-                <RefreshCw className="w-4 h-4 text-brand-600 dark:text-brand-400 animate-spin shrink-0" />
-                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  Extracting UI blueprint and generating ACF JSON, PHP template, and scoped CSS...
-                </span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-100 dark:bg-dark-card rounded-full overflow-hidden">
-                <div className="h-full bg-brand-600 rounded-full animate-pulse w-3/4"></div>
-              </div>
+            <div className="rounded-2xl px-4 py-2.5 shadow-card text-xs bg-white dark:bg-dark-surface border border-brand-500/30 text-slate-700 dark:text-slate-300 rounded-tl-xs flex items-center gap-2.5">
+              <Loader2 className="w-4 h-4 text-brand-600 dark:text-brand-400 animate-spin shrink-0" />
+              <span className="font-medium text-slate-800 dark:text-slate-200">Thinking...</span>
             </div>
           </div>
         </div>
