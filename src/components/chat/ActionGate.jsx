@@ -52,67 +52,6 @@ export const ActionGate = ({
     return (
       <div className="my-3 rounded-2xl bg-white dark:bg-dark-surface border-2 border-brand-500/40 dark:border-brand-500/50 shadow-card p-4 sm:p-5 space-y-4">
 
-        {/* Deployment Confirmation (when files were already written in this response) */}
-        {filesWritten && filesWritten.length > 0 && (
-          <div className="rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-300/80 dark:border-emerald-500/30 p-2.5 sm:p-3 text-xs shadow-xs space-y-2">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="p-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <span className="font-semibold text-emerald-950 dark:text-emerald-100 text-xs">
-                  Deployed to WordPress Theme
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowFiles(prev => !prev)}
-                  className="flex items-center gap-1 font-mono text-[11px] text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-100 bg-emerald-100/70 dark:bg-emerald-500/20 px-2 py-0.5 rounded transition-colors"
-                  title="Toggle file list"
-                >
-                  <span>{filesWritten.length} {filesWritten.length === 1 ? 'file' : 'files'}</span>
-                  {showFiles ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                </button>
-              </div>
-              {backupJobId && (
-                <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
-                  <span className="text-emerald-800/80 dark:text-emerald-300/70 hidden sm:inline">Backup:</span>
-                  <span className="bg-emerald-100/70 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 px-2 py-0.5 rounded border border-emerald-200/80 dark:border-emerald-500/30 max-w-[120px] truncate">
-                    {backupJobId}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyBackup}
-                    title="Copy Backup ID"
-                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-200/70 hover:bg-emerald-200 dark:bg-emerald-500/30 dark:hover:bg-emerald-500/40 text-emerald-900 dark:text-emerald-100 text-[11px] font-medium transition-colors"
-                  >
-                    {backupCopied ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-            {showFiles && (
-              <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-500/20 space-y-1 font-mono text-[11px]">
-                {filesWritten.map((filePath, idx) => (
-                  <div key={idx} className="flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200 truncate">
-                    <FileCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">{filePath}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Gate Banner Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -235,7 +174,7 @@ export const ActionGate = ({
   // If status is completed or files were written (non-interrupted): render compact deployment confirmation bar
   if (status === 'completed' || (filesWritten && filesWritten.length > 0)) {
     return (
-      <div className="my-2.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-300/80 dark:border-emerald-500/30 p-2.5 sm:p-3 text-xs shadow-xs space-y-2">
+      <div className="my-2.5 w-full rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-300/80 dark:border-emerald-500/30 p-2.5 sm:p-3 text-xs shadow-xs space-y-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <div className="p-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 shrink-0">

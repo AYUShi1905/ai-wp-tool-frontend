@@ -52,6 +52,14 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           <span>{message.timestamp}</span>
         </div>
 
+        {/* Deployment Confirmation (outside bubble, above it — confirms previous action) */}
+        {filesWritten && filesWritten.length > 0 && (
+          <ActionGate
+            filesWritten={filesWritten}
+            backupJobId={backupJobId}
+          />
+        )}
+
         {/* Bubble Box */}
         <div className={`w-full rounded-2xl p-4 shadow-card text-sm leading-relaxed ${
           isUser
@@ -100,21 +108,18 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           {stagedFiles && stagedFiles.length > 0 && (
             <StagedCodePreview stagedFiles={stagedFiles} />
           )}
-        </div>
 
-        {/* Render Human-in-the-Loop Action Gate or Deployment Banner (outside bubble) */}
-        {((isLatestAssistant && status === 'interrupted') || (filesWritten && filesWritten.length > 0) || status === 'completed') && (
-          <ActionGate
-            status={status}
-            onApprove={approveStagedCode}
-            onRequestRevision={submitRevisionFeedback}
-            isDeploying={isDeploying}
-            isRevising={isRevising}
-            filesWritten={filesWritten}
-            backupJobId={backupJobId}
-            latestMessage={message.text}
-          />
-        )}
+          {/* HITL Approval Gate (inside bubble) */}
+          {isLatestAssistant && status === 'interrupted' && (
+            <ActionGate
+              status={status}
+              onApprove={approveStagedCode}
+              onRequestRevision={submitRevisionFeedback}
+              isDeploying={isDeploying}
+              isRevising={isRevising}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
