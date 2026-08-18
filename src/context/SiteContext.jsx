@@ -604,8 +604,11 @@ export const SiteProvider = ({ children }) => {
         status = 'conversational',
         latest_message = '',
         files_written = [],
-        backup_job_id = null
+        backup_job_id = null,
+        staged_files = []
       } = response;
+
+      const hasNewStagedFiles = staged_files && staged_files.length > 0;
 
       // Update Thread State
       setThreadStates((prev) => ({
@@ -613,7 +616,7 @@ export const SiteProvider = ({ children }) => {
         [activeChatId]: {
           ...(prev[activeChatId] || {}),
           status,
-          stagedFiles: [],
+          stagedFiles: hasNewStagedFiles ? staged_files : [],
           filesWritten: files_written,
           backupJobId: backup_job_id,
           latestMessage: latest_message
@@ -628,7 +631,8 @@ export const SiteProvider = ({ children }) => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: status,
         files_written: files_written,
-        backup_job_id: backup_job_id
+        backup_job_id: backup_job_id,
+        ...(hasNewStagedFiles ? { staged_files } : {})
       };
 
       setMessages((prev) => ({
