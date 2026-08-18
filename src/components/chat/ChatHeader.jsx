@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Plus, Bot, Settings, Sun, Moon } from 'lucide-react';
+import { Menu, Plus, Bot, Sun, Moon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -48,7 +48,7 @@ export const ChatHeader = () => {
         </div>
       </div>
 
-      {/* Right Section: Actions, Site Selector, Theme Switcher & Settings */}
+      {/* Right Section: Actions, Site Selector, Theme Switcher */}
       <div className="flex items-center gap-2">
         {/* Theme Toggle Button (Light/Dark) */}
         <button
@@ -65,15 +65,6 @@ export const ChatHeader = () => {
 
         {/* Active Isolated Site Selector Dropdown */}
         <SiteSelectorDropdown />
-
-        {/* Site Operations Settings Icon */}
-        <button
-          onClick={() => navigate('/sites')}
-          className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
-          title="Open Site Management Page"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
 
         {/* Add Site Button */}
         <button
