@@ -4,13 +4,10 @@ import {
   MessageSquare, 
   Plus, 
   Trash2, 
-  Globe, 
   LogOut, 
-  Lock, 
   X,
   Layers,
-  CheckCircle2,
-  Sparkles
+  CheckCircle2
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
@@ -54,88 +51,38 @@ export const SidebarLayout = () => {
       {/* Sidebar Container */}
       <aside className="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white dark:bg-dark-surface border-r border-slate-200 dark:border-dark-border flex flex-col justify-between transition-all duration-300 shadow-subtle lg:shadow-none">
         
-        {/* Top Header & Active Site Scoping Banner */}
-        <div>
-          <div className="p-4 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-lg border border-brand-200 dark:border-brand-500/20">
-                <MessageSquare className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
-                Section Chats
-              </span>
+        {/* Top Conversations Header & New Chat Button */}
+        <div className="p-3 pb-2 border-b border-slate-200/80 dark:border-dark-border">
+          <div className="flex items-center justify-between pb-2 px-1 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
+            <div className="flex items-center gap-1.5">
+              <span>Conversations</span>
+              <span className="text-[10px] font-mono">({siteChats.length})</span>
             </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setIsSidebarOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg lg:hidden"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Active Site Context Banner */}
-          {activeSite ? (
-            <div className="px-3.5 py-2.5 bg-slate-50/80 dark:bg-dark-card/50 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className={`p-1.5 rounded-lg shrink-0 ${
-                  isSiteDisconnected 
-                    ? 'bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30' 
-                    : 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30'
-                }`}>
-                  {isSiteDisconnected ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[9px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
-                      Active Site
-                    </span>
-                    {isSiteDisconnected && (
-                      <span className="text-[8px] uppercase font-bold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-500/20 px-1 rounded">
-                        Paused
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    {activeSite.name || activeSite.siteLabel}
-                  </p>
-                </div>
-              </div>
-              <span className="text-[10px] bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold px-2 py-0.5 rounded-full border border-brand-200 dark:border-brand-500/25 font-mono shrink-0">
-                {siteChats.length}
-              </span>
-            </div>
-          ) : (
-            <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-dark-card/50 border-b border-slate-200 dark:border-dark-border text-center">
-              <p className="text-xs text-slate-500">No site selected</p>
-            </div>
-          )}
-
-          {/* Start New Section Chat Button */}
-          <div className="p-3 pb-1">
             <button
-              onClick={() => {
-                const newId = createNewChat();
-                navigate(newId ? `/chat/${newId}` : '/chat');
-              }}
-              disabled={!activeSite || isSiteDisconnected}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => setIsSidebarOpen(false)}
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg lg:hidden"
+              title="Close Sidebar"
             >
-              <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform duration-200" />
-              <span>New Section Chat</span>
+              <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* New Chat Button */}
+          <button
+            onClick={() => {
+              const newId = createNewChat();
+              navigate(newId ? `/chat/${newId}` : '/chat');
+            }}
+            disabled={!activeSite || isSiteDisconnected}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform duration-200" />
+            <span>New Chat</span>
+          </button>
         </div>
 
         {/* Site-Isolated Chat List */}
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
-          <div className="px-2 py-1 flex items-center justify-between text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">
-            <span>Conversations</span>
-            <span>({siteChats.length})</span>
-          </div>
-
           {!activeSite ? (
             <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-dark-card/20 rounded-xl border border-dashed border-slate-200 dark:border-dark-border mt-2">
               No site connected. Connect a site to view conversations.
@@ -150,7 +97,7 @@ export const SidebarLayout = () => {
                 }}
                 className="mt-2 block mx-auto text-brand-600 dark:text-brand-400 font-semibold hover:underline"
               >
-                + Start New Section
+                + Start New Chat
               </button>
             </div>
           ) : (
