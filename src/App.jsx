@@ -10,6 +10,7 @@ import { ChatPage } from './pages/ChatPage';
 import { SiteManagementPage } from './pages/SiteManagementPage';
 import { ProfilePage } from './pages/ProfilePage';
 
+
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
