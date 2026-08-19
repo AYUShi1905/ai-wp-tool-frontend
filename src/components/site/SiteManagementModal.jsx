@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
 import { 
   Globe, Server, ShieldCheck, Terminal, CheckCircle, 
   Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, 
   HardDrive, Folder, Key, Save, Search, Hash, Eye, EyeOff, Edit3, ArrowLeft,
-  Unlink, Lock, AlertTriangle
+  Unlink, Lock
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -551,7 +550,7 @@ export const SiteManagementModal = () => {
                       </div>
 
                       {/* Target Deployment Theme */}
-                      <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-2 col-span-1 sm:col-span-2 shadow-xs">
+                      <div className="p-3 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl space-y-1 col-span-1 sm:col-span-2 shadow-xs">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-slate-400">
                             <Palette className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
@@ -559,21 +558,11 @@ export const SiteManagementModal = () => {
                           </div>
                           {(site.active_theme || activeThemeSlug) && (
                             <span className="text-[10px] bg-purple-50 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-200 dark:border-purple-500/30">
-                              Live Active: {site.active_theme || activeThemeSlug}
+                              Active: {site.active_theme || activeThemeSlug}
                             </span>
                           )}
                         </div>
                         <p className="text-xs font-mono font-semibold text-slate-900 dark:text-white truncate">{selectedTargetTheme || site.target_theme || 'Default Theme'}</p>
-
-                        {/* Warning if Target Theme does not match Active Theme */}
-                        {(site.active_theme || activeThemeSlug) && (selectedTargetTheme || site.target_theme) && (selectedTargetTheme || site.target_theme) !== (site.active_theme || activeThemeSlug) && (
-                          <div className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <span>
-                              <strong>Note:</strong> You are editing <code className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono text-[11px]">'{selectedTargetTheme || site.target_theme}'</code>, but <code className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono text-[11px]">'{site.active_theme || activeThemeSlug}'</code> is currently active on your live WordPress site.
-                            </span>
-                          </div>
-                        )}
                       </div>
                     </div>
 
@@ -882,21 +871,11 @@ export const SiteManagementModal = () => {
                           ) : (
                             themes.map((t) => (
                               <option key={t.slug} value={t.slug}>
-                                {t.name} ({t.slug}) {t.is_active || t.slug === (site.active_theme || activeThemeSlug) ? '— Live Active Theme' : ''}
+                                {t.name} ({t.slug}) {t.is_active || t.slug === (site.active_theme || activeThemeSlug) ? '— Active Theme' : ''}
                               </option>
                             ))
                           )}
                         </select>
-
-                        {/* Warning if Target Theme does not match Active Theme */}
-                        {(site.active_theme || activeThemeSlug) && selectedTargetTheme && selectedTargetTheme !== (site.active_theme || activeThemeSlug) && (
-                          <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <span>
-                              <strong>Note:</strong> Selected target theme is <code className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono text-[11px]">'{selectedTargetTheme}'</code>, but <code className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono text-[11px]">'{site.active_theme || activeThemeSlug}'</code> is currently active on your live WordPress site.
-                            </span>
-                          </div>
-                        )}
                       </div>
                     </div>
 

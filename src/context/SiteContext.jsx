@@ -97,7 +97,10 @@ export const SiteProvider = ({ children }) => {
 
           setSites(sitesWithStatus);
           const firstSite = sitesWithStatus[0];
-          setActiveSiteId(firstSite.id);
+          setActiveSiteId((curr) => {
+            const exists = sitesWithStatus.find(s => s.id === curr);
+            return exists ? curr : firstSite.id;
+          });
         } else {
           setSites([]);
           setActiveSiteId(null);
@@ -195,6 +198,25 @@ export const SiteProvider = ({ children }) => {
     };
 
     loadSiteThreads();
+
+    // Synchronize active_theme in background
+    const syncActiveTheme = async () => {
+      try {
+        const res = await siteService.getSiteThemes(activeSiteId);
+        if (res?.active_theme) {
+          setSites((prev) =>
+            prev.map((s) =>
+              s.id === activeSiteId && s.active_theme !== res.active_theme
+                ? { ...s, active_theme: res.active_theme }
+                : s
+            )
+          );
+        }
+      } catch (e) {
+        // Silently skip if themes endpoint fails
+      }
+    };
+    syncActiveTheme();
   }, [activeSiteId]);
 
   // Load thread history when activeChatId changes
