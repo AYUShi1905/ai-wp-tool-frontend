@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff } from 'lucide-react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -35,6 +35,8 @@ export const AddSiteModal = () => {
 
   // Status & Error handling
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshingThemes, setIsRefreshingThemes] = useState(false);
+  const [isRefreshingProjects, setIsRefreshingProjects] = useState(false);
   const [error, setError] = useState('');
 
   const handleReset = () => {
@@ -143,6 +145,69 @@ export const AddSiteModal = () => {
       setError(err.message || 'Failed to discover themes for selected project.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // REFRESH THEMES (Step 3)
+  const handleRefreshThemes = async () => {
+    if (!selectedPath) return;
+    setIsRefreshingThemes(true);
+    setError('');
+
+    try {
+      const res = await siteService.discoverThemes({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null,
+        wp_root_path: selectedPath
+      });
+
+      const themes = res.themes || [];
+      setDiscoveredThemes(themes);
+      setActiveThemeSlug(res.active_theme || '');
+
+      // Retain current targetTheme if it exists, else select active or first
+      const stillExists = themes.some(t => t.slug === targetTheme);
+      if (!stillExists) {
+        const activeThemeObj = themes.find(t => t.is_active || t.slug === res.active_theme);
+        setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to refresh themes from remote server.');
+    } finally {
+      setIsRefreshingThemes(false);
+    }
+  };
+
+  // REFRESH / RE-SCAN PROJECTS (Step 2)
+  const handleRefreshProjects = async () => {
+    setIsRefreshingProjects(true);
+    setError('');
+
+    try {
+      const res = await siteService.discoverProjects({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null
+      });
+
+      if (res.discovered_projects && res.discovered_projects.length > 0) {
+        setDiscoveredProjects(res.discovered_projects);
+        if (!res.discovered_projects.some(p => p.path === selectedPath)) {
+          setSelectedPath(res.discovered_projects[0].path);
+          if (!siteName) setSiteName(res.discovered_projects[0].folder_name);
+        }
+      } else {
+        setError('No WordPress installations (wp-config.php) found on this remote host.');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to re-scan projects from remote server.');
+    } finally {
+      setIsRefreshingProjects(false);
     }
   };
 
@@ -397,9 +462,21 @@ export const AddSiteModal = () => {
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Select WordPress Installation <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
-              <span className="text-[10px] text-slate-500 font-mono">
-                Showing {filteredProjects.length} of {discoveredProjects.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRefreshProjects}
+                  disabled={isRefreshingProjects || isLoading}
+                  className="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                  title="Re-scan remote server for WordPress installations"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingProjects ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshingProjects ? 'Scanning...' : 'Re-scan'}</span>
+                </button>
+                <span className="text-[10px] text-slate-500 font-mono">
+                  ({filteredProjects.length} of {discoveredProjects.length})
+                </span>
+              </div>
             </div>
 
             <div className="relative mb-2">
@@ -507,11 +584,23 @@ export const AddSiteModal = () => {
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Select Target Deployment Theme <span className="text-brand-600 dark:text-brand-400">*</span>
               </label>
-              {discoveredThemes.length > 3 && (
-                <span className="text-[10px] text-slate-500 font-mono">
-                  Showing {filteredThemes.length} of {discoveredThemes.length}
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRefreshThemes}
+                  disabled={isRefreshingThemes || isLoading}
+                  className="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 flex items-center gap-1 font-medium disabled:opacity-50"
+                  title="Refresh themes list from remote server"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingThemes ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshingThemes ? 'Refreshing...' : 'Refresh Themes'}</span>
+                </button>
+                {discoveredThemes.length > 3 && (
+                  <span className="text-[10px] text-slate-500 font-mono">
+                    ({filteredThemes.length} of {discoveredThemes.length})
+                  </span>
+                )}
+              </div>
             </div>
 
             {discoveredThemes.length > 3 && (
