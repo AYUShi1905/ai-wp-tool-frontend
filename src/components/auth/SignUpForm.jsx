@@ -111,7 +111,7 @@ export const SignUpForm = ({ onToggleMode }) => {
       </div>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs p-3 rounded-xl text-center leading-relaxed flex items-center justify-center gap-2">
+        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs p-3 rounded-xl text-left leading-relaxed flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -217,7 +217,7 @@ export const SignUpForm = ({ onToggleMode }) => {
         </div>
 
         {/* Optional Company & Phone */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
               Company <span className="text-slate-400 dark:text-slate-500">(Opt)</span>

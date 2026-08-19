@@ -17,12 +17,14 @@ export const AuthPage = ({ defaultMode }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-dark-bg flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden transition-colors duration-150">
-      {/* Decorative Background Glows */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-500/10 dark:bg-brand-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 dark:purple-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen w-full bg-slate-50 dark:bg-dark-bg flex items-center justify-center p-4 sm:p-6 lg:p-8 py-8 sm:py-12 relative overflow-y-auto overflow-x-hidden transition-colors duration-150">
+      {/* Decorative Background Glows (isolated to avoid horizontal scrollbar) */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-500/10 dark:bg-brand-600/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 dark:purple-600/10 rounded-full blur-3xl" />
+      </div>
 
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center z-10">
+      <div className="w-full max-w-5xl my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center z-10">
         {/* Left Hero Branding Column */}
         <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-500/10 dark:border-brand-500/20 dark:text-brand-300 text-xs font-semibold shadow-xs">
@@ -34,7 +36,7 @@ export const AuthPage = ({ defaultMode }) => {
             Manage Multiple Remote Sites with <span className="text-brand-600 dark:text-brand-400">Context Isolation</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed mx-auto lg:mx-0">
             Execute posts, manage drafts, analyze visual media, and run AI commands on your connected WordPress sites without mixing site contexts or credentials.
           </p>
 
@@ -73,7 +75,7 @@ export const AuthPage = ({ defaultMode }) => {
         </div>
 
         {/* Right Form Card Column */}
-        <div className="lg:col-span-5 w-full">
+        <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
           <div className="bg-white dark:bg-dark-surface/90 border border-slate-200 dark:border-dark-border rounded-3xl p-6 sm:p-8 shadow-elevated backdrop-blur-md">
             {/* Header Brand Badge */}
             <div className="flex items-center justify-center gap-2 mb-6">
