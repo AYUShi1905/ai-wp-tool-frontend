@@ -73,29 +73,46 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           {/* Render Image Attachments */}
           {message.attachments && message.attachments.length > 0 && (
             <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {message.attachments.map((att, idx) => (
-                <div 
-                  key={att.id || idx}
-                  className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5"
-                >
-                  {att.previewUrl ? (
-                    <img 
-                      src={att.previewUrl} 
-                      alt={att.name} 
-                      className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-white/10"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 flex items-center justify-center">
-                      <ImageIcon className="w-6 h-6" />
-                    </div>
-                  )}
+              {message.attachments.map((att, idx) => {
+                const isUrl = att.type === 'url' || att.url;
+                const linkHref = att.url || att.previewUrl;
 
-                  <div className="flex flex-col min-w-0 pr-2">
-                    <span className="text-xs font-semibold truncate text-slate-800 dark:text-white">{att.name}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-300">{att.size || 'Attached file'}</span>
+                return (
+                  <div 
+                    key={att.id || idx}
+                    className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5"
+                  >
+                    {att.previewUrl ? (
+                      <a 
+                        href={linkHref} 
+                        target="_blank" 
+                        rel="noreferrer noopener"
+                        className="block shrink-0 relative group/thumb"
+                        title="Click to view full image"
+                      >
+                        <img 
+                          src={att.previewUrl} 
+                          alt={att.name} 
+                          className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-white/10 hover:opacity-90 transition-opacity"
+                        />
+                      </a>
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 flex items-center justify-center shrink-0">
+                        <ImageIcon className="w-6 h-6" />
+                      </div>
+                    )}
+
+                    <div className="flex flex-col min-w-0 pr-2 flex-1">
+                      <span className="text-xs font-semibold truncate text-slate-800 dark:text-white" title={att.name}>
+                        {att.name}
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-300 flex items-center gap-1">
+                        {isUrl ? 'Web Image URL' : att.size || 'Attached file'}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

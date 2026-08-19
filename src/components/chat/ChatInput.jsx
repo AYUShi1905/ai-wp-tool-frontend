@@ -1,7 +1,8 @@
-import React, { useState, useRef } from 'react';
-import { Plus, Send, Image as ImageIcon, Lock, RefreshCw, Clock } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { ImageAttachmentPreview } from './ImageAttachmentPreview';
+import { ImageUrlModal } from './ImageUrlModal';
 
 export const ChatInput = () => {
   const { 
@@ -17,11 +18,28 @@ export const ChatInput = () => {
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState([]);
   const [isReconnecting, setIsReconnecting] = useState(false);
+  const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false);
+  const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
+
   const fileInputRef = useRef(null);
+  const attachMenuRef = useRef(null);
+
+  // Close attach menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target)) {
+        setIsAttachMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const isDisconnected = activeSite?.connection_status === 'disconnected';
   const isBusy = isGenerating || isDeploying || isRevising;
   const isRateLimited = rateLimitCountdown !== null && rateLimitCountdown > 0;
+  const hasAttachment = attachments.length > 0;
+  const isAttachDisabled = isBusy || isRateLimited || hasAttachment;
 
   const handleReconnect = async () => {
     if (!activeSite) return;
@@ -34,19 +52,34 @@ export const ChatInput = () => {
   };
 
   const handleFileChange = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    const newAttachments = files.map((file) => ({
-      id: `att_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    const newAttachment = {
+      id: `att_file_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      type: 'file',
       name: file.name,
       size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
       file: file,
       previewUrl: URL.createObjectURL(file)
-    }));
+    };
 
-    setAttachments((prev) => [...prev, ...newAttachments]);
+    setAttachments([newAttachment]);
     e.target.value = '';
+    setIsAttachMenuOpen(false);
+  };
+
+  const handleAttachUrl = ({ url, name }) => {
+    const newAttachment = {
+      id: `att_url_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      type: 'url',
+      name: name || 'Web Image',
+      size: 'Web URL',
+      url: url,
+      previewUrl: url
+    };
+
+    setAttachments([newAttachment]);
   };
 
   const removeAttachment = (indexToRemove) => {
@@ -106,37 +139,113 @@ export const ChatInput = () => {
         </div>
       ) : (
         /* Standard Interactive Input Container */
-        <div className="max-w-4xl mx-auto bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-card overflow-hidden focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500/30 transition-all">
+        <div className="max-w-4xl mx-auto bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-card relative focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500/30 transition-all">
           
           {/* Render Image Attachment Thumbnail Previews */}
-          <ImageAttachmentPreview
-            attachments={attachments}
-            onRemove={removeAttachment}
-          />
+          <div className="rounded-t-2xl overflow-hidden">
+            <ImageAttachmentPreview
+              attachments={attachments}
+              onRemove={removeAttachment}
+            />
+          </div>
 
-          {/* Hidden File Input for Image Mockup Attachments */}
+          {/* Hidden File Input for Image Mockup Attachments (Strictly single file) */}
           <input
             type="file"
             ref={fileInputRef}
             onChange={handleFileChange}
             accept="image/png,image/jpeg,image/webp"
-            multiple
             className="hidden"
           />
 
           {/* Main Input Controls Row */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-dark-surface">
+          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-dark-surface rounded-2xl">
             
-            {/* '+' Plus Icon Button for Image Mockup Attachment */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isBusy || isRateLimited}
-              title="Attach screenshot mockup (+)"
-              className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-brand-600/20 hover:border-slate-300 dark:hover:border-brand-500/30 border border-slate-200 dark:border-dark-border rounded-xl transition-all group shrink-0 disabled:opacity-40"
-            >
-              <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200 text-brand-600 dark:text-brand-400" />
-            </button>
+            {/* '+' Plus Button with Options Dropdown */}
+            <div className="relative" ref={attachMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (hasAttachment) return;
+                  setIsAttachMenuOpen((prev) => !prev);
+                }}
+                disabled={isAttachDisabled}
+                title={
+                  hasAttachment
+                    ? "Only 1 image allowed per message. Remove the current image to attach a different one."
+                    : "Attach image (Upload from device or from URL)"
+                }
+                className={`p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-brand-600/20 hover:border-slate-300 dark:hover:border-brand-500/30 border border-slate-200 dark:border-dark-border rounded-xl transition-all group shrink-0 ${
+                  hasAttachment ? 'opacity-40 cursor-not-allowed hover:bg-slate-100 hover:text-slate-500 hover:border-slate-200' : ''
+                } ${
+                  isAttachMenuOpen ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-500/10 text-brand-600' : ''
+                }`}
+              >
+                <Plus className={`w-5 h-5 transition-transform duration-200 text-brand-600 dark:text-brand-400 ${
+                  isAttachMenuOpen ? 'rotate-45' : hasAttachment ? 'opacity-40' : 'group-hover:rotate-90'
+                }`} />
+              </button>
+
+              {/* Attachment Dropdown Menu */}
+              {isAttachMenuOpen && (
+                <div className="absolute bottom-full left-0 mb-2.5 w-72 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 p-2 space-y-1">
+                  <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+                    Attach Image
+                  </div>
+
+                  {/* Option 1: Local File Upload */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAttachMenuOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-dark-card transition-colors group cursor-pointer"
+                  >
+                    <div className="p-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-105 transition-transform shrink-0">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                        Upload Local File
+                      </span>
+                      <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        PNG, JPG, WEBP from your computer
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Option 2: Image URL Upload */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAttachMenuOpen(false);
+                      setIsUrlModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-dark-card transition-colors group cursor-pointer"
+                  >
+                    <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform shrink-0">
+                      <LinkIcon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">
+                        Add Image URL
+                      </span>
+                      <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        Paste public screenshot or design URL
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Centered Image URL Modal */}
+            <ImageUrlModal
+              isOpen={isUrlModalOpen}
+              onClose={() => setIsUrlModalOpen(false)}
+              onAttach={handleAttachUrl}
+            />
 
             {/* Text Area */}
             <textarea

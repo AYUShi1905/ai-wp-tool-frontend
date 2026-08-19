@@ -487,9 +487,12 @@ export const SiteProvider = ({ children }) => {
       targetThreadId = createNewChat();
     }
 
-    // Capture binary image file if attached
-    const imageAttachment = attachments.find((a) => a.file);
-    const imageFile = imageAttachment?.file || null;
+    // Capture binary image file or public image URL if attached
+    const fileAttachment = attachments.find((a) => a.file);
+    const urlAttachment = attachments.find((a) => a.url);
+
+    const imageFile = fileAttachment?.file || null;
+    const imageUrl = urlAttachment?.url || null;
 
     // 1. Add User Message immediately to UI
     const userMsg = {
@@ -506,12 +509,18 @@ export const SiteProvider = ({ children }) => {
     }));
 
     // Update lastMessage in sidebar list
+    const attachmentPreviewText = imageFile 
+      ? `Image: ${imageFile.name}` 
+      : imageUrl 
+      ? `URL: ${urlAttachment?.name || 'Screenshot'}` 
+      : 'Generating code...';
+
     setChats((prev) =>
       prev.map((c) =>
         c.id === targetThreadId
           ? {
               ...c,
-              lastMessage: text || (imageFile ? `Image: ${imageFile.name}` : 'Generating code...'),
+              lastMessage: text || attachmentPreviewText,
               timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             }
           : c
@@ -525,7 +534,8 @@ export const SiteProvider = ({ children }) => {
         siteId: activeSiteId,
         threadId: targetThreadId,
         prompt: text || 'Generate WordPress section code for this screenshot.',
-        imageFile: imageFile
+        imageFile: imageFile,
+        imageUrl: imageUrl
       });
 
       const {
