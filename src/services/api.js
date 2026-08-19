@@ -1,6 +1,6 @@
 // API Client targeting backend URL from VITE_API_URL
 
-const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'https://baboon-shopping-symphonic.ngrok-free.dev/api/v1').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '');
 
 export const getAuthHeaders = (isMultipart = false) => {
   const token = localStorage.getItem('access_token');
