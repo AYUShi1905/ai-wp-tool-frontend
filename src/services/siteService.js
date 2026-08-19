@@ -2,7 +2,7 @@ import { request } from './api';
 
 export const siteService = {
   // Step 1: POST /api/v1/sites/discover-projects
-  discoverProjects: async ({ host, username, password, ssh_key, port }) => {
+  discoverProjects: async ({ host, username, password, ssh_key, port, url }) => {
     return await request('/sites/discover-projects', {
       method: 'POST',
       body: JSON.stringify({
@@ -10,13 +10,14 @@ export const siteService = {
         username,
         password: password || null,
         ssh_key: ssh_key || null,
-        port: port ? Number(port) : null
+        port: port ? Number(port) : null,
+        url: url || null
       })
     });
   },
 
   // Step 2: POST /api/v1/sites/discover-themes
-  discoverThemes: async ({ host, username, password, ssh_key, port, wp_root_path }) => {
+  discoverThemes: async ({ host, username, password, ssh_key, port, wp_root_path, url }) => {
     return await request('/sites/discover-themes', {
       method: 'POST',
       body: JSON.stringify({
@@ -25,7 +26,8 @@ export const siteService = {
         password: password || null,
         ssh_key: ssh_key || null,
         port: port ? Number(port) : null,
-        wp_root_path
+        wp_root_path,
+        url: url || null
       })
     });
   },

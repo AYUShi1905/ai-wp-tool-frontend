@@ -67,6 +67,15 @@ export const AddSiteModal = () => {
   // STEP 1: Discover Projects
   const handleDiscoverProjects = async (e) => {
     e.preventDefault();
+    if (!siteUrl || !siteUrl.trim()) {
+      setError('Public Website URL is required (e.g. https://example.com)');
+      return;
+    }
+    const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
+    if (!urlPattern.test(siteUrl.trim()) && !siteUrl.includes('localhost') && !siteUrl.includes('127.0.0.1')) {
+      setError('Please enter a valid website URL (e.g. https://example.com or localhost).');
+      return;
+    }
     if (!host.trim()) {
       setError('Host address is required (e.g. 192.168.1.50 or my-server.com)');
       return;
@@ -93,7 +102,8 @@ export const AddSiteModal = () => {
         username,
         password: authMethod === 'password' ? password : null,
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
-        port: port ? Number(port) : null
+        port: port ? Number(port) : null,
+        url: siteUrl.trim()
       });
 
       if (res.discovered_projects && res.discovered_projects.length > 0) {
@@ -129,15 +139,16 @@ export const AddSiteModal = () => {
         password: authMethod === 'password' ? password : null,
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
         port: port ? Number(port) : null,
-        wp_root_path: selectedPath
+        wp_root_path: selectedPath,
+        url: siteUrl.trim()
       });
 
       const themes = res.themes || [];
       setDiscoveredThemes(themes);
       setActiveThemeSlug(res.active_theme || '');
 
-      // Pre-select active theme or first theme
-      const activeThemeObj = themes.find(t => t.is_active || t.slug === res.active_theme);
+      // Automatically pre-select active theme (is_active === true or matching active_theme), fallback to first
+      const activeThemeObj = themes.find(t => t.is_active || (res.active_theme && t.slug === res.active_theme));
       setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
 
       setStep(3);
@@ -161,17 +172,18 @@ export const AddSiteModal = () => {
         password: authMethod === 'password' ? password : null,
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
         port: port ? Number(port) : null,
-        wp_root_path: selectedPath
+        wp_root_path: selectedPath,
+        url: siteUrl.trim()
       });
 
       const themes = res.themes || [];
       setDiscoveredThemes(themes);
       setActiveThemeSlug(res.active_theme || '');
 
-      // Retain current targetTheme if it exists, else select active or first
+      // Retain current targetTheme if it still exists, else auto pre-select live active theme
+      const activeThemeObj = themes.find(t => t.is_active || (res.active_theme && t.slug === res.active_theme));
       const stillExists = themes.some(t => t.slug === targetTheme);
-      if (!stillExists) {
-        const activeThemeObj = themes.find(t => t.is_active || t.slug === res.active_theme);
+      if (!stillExists || !targetTheme) {
         setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
       }
     } catch (err) {
@@ -192,7 +204,8 @@ export const AddSiteModal = () => {
         username,
         password: authMethod === 'password' ? password : null,
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
-        port: port ? Number(port) : null
+        port: port ? Number(port) : null,
+        url: siteUrl.trim()
       });
 
       if (res.discovered_projects && res.discovered_projects.length > 0) {
@@ -293,6 +306,28 @@ export const AddSiteModal = () => {
             <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" />
             <p className="text-xs text-brand-700 dark:text-brand-200 leading-relaxed">
               Enter host details and SSH/FTP credentials. System will automatically scan for folders containing <code className="bg-brand-100 dark:bg-brand-950/60 text-brand-800 dark:text-brand-300 px-1 py-0.5 rounded text-[11px]">wp-config.php</code>.
+            </p>
+          </div>
+
+          {/* Public Website URL (Mandatory) */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              Public Website URL <span className="text-brand-600 dark:text-brand-400">*</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <Globe className="w-4 h-4" />
+              </div>
+              <input
+                type="text"
+                value={siteUrl}
+                onChange={(e) => setSiteUrl(e.target.value)}
+                placeholder="https://mysite.com or http://localhost:8000"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs font-mono"
+              />
+            </div>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+              Required for remote site verification and live theme detection
             </p>
           </div>
 
@@ -665,6 +700,15 @@ export const AddSiteModal = () => {
             )}
           </div>
 
+          {/* Confirmed Website URL Summary */}
+          <div className="p-3 bg-slate-50 dark:bg-dark-bg/60 border border-slate-200 dark:border-dark-border rounded-xl flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+              <Globe className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+              <span>Target Website URL:</span>
+            </div>
+            <span className="font-mono font-semibold text-brand-600 dark:text-brand-400 truncate max-w-[200px] sm:max-w-xs">{siteUrl}</span>
+          </div>
+
           {/* Optional Site Display Name */}
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
@@ -675,20 +719,6 @@ export const AddSiteModal = () => {
               value={siteName}
               onChange={(e) => setSiteName(e.target.value)}
               placeholder="Client WooCommerce Store"
-              className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
-            />
-          </div>
-
-          {/* Optional Site Public URL */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-              Public Site URL <span className="text-slate-400 dark:text-slate-500">(Optional)</span>
-            </label>
-            <input
-              type="text"
-              value={siteUrl}
-              onChange={(e) => setSiteUrl(e.target.value)}
-              placeholder="https://clientstore.com"
               className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
             />
           </div>
