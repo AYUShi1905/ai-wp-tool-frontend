@@ -41,11 +41,7 @@ export const SiteSelectorDropdown = () => {
     if (!actionModal.targetSite) return;
     setIsProcessingAction(true);
     try {
-      if (actionModal.actionType === 'disconnect') {
-        disconnectSite(actionModal.targetSite.id);
-      } else if (actionModal.actionType === 'delete') {
-        await deleteSite(actionModal.targetSite.id);
-      }
+      await disconnectSite(actionModal.targetSite.id);
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null });
     } finally {
       setIsProcessingAction(false);
@@ -164,20 +160,10 @@ export const SiteSelectorDropdown = () => {
                       ) : (
                         <button
                           onClick={(e) => openConfirmModal(site, 'disconnect', e)}
-                          title="Disconnect site"
+                          title="Disconnect site from dashboard"
                           className="p-1.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/15 rounded-lg transition-all"
                         >
                           <Unlink className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-
-                      {sites.length > 1 && (
-                        <button
-                          onClick={(e) => openConfirmModal(site, 'delete', e)}
-                          title="Permanently remove site connection"
-                          className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition-all"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>

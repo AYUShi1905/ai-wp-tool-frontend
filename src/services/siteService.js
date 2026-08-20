@@ -124,6 +124,12 @@ export const siteService = {
     return await request(`/sites/${siteId}/test-connection`, { method: 'POST' });
   },
 
+  // POST /api/v1/sites/{site_id}/disconnect
+  disconnectSite: async (siteId) => {
+    if (!siteId) throw new Error("Site ID is required to disconnect site");
+    return await request(`/sites/${siteId}/disconnect`, { method: 'POST' });
+  },
+
   // DELETE /api/v1/sites/{site_id}
   deleteSite: async (siteId) => {
     if (!siteId) return null;

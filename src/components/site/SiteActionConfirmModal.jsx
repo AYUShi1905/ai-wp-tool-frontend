@@ -64,7 +64,7 @@ export const SiteActionConfirmModal = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                {isDisconnect && 'Disconnect Remote Site'}
+                {isDisconnect && 'Disconnect Site from Dashboard'}
                 {isDelete && 'Permanently Remove Site'}
                 {isEdit && 'Confirm Site Configuration Update'}
               </h3>
@@ -170,20 +170,20 @@ export const SiteActionConfirmModal = ({
           {isDisconnect && (
             <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
               <p className="font-semibold text-slate-900 dark:text-slate-200">
-                Are you sure you want to disconnect this site?
+                Are you sure you want to disconnect this site from your dashboard?
               </p>
               <ul className="space-y-2 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-dark-card/40 p-3 rounded-xl border border-slate-200 dark:border-dark-border/60">
                 <li className="flex items-start gap-2">
                   <span className="text-amber-500 font-bold">•</span>
-                  <span><strong className="text-slate-800 dark:text-slate-200">Pauses active connections</strong>: SSH/FTP tunnels and automated AI remote tasks are halted.</span>
+                  <span><strong className="text-slate-800 dark:text-slate-200">User-Scoped Removal</strong>: Removes this site from your personal workspace dashboard.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-emerald-600 dark:text-emerald-400 font-bold">•</span>
-                  <span><strong className="text-slate-800 dark:text-slate-200">Configuration preserved</strong>: Server credentials, paths, and themes remain saved for instant reconnection.</span>
+                  <span><strong className="text-slate-800 dark:text-slate-200">Zero Teammate Impact</strong>: Other developers in your agency connected to this site remain completely unaffected.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-brand-600 dark:text-brand-400 font-bold">•</span>
-                  <span><strong className="text-slate-800 dark:text-slate-200">Read-Only chat history</strong>: You can still view, search, and copy previously generated code snippets.</span>
+                  <span><strong className="text-slate-800 dark:text-slate-200">Data & History Preserved</strong>: Site configurations, remote server files, and theme backups stay safe on the WordPress server.</span>
                 </li>
               </ul>
             </div>

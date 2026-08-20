@@ -262,11 +262,9 @@ export const SiteManagementModal = () => {
         setPassword('');
         setFormErrors({});
         setIsEditingSite(false);
-      } else if (actionModal.actionType === 'disconnect') {
-        disconnectSite(actionModal.targetSite.id);
-      } else if (actionModal.actionType === 'delete') {
+      } else if (actionModal.actionType === 'disconnect' || actionModal.actionType === 'delete') {
         const targetId = actionModal.targetSite.id;
-        await deleteSite(targetId);
+        await disconnectSite(targetId);
         const remaining = sites.filter(s => s.id !== targetId);
         if (remaining.length > 0) {
           setSelectedSiteId(remaining[0].id);
@@ -594,16 +592,6 @@ export const SiteManagementModal = () => {
                             <span>Disconnect Site</span>
                           </button>
                         )}
-
-                        <button
-                          type="button"
-                          onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site })}
-                          className="flex items-center gap-1.5 px-3.5 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-600/10 dark:hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-red-200 dark:border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
-                          title="Permanently remove site configuration and chat history"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove Site</span>
-                        </button>
                       </div>
 
                       <button
@@ -906,18 +894,9 @@ export const SiteManagementModal = () => {
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => setActionModal({ isOpen: true, actionType: 'delete', targetSite: site, pendingData: null })}
-                          className="flex items-center gap-1.5 px-3.5 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-600/10 dark:hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-red-200 dark:border-red-500/20 rounded-xl text-xs font-semibold transition-all shrink-0 shadow-xs"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove Site</span>
-                        </button>
-
-                        <button
-                          type="button"
                           onClick={handleSaveChanges}
                           disabled={isSaving || isProcessingAction}
-                          className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
+                          className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all disabled:opacity-50 cursor-pointer"
                         >
                           <Save className="w-4 h-4" />
                           <span>{isSaving ? 'Saving Changes...' : 'Save Site Settings'}</span>
