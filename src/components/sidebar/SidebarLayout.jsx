@@ -12,6 +12,7 @@ import {
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
+import { DeleteChatConfirmModal } from '../chat/DeleteChatConfirmModal';
 
 export const SidebarLayout = () => {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export const SidebarLayout = () => {
 
   const { user, logout } = useAuth();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+  const [chatToDelete, setChatToDelete] = useState(null);
 
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname.startsWith('/chat') || location.pathname === '/';
@@ -166,7 +168,7 @@ export const SidebarLayout = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteChat(chat.id);
+                        setChatToDelete(chat);
                       }}
                       title="Delete conversation"
                       className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all"
@@ -235,6 +237,19 @@ export const SidebarLayout = () => {
         isOpen={isSignOutModalOpen}
         onClose={() => setIsSignOutModalOpen(false)}
         onConfirm={logout}
+      />
+
+      {/* Delete Chat Confirmation Modal */}
+      <DeleteChatConfirmModal
+        isOpen={Boolean(chatToDelete)}
+        onClose={() => setChatToDelete(null)}
+        onConfirm={() => {
+          if (chatToDelete) {
+            deleteChat(chatToDelete.id);
+            setChatToDelete(null);
+          }
+        }}
+        chatTitle={chatToDelete?.title}
       />
     </>
   );
