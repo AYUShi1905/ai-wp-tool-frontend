@@ -10,6 +10,7 @@ import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
+import { ThemeMismatchModal } from '../components/chat/ThemeMismatchModal';
 
 export const SiteManagementPage = () => {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export const SiteManagementPage = () => {
   const [selectedSiteId, setSelectedSiteId] = useState(routeSiteId || activeSiteId || null);
   const [isEditingSite, setIsEditingSite] = useState(false);
   const [siteSearchQuery, setSiteSearchQuery] = useState('');
+  const [mismatchSite, setMismatchSite] = useState(null);
 
   // Human Approval Action Modal
   const [actionModal, setActionModal] = useState({
@@ -102,6 +104,12 @@ export const SiteManagementPage = () => {
       fetchProjects(site.id);
     }
   }, [site?.id]);
+
+  useEffect(() => {
+    if (site?.target_theme) {
+      setSelectedTargetTheme(site.target_theme);
+    }
+  }, [site?.target_theme]);
 
   const fetchProjects = async (siteId) => {
     if (!siteId) return;
@@ -332,7 +340,7 @@ export const SiteManagementPage = () => {
           {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
-            className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
+            className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
             title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {isDark ? (
@@ -345,7 +353,7 @@ export const SiteManagementPage = () => {
           {/* Add New Site Button */}
           <button
             onClick={() => setIsAddSiteModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white text-xs font-semibold shadow-xs transition-all shrink-0 hover:scale-105 active:scale-95 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Add New Site</span>
@@ -499,26 +507,14 @@ export const SiteManagementPage = () => {
                   )}
 
                   {!isEditingSite && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/sites/${site.id}/backups`)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer group shrink-0"
-                        title="View deployment safety backups & version rollback history"
-                      >
-                        <Shield className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform" />
-                        <span>Version Backups</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingSite(true)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 cursor-pointer"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                        <span>Edit Site Settings</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSite(true)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 cursor-pointer"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span>Edit Site Settings</span>
+                    </button>
                   )}
                 </div>
               </div>
@@ -910,8 +906,18 @@ export const SiteManagementPage = () => {
 
                     <select
                       value={selectedTargetTheme}
-                      onChange={(e) => setSelectedTargetTheme(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                      onChange={(e) => {
+                        const newTheme = e.target.value;
+                        setSelectedTargetTheme(newTheme);
+                        if (newTheme && activeThemeSlug && newTheme !== activeThemeSlug) {
+                          setMismatchSite({
+                            ...site,
+                            target_theme: newTheme,
+                            active_theme: activeThemeSlug
+                          });
+                        }
+                      }}
+                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs cursor-pointer"
                     >
                       {themes.length === 0 ? (
                         <option value={site.target_theme || ''}>{site.target_theme || 'Select theme'}</option>
@@ -979,6 +985,21 @@ export const SiteManagementPage = () => {
         site={actionModal.targetSite}
         pendingData={actionModal.pendingData}
         isLoading={isProcessingAction}
+      />
+
+      {/* Theme Inactive Warning Pop-up Modal */}
+      <ThemeMismatchModal
+        isOpen={Boolean(mismatchSite)}
+        onClose={({ dontAskAgain } = {}) => {
+          if (mismatchSite?.active_theme) {
+            const currentSiteInList = sites.find((s) => s.id === mismatchSite.id);
+            if (currentSiteInList?.target_theme) {
+              setSelectedTargetTheme(currentSiteInList.target_theme);
+            }
+          }
+          setMismatchSite(null);
+        }}
+        site={mismatchSite}
       />
     </div>
   );

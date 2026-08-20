@@ -62,10 +62,10 @@ export const ChatLayout = () => {
       } catch (e) {
         console.warn('Could not save theme warning acknowledgment:', e);
       }
-    } else {
-      // Session dismissal only for this current pair
-      setSessionDismissedKey(currentPairKey);
     }
+
+    // Always update React state to immediately close modal in the current session
+    setSessionDismissedKey(currentPairKey);
   };
 
   return (

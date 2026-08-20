@@ -20,8 +20,10 @@ import {
   Copy, 
   Loader2,
   Lock,
-  FileCheck
+  FileCheck,
+  User
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
@@ -32,6 +34,7 @@ export const SiteBackupsPage = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const { sites, activeSiteId, showToast } = useSite();
+  const { user } = useAuth();
 
   const currentSiteId = routeSiteId || activeSiteId;
   const currentSite = useMemo(() => {
@@ -124,13 +127,25 @@ export const SiteBackupsPage = () => {
         groupsMap[jobId] = {
           jobId,
           siteId: log.site_id,
-          userId: log.user_id,
+          userId: log.user_id || log.userId || null,
+          userName: log.user_name || log.userName || null,
+          userEmail: log.user_email || log.userEmail || null,
           title: log.title || log.section_name || null,
           createdAt: log.created_at,
           rolledBackAt: log.rolled_back_at,
           status: log.status || 'applied',
           files: []
         };
+      } else {
+        if (!groupsMap[jobId].userName && (log.user_name || log.userName)) {
+          groupsMap[jobId].userName = log.user_name || log.userName;
+        }
+        if (!groupsMap[jobId].userEmail && (log.user_email || log.userEmail)) {
+          groupsMap[jobId].userEmail = log.user_email || log.userEmail;
+        }
+        if (!groupsMap[jobId].userId && (log.user_id || log.userId)) {
+          groupsMap[jobId].userId = log.user_id || log.userId;
+        }
       }
 
       groupsMap[jobId].files.push({
@@ -166,17 +181,20 @@ export const SiteBackupsPage = () => {
         return false;
       }
 
-      // Search query filter
+      // Search query filter (matches Job ID, Section title, User name, User email, or file paths)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesJobId = batch.jobId.toLowerCase().includes(q);
         const matchesTitle = batch.title ? batch.title.toLowerCase().includes(q) : false;
+        const matchesUser =
+          (batch.userName && batch.userName.toLowerCase().includes(q)) ||
+          (batch.userEmail && batch.userEmail.toLowerCase().includes(q));
         const matchesFile = batch.files.some(
           (f) =>
             (f.relativePath && f.relativePath.toLowerCase().includes(q)) ||
             (f.remotePath && f.remotePath.toLowerCase().includes(q))
         );
-        if (!matchesJobId && !matchesTitle && !matchesFile) return false;
+        if (!matchesJobId && !matchesTitle && !matchesUser && !matchesFile) return false;
       }
 
       return true;
@@ -269,9 +287,18 @@ export const SiteBackupsPage = () => {
       await fetchBackups(currentSiteId, true);
     } catch (err) {
       console.error('Rollback error:', err);
-      setRollbackError(err.message || 'Rollback failed. Check server connection.');
+      const isForbidden =
+        err.message?.includes('initiated') ||
+        err.message?.includes('403') ||
+        err.message?.includes('Forbidden') ||
+        err.message?.includes('permission');
+      const friendlyMessage = isForbidden
+        ? 'You can only revert changes you created.'
+        : (err.message || 'Rollback failed. Check server connection.');
+
+      setRollbackError(friendlyMessage);
       if (showToast) {
-        showToast(err.message || 'Rollback failed', 'error');
+        showToast(friendlyMessage, 'error');
       }
     } finally {
       setIsRollingBack(false);
@@ -303,11 +330,12 @@ export const SiteBackupsPage = () => {
       <header className="h-16 bg-white dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-subtle z-20">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate(currentSiteId ? `/sites/${currentSiteId}` : '/sites')}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-card text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all cursor-pointer group"
+            onClick={() => navigate('/chat')}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs cursor-pointer"
+            title="Return to AI Chat"
           >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Site Settings</span>
+            <ArrowLeft className="w-4 h-4 text-slate-500 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Chat</span>
           </button>
 
           <div className="h-4 w-px bg-slate-200 dark:border-dark-border hidden sm:block" />
@@ -537,6 +565,8 @@ export const SiteBackupsPage = () => {
                 const isExpanded = expandedBatchIds.has(batch.jobId);
                 const isApplied = batch.status === 'applied';
                 const isCopied = copiedJobId === batch.jobId;
+                const currentUserId = user?.id || user?._id;
+                const isInitiator = !batch.userId || (currentUserId && String(batch.userId) === String(currentUserId));
 
                 return (
                   <div key={batch.jobId} className="transition-colors hover:bg-slate-50/50 dark:hover:bg-dark-card/20">
@@ -584,7 +614,21 @@ export const SiteBackupsPage = () => {
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                          <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 flex-wrap">
+                            {/* User Attribution Badge */}
+                            <div
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border/80 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                              title={batch.userEmail ? `Initiated by ${batch.userName || 'User'} (${batch.userEmail})` : `Initiated by ${batch.userName || 'System Setup'}`}
+                            >
+                              <User className="w-3 h-3 text-slate-400" />
+                              <span className="font-semibold">{batch.userName || 'System Setup'}</span>
+                              {batch.userEmail && (
+                                <span className="text-slate-400 dark:text-slate-500 font-mono text-[10px] hidden sm:inline">
+                                  ({batch.userEmail})
+                                </span>
+                              )}
+                            </div>
+
                             <span>Deployed: {formatDate(batch.createdAt)}</span>
                             {batch.rolledBackAt && (
                               <span>• Reverted: {formatDate(batch.rolledBackAt)}</span>
@@ -616,17 +660,28 @@ export const SiteBackupsPage = () => {
 
                         {/* Rollback Action Button */}
                         {isApplied ? (
-                          <button
-                            onClick={() => {
-                              setBatchToRollback(batch);
-                              setRollbackError('');
-                            }}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 text-xs font-semibold transition-all shadow-xs cursor-pointer hover:scale-102 active:scale-98"
-                            title="Revert all file changes in this batch"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Rollback Version</span>
-                          </button>
+                          isInitiator ? (
+                            <button
+                              onClick={() => {
+                                setBatchToRollback(batch);
+                                setRollbackError('');
+                              }}
+                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 text-xs font-semibold transition-all shadow-xs cursor-pointer hover:scale-102 active:scale-98"
+                              title="Revert all file changes in this batch"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Rollback Version</span>
+                            </button>
+                          ) : (
+                            <button
+                              disabled
+                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-dark-card text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-dark-border text-xs font-semibold cursor-not-allowed opacity-75"
+                              title={`You can only roll back changes that you initiated (Created by ${batch.userName || 'another team member'})`}
+                            >
+                              <Lock className="w-3.5 h-3.5 text-slate-400" />
+                              <span>Rollback Version</span>
+                            </button>
+                          )
                         ) : (
                           <span className="text-xs text-slate-400 dark:text-slate-500 font-medium px-2 py-1">
                             (Reverted)

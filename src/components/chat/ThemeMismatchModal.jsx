@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, X, Palette, Loader2 } from 'lucide-react';
+import { AlertTriangle, Check, Palette, Loader2 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 
 export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
@@ -42,23 +42,15 @@ export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-md bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden z-10 transform transition-all animate-in zoom-in-95 duration-200"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-dark-border bg-amber-50/70 dark:bg-amber-500/10">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-xl border border-amber-200 dark:border-amber-500/30">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Theme Mismatch Warning</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Target theme is not active on server</p>
-            </div>
+        {/* Header (Mandatory decision modal, no cross button) */}
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200 dark:border-dark-border bg-amber-50/70 dark:bg-amber-500/10">
+          <div className="p-2 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-xl border border-amber-200 dark:border-amber-500/30 shrink-0">
+            <AlertTriangle className="w-5 h-5" />
           </div>
-          <button
-            onClick={handleDismiss}
-            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-lg transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Theme Mismatch Warning</h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Target theme is not active on server</p>
+          </div>
         </div>
 
         {/* Content Body */}
@@ -98,7 +90,7 @@ export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="px-4 py-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-dark-card transition-colors text-center cursor-pointer order-2 sm:order-1"
+              className="px-4 py-2.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border transition-all text-center cursor-pointer order-2 sm:order-1"
             >
               Keep '{site.target_theme}'
             </button>

@@ -40,7 +40,7 @@ export const PageNavbar = () => {
         {/* Quick "Back to Chat" Button */}
         <button
           onClick={() => navigate('/chat')}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-600/20 hover:bg-brand-100 dark:hover:bg-brand-600 text-brand-700 dark:text-brand-300 hover:text-brand-800 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shadow-subtle"
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-600/20 hover:bg-brand-100 dark:hover:bg-brand-600 text-brand-700 dark:text-brand-300 hover:text-brand-800 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shadow-subtle cursor-pointer"
           title="Return to AI Chat Workspace"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -50,7 +50,7 @@ export const PageNavbar = () => {
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
-          className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
+          className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
           title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
         >
           {isDark ? (

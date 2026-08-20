@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Plus, Bot, Sun, Moon } from 'lucide-react';
+import { Menu, Plus, Bot, Sun, Moon, History } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -9,7 +9,7 @@ import { SiteSelectorDropdown } from '../site/SiteSelectorDropdown';
 export const ChatHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen } = useSite();
+  const { isSidebarOpen, setIsSidebarOpen, setIsAddSiteModalOpen, activeSite } = useSite();
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
 
@@ -44,10 +44,10 @@ export const ChatHeader = () => {
 
       {/* Right Section: Actions, Site Selector, Theme Switcher */}
       <div className="flex items-center gap-2">
-        {/* Theme Toggle Button (Light/Dark) */}
+        {/* Darkmode / Theme Toggle Button */}
         <button
           onClick={toggleTheme}
-          className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all"
+          className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
           title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
         >
           {isDark ? (
@@ -55,6 +55,21 @@ export const ChatHeader = () => {
           ) : (
             <Moon className="w-4 h-4 text-slate-600 hover:-rotate-12 transition-transform" />
           )}
+        </button>
+
+        {/* Backups / Version History Navigation (Icon-Only, Between Darkmode & Active Site Menu) */}
+        <button
+          onClick={() => {
+            if (activeSite?.id) {
+              navigate(`/sites/${activeSite.id}/backups`);
+            } else {
+              navigate('/backups');
+            }
+          }}
+          className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
+          title="View theme version history & safety backups"
+        >
+          <History className="w-4 h-4 text-brand-600 dark:text-brand-400" />
         </button>
 
         {/* Active Isolated Site Selector Dropdown */}

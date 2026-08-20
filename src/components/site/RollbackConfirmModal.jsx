@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { RotateCcw, X, AlertTriangle, FileCode, Trash2, CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
+import { RotateCcw, X, AlertTriangle, FileCode, Trash2, CheckCircle2, Loader2, ShieldAlert, User } from 'lucide-react';
 
 export const RollbackConfirmModal = ({
   isOpen,
@@ -81,6 +81,24 @@ export const RollbackConfirmModal = ({
           <p className="text-xs text-slate-700 dark:text-slate-300">
             Are you sure you want to revert {batch.title ? <strong className="text-slate-900 dark:text-white">"{batch.title}"</strong> : 'this deployment batch'}? This will restore files to their pre-deployment state on the remote WordPress server.
           </p>
+
+          {/* Initiator Attribution Info */}
+          {(batch.userName || batch.userEmail) && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-600 dark:text-slate-300">
+              <User className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>
+                Initiated by:{' '}
+                <strong className="text-slate-900 dark:text-white font-semibold">
+                  {batch.userName || 'System Setup'}
+                </strong>
+                {batch.userEmail && (
+                  <span className="text-slate-400 dark:text-slate-400 ml-1 font-mono text-[11px]">
+                    ({batch.userEmail})
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
 
           {/* Operational Impact Summary Card */}
           <div className="bg-slate-50 dark:bg-dark-card/60 border border-slate-200 dark:border-dark-border rounded-xl p-4 space-y-3">
