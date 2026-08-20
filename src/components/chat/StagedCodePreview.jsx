@@ -7,7 +7,9 @@ import {
   Check, 
   Code2, 
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Edit3,
+  Eye
 } from 'lucide-react';
 
 const getFileMeta = (filePath = '') => {
@@ -48,9 +50,14 @@ const getFileMeta = (filePath = '') => {
   };
 };
 
-export const StagedCodePreview = ({ stagedFiles = [] }) => {
+export const StagedCodePreview = ({ 
+  stagedFiles = [], 
+  isEditable = true,
+  onUpdateFileContent 
+}) => {
   const [activeTab, setActiveTab] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!stagedFiles || stagedFiles.length === 0) return null;
@@ -66,10 +73,28 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleCodeChange = (newCode) => {
+    if (onUpdateFileContent) {
+      onUpdateFileContent(activeTab, newCode);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const { selectionStart, selectionEnd, value } = e.target;
+      const updated = value.substring(0, selectionStart) + '  ' + value.substring(selectionEnd);
+      handleCodeChange(updated);
+      setTimeout(() => {
+        e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
+      }, 0);
+    }
+  };
+
   return (
     <div className="my-3 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden text-slate-100 font-sans">
       
-      {/* Header with Dropdown File Selector & Copy Action */}
+      {/* Header with Dropdown File Selector, Edit Mode Toggle & Copy Action */}
       <div className="relative flex items-center justify-between bg-slate-950/80 px-3 py-2 border-b border-slate-800/80 gap-2 select-none">
         
         {/* Dropdown File Selector */}
@@ -77,10 +102,10 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
           <button
             type="button"
             onClick={() => setIsDropdownOpen(prev => !prev)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-800 text-white border border-slate-700 transition-all shadow-xs"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-800 text-white border border-slate-700 transition-all shadow-xs cursor-pointer"
           >
             <fileMeta.icon className={`w-3.5 h-3.5 ${fileMeta.color}`} />
-            <span className="font-mono text-[11px] max-w-[160px] sm:max-w-[240px] truncate">
+            <span className="font-mono text-[11px] max-w-[140px] sm:max-w-[220px] truncate">
               {currentFile.path.split('/').pop() || currentFile.path}
             </span>
             <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold border ${
@@ -90,6 +115,11 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
             }`}>
               {currentFile.action || 'create'}
             </span>
+            {currentFile.is_user_modified && (
+              <span className="text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold bg-indigo-500/25 text-indigo-300 border border-indigo-500/30">
+                Edited
+              </span>
+            )}
             {stagedFiles.length > 1 && (
               <span className="text-[10px] text-slate-400 font-mono">
                 ({activeTab + 1}/{stagedFiles.length})
@@ -122,7 +152,7 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
                       setActiveTab(idx);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors ${
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-slate-800 text-white font-medium border border-slate-600'
                         : 'text-slate-300 hover:bg-slate-800/60 hover:text-white border border-transparent'
@@ -132,13 +162,20 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${meta.color}`} />
                       <span className="font-mono text-[11px] truncate">{fileName}</span>
                     </div>
-                    <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold shrink-0 border ${
-                      file.action === 'modify'
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                    }`}>
-                      {file.action || 'create'}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {file.is_user_modified && (
+                        <span className="text-[9px] uppercase px-1 py-0.2 rounded font-mono font-semibold bg-indigo-500/25 text-indigo-300 border border-indigo-500/30">
+                          Edited
+                        </span>
+                      )}
+                      <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono font-semibold border ${
+                        file.action === 'modify'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                      }`}>
+                        {file.action || 'create'}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -146,13 +183,40 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
           )}
         </div>
 
-        {/* Copy Action Button */}
+        {/* Action Buttons: Edit Mode Toggle & Copy */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* Edit Mode Toggle Button */}
+          {isEditable && (
+            <button
+              type="button"
+              onClick={() => setIsEditMode(prev => !prev)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all shadow-2xs cursor-pointer ${
+                isEditMode
+                  ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-500 ring-1 ring-brand-400/40'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border-slate-700'
+              }`}
+              title={isEditMode ? "Switch to formatted Preview mode" : "Edit this staged code file directly"}
+            >
+              {isEditMode ? (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span className="text-[11px]">Preview</span>
+                </>
+              ) : (
+                <>
+                  <Edit3 className="w-3.5 h-3.5 text-brand-400" />
+                  <span className="text-[11px]">Edit Mode</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {/* Copy Action Button */}
           <button
             type="button"
             onClick={handleCopy}
             title="Copy file contents"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs border border-slate-700 transition-colors shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs border border-slate-700 transition-colors shadow-2xs cursor-pointer"
           >
             {copied ? (
               <>
@@ -170,28 +234,62 @@ export const StagedCodePreview = ({ stagedFiles = [] }) => {
       </div>
 
       {/* File Path Breadcrumb Bar */}
-      <div className="px-4 py-1.5 bg-slate-900/90 border-b border-slate-800/60 flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-        <span className="text-slate-500">Destination:</span>
-        <span className="text-brand-300 truncate">{currentFile.path}</span>
+      <div className="px-4 py-1.5 bg-slate-900/90 border-b border-slate-800/60 flex items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+        <div className="flex items-center gap-2 truncate">
+          <span className="text-slate-500">Destination:</span>
+          <span className="text-brand-300 truncate">{currentFile.path}</span>
+        </div>
+        {isEditMode && (
+          <span className="text-[10px] text-brand-400 font-sans font-medium shrink-0">
+            Editing Mode Active
+          </span>
+        )}
       </div>
 
-      {/* Code Body Container with Line Numbers */}
-      <div className="overflow-x-auto max-h-[380px] scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950 p-3 font-mono text-[12px] leading-relaxed select-text bg-[#0e131f]">
-        <table className="w-full border-collapse">
-          <tbody>
-            {lines.map((line, lineIdx) => (
-              <tr key={lineIdx} className="hover:bg-slate-800/40 transition-colors">
-                <td className="w-10 pr-4 text-right text-slate-600 select-none font-mono text-[11px] align-top py-0.5">
-                  {lineIdx + 1}
-                </td>
-                <td className="text-slate-200 whitespace-pre font-mono align-top py-0.5 pr-4">
-                  {formatCodeLine(line, fileMeta.language)}
-                </td>
-              </tr>
+      {/* Code Body: Editable Textarea in Edit Mode OR Syntax-Highlighted Table in Preview Mode */}
+      {isEditMode ? (
+        <div className="flex bg-[#0e131f] text-slate-200 font-mono text-[12px] leading-relaxed max-h-[380px] overflow-y-auto">
+          {/* Synchronized Line Numbers */}
+          <div className="w-11 py-3 pr-3 text-right text-slate-600 select-none bg-[#0a0e17] border-r border-slate-800 shrink-0 font-mono text-[11px]">
+            {lines.map((_, i) => (
+              <div key={i} className="h-5 leading-5">{i + 1}</div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+
+          {/* Textarea Code Editor */}
+          <div className="flex-1 relative">
+            <textarea
+              value={currentFile?.content || ''}
+              onChange={(e) => handleCodeChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Edit code here..."
+              spellCheck={false}
+              autoCapitalize="off"
+              autoComplete="off"
+              className="w-full h-full min-h-[260px] p-3 bg-transparent text-slate-100 font-mono text-[12px] leading-5 resize-none outline-none border-none whitespace-pre focus:ring-0"
+              rows={Math.max(lines.length + 1, 14)}
+            />
+          </div>
+        </div>
+      ) : (
+        /* Formatted Preview Mode */
+        <div className="overflow-x-auto max-h-[380px] scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950 p-3 font-mono text-[12px] leading-relaxed select-text bg-[#0e131f]">
+          <table className="w-full border-collapse">
+            <tbody>
+              {lines.map((line, lineIdx) => (
+                <tr key={lineIdx} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="w-10 pr-4 text-right text-slate-600 select-none font-mono text-[11px] align-top py-0.5">
+                    {lineIdx + 1}
+                  </td>
+                  <td className="text-slate-200 whitespace-pre font-mono align-top py-0.5 pr-4">
+                    {formatCodeLine(line, fileMeta.language)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

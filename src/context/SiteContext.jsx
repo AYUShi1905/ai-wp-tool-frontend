@@ -700,6 +700,53 @@ export const SiteProvider = ({ children }) => {
     }
   };
 
+  // Update staged file content (Manual User Edit in Staged Code Preview)
+  const updateStagedFileContent = (fileIndex, newContent) => {
+    if (!activeChatId) return;
+
+    // 1. Update in active thread state
+    setThreadStates((prev) => {
+      const current = prev[activeChatId];
+      if (!current?.stagedFiles) return prev;
+      const updatedFiles = [...current.stagedFiles];
+      if (updatedFiles[fileIndex]) {
+        updatedFiles[fileIndex] = {
+          ...updatedFiles[fileIndex],
+          content: newContent,
+          is_user_modified: true
+        };
+      }
+      return {
+        ...prev,
+        [activeChatId]: {
+          ...current,
+          stagedFiles: updatedFiles
+        }
+      };
+    });
+
+    // 2. Also update in messages list for this activeChat
+    setMessages((prev) => {
+      const chatMsgs = prev[activeChatId];
+      if (!chatMsgs) return prev;
+      return {
+        ...prev,
+        [activeChatId]: chatMsgs.map((msg) => {
+          if (msg.staged_files && msg.staged_files[fileIndex]) {
+            const updatedStaged = [...msg.staged_files];
+            updatedStaged[fileIndex] = {
+              ...updatedStaged[fileIndex],
+              content: newContent,
+              is_user_modified: true
+            };
+            return { ...msg, staged_files: updatedStaged };
+          }
+          return msg;
+        })
+      };
+    });
+  };
+
   // SUBMIT REVISION FEEDBACK
   const submitRevisionFeedback = async (feedbackText) => {
     if (!activeChatId || !activeSiteId || !feedbackText.trim()) return;
@@ -802,6 +849,7 @@ export const SiteProvider = ({ children }) => {
         testSiteConnection,
         sendMessage,
         approveStagedCode,
+        updateStagedFileContent,
         submitRevisionFeedback,
         showToast
       }}

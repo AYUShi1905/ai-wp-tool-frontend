@@ -12,6 +12,7 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
   const { user } = useAuth();
   const { 
     approveStagedCode, 
+    updateStagedFileContent,
     submitRevisionFeedback, 
     isDeploying, 
     isRevising,
@@ -123,7 +124,11 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
 
           {/* Render Staged Code Tabs */}
           {stagedFiles && stagedFiles.length > 0 && (
-            <StagedCodePreview stagedFiles={stagedFiles} />
+            <StagedCodePreview 
+              stagedFiles={stagedFiles}
+              isEditable={isLatestAssistant && status === 'interrupted'}
+              onUpdateFileContent={updateStagedFileContent}
+            />
           )}
 
           {/* HITL Approval Gate (inside bubble) */}
