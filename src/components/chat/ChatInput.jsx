@@ -162,6 +162,15 @@ export const ChatInput = () => {
     }
   };
 
+  // Auto-grow textarea up to 10 lines (~224px)
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const nextHeight = Math.min(Math.max(el.scrollHeight, 40), 224);
+    el.style.height = `${nextHeight}px`;
+  }, [text]);
+
   const handleSend = (e) => {
     e?.preventDefault();
     if (isDisconnected || isBusy || isRateLimited) return;
@@ -170,6 +179,9 @@ export const ChatInput = () => {
     sendMessage(text, attachments);
     setText('');
     setAttachments([]);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '40px';
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -255,10 +267,10 @@ export const ChatInput = () => {
           />
 
           {/* Main Input Controls Row */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-dark-surface rounded-2xl">
+          <div className="flex items-end gap-2 px-3 py-2 bg-white dark:bg-dark-surface rounded-2xl">
             
             {/* '+' Plus Button with Options Dropdown */}
-            <div className="relative" ref={attachMenuRef}>
+            <div className="relative mb-0.5" ref={attachMenuRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -360,7 +372,7 @@ export const ChatInput = () => {
               }
               disabled={!activeSite || isBusy || isRateLimited}
               rows={1}
-              className="flex-1 bg-transparent border-none text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-none py-2 px-1 max-h-32 min-h-[40px] disabled:opacity-60"
+              className="flex-1 bg-transparent border-none text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-none py-2 px-1 min-h-[40px] max-h-[224px] overflow-y-auto leading-relaxed disabled:opacity-60"
             />
 
             {/* Send Button */}
@@ -368,7 +380,7 @@ export const ChatInput = () => {
               type="button"
               onClick={handleSend}
               disabled={(!text.trim() && attachments.length === 0) || !activeSite || isBusy || isRateLimited}
-              className="p-2.5 bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0 cursor-pointer"
+              className="p-2.5 mb-0.5 bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0 cursor-pointer"
             >
               {isBusy ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
