@@ -1,0 +1,737 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { 
+  Shield, 
+  RotateCcw, 
+  ArrowLeft, 
+  Search, 
+  RefreshCw, 
+  ChevronDown, 
+  ChevronUp, 
+  Globe, 
+  CheckCircle2, 
+  History, 
+  FileCode, 
+  AlertCircle, 
+  Folder, 
+  Sun, 
+  Moon, 
+  Check, 
+  Copy, 
+  Loader2,
+  Lock,
+  FileCheck
+} from 'lucide-react';
+import { useSite } from '../context/SiteContext';
+import { useTheme } from '../context/ThemeContext';
+import { siteService } from '../services/siteService';
+import { RollbackConfirmModal } from '../components/site/RollbackConfirmModal';
+
+export const SiteBackupsPage = () => {
+  const { siteId: routeSiteId } = useParams();
+  const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
+  const { sites, activeSiteId, showToast } = useSite();
+
+  const currentSiteId = routeSiteId || activeSiteId;
+  const currentSite = useMemo(() => {
+    return sites.find((s) => s.id === currentSiteId) || null;
+  }, [sites, currentSiteId]);
+
+  const [rawLogs, setRawLogs] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  // Search & Filter
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'applied' | 'rolled_back'
+
+  // Expanded Batch Accordion State
+  const [expandedBatchIds, setExpandedBatchIds] = useState(new Set());
+
+  // Rollback Action State
+  const [batchToRollback, setBatchToRollback] = useState(null);
+  const [isRollingBack, setIsRollingBack] = useState(false);
+  const [rollbackError, setRollbackError] = useState('');
+
+  // Copied Job ID Feedback
+  const [copiedJobId, setCopiedJobId] = useState(null);
+
+  // Helper to format section slugs into clean titles
+  const formatSectionTitle = (slug) => {
+    if (!slug) return 'Section Deployment';
+    const clean = slug
+      .replace(/^page-builder-/, '')
+      .replace(/^group_/, '')
+      .replace(/[-_]+/g, ' ')
+      .trim();
+
+    return clean
+      .split(' ')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ') + ' Section';
+  };
+
+  // Helper to determine the section title for a deployment batch
+  const extractBatchTitle = (files = [], jobId = '', directTitle = '') => {
+    if (directTitle) return directTitle;
+
+    // Pattern 1: template-parts/page-builder-{section}.php
+    for (const f of files) {
+      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
+      const pbMatch = p.match(/page-builder-([a-z0-9_-]+)\.php$/i);
+      if (pbMatch && pbMatch[1]) {
+        return formatSectionTitle(pbMatch[1]);
+      }
+    }
+
+    // Pattern 2: acf-json/group_{section}.json (ignore group_page_builder.json)
+    for (const f of files) {
+      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
+      const acfMatch = p.match(/group_([a-z0-9_-]+)\.json$/i);
+      if (acfMatch && acfMatch[1] && acfMatch[1] !== 'page_builder') {
+        return formatSectionTitle(acfMatch[1]);
+      }
+    }
+
+    // Pattern 3: assets/css/{section}.css
+    for (const f of files) {
+      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
+      const cssMatch = p.match(/assets\/css\/([a-z0-9_-]+)\.css$/i);
+      if (cssMatch && cssMatch[1]) {
+        return formatSectionTitle(cssMatch[1]);
+      }
+    }
+
+    // Pattern 4: Check if jobId contains section hints
+    if (jobId.toLowerCase().includes('themeinit') || jobId.toLowerCase().includes('init')) {
+      return 'Theme Initialization Batch';
+    }
+
+    return 'Theme Section Deployment';
+  };
+
+  // Group flat logs into structured batches
+  const batches = useMemo(() => {
+    if (!Array.isArray(rawLogs) || rawLogs.length === 0) return [];
+
+    const groupsMap = {};
+
+    rawLogs.forEach((log) => {
+      const jobId = log.job_id || 'unknown_batch';
+      if (!groupsMap[jobId]) {
+        groupsMap[jobId] = {
+          jobId,
+          siteId: log.site_id,
+          userId: log.user_id,
+          title: log.title || log.section_name || null,
+          createdAt: log.created_at,
+          rolledBackAt: log.rolled_back_at,
+          status: log.status || 'applied',
+          files: []
+        };
+      }
+
+      groupsMap[jobId].files.push({
+        id: log.id,
+        relativePath: log.relative_path,
+        remotePath: log.remote_path,
+        backupRemotePath: log.backup_remote_path,
+        changeType: log.change_type,
+        status: log.status,
+        createdAt: log.created_at,
+        rolledBackAt: log.rolled_back_at
+      });
+
+      // If any file in this batch is applied, mark the batch as applied
+      if (log.status === 'applied') {
+        groupsMap[jobId].status = 'applied';
+      }
+    });
+
+    return Object.values(groupsMap)
+      .map((batch) => ({
+        ...batch,
+        title: extractBatchTitle(batch.files, batch.jobId, batch.title)
+      }))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }, [rawLogs]);
+
+  // Filtered Batches
+  const filteredBatches = useMemo(() => {
+    return batches.filter((batch) => {
+      // Status filter
+      if (statusFilter !== 'all' && batch.status !== statusFilter) {
+        return false;
+      }
+
+      // Search query filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesJobId = batch.jobId.toLowerCase().includes(q);
+        const matchesTitle = batch.title ? batch.title.toLowerCase().includes(q) : false;
+        const matchesFile = batch.files.some(
+          (f) =>
+            (f.relativePath && f.relativePath.toLowerCase().includes(q)) ||
+            (f.remotePath && f.remotePath.toLowerCase().includes(q))
+        );
+        if (!matchesJobId && !matchesTitle && !matchesFile) return false;
+      }
+
+      return true;
+    });
+  }, [batches, statusFilter, searchQuery]);
+
+  // Fetch Backups from API
+  const fetchBackups = useCallback(async (siteId, isManualRefresh = false) => {
+    if (!siteId) return;
+
+    if (isManualRefresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+    setError('');
+
+    try {
+      const data = await siteService.getSiteBackups(siteId);
+      setRawLogs(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Error fetching backups:', err);
+      setError(err.message || 'Failed to load theme version history.');
+      if (showToast) {
+        showToast(err.message || 'Failed to load backup logs', 'error');
+      }
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (currentSiteId) {
+      fetchBackups(currentSiteId);
+    } else {
+      setIsLoading(false);
+    }
+  }, [currentSiteId, fetchBackups]);
+
+  // Toggle single batch expansion
+  const toggleBatchExpand = (jobId) => {
+    setExpandedBatchIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(jobId)) {
+        next.delete(jobId);
+      } else {
+        next.add(jobId);
+      }
+      return next;
+    });
+  };
+
+  // Expand or Collapse All
+  const toggleExpandAll = () => {
+    if (expandedBatchIds.size === filteredBatches.length) {
+      setExpandedBatchIds(new Set());
+    } else {
+      setExpandedBatchIds(new Set(filteredBatches.map((b) => b.jobId)));
+    }
+  };
+
+  // Copy Job ID
+  const handleCopyJobId = (jobId, e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(jobId);
+    setCopiedJobId(jobId);
+    setTimeout(() => setCopiedJobId(null), 2000);
+  };
+
+  // Handle Rollback Confirmation
+  const handleConfirmRollback = async () => {
+    if (!batchToRollback || !currentSiteId) return;
+
+    setIsRollingBack(true);
+    setRollbackError('');
+
+    try {
+      const res = await siteService.rollbackBackupBatch(currentSiteId, batchToRollback.jobId);
+      
+      if (showToast) {
+        showToast(
+          res.message || `Rollback completed for batch ${batchToRollback.jobId}!`,
+          'success'
+        );
+      }
+
+      setBatchToRollback(null);
+      // Refresh backup list
+      await fetchBackups(currentSiteId, true);
+    } catch (err) {
+      console.error('Rollback error:', err);
+      setRollbackError(err.message || 'Rollback failed. Check server connection.');
+      if (showToast) {
+        showToast(err.message || 'Rollback failed', 'error');
+      }
+    } finally {
+      setIsRollingBack(false);
+    }
+  };
+
+  // Format Date Helper
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'N/A';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  return (
+    <div className="h-full flex flex-col overflow-hidden bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100">
+      
+      {/* Top Navbar / Header */}
+      <header className="h-16 bg-white dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-subtle z-20">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate(currentSiteId ? `/sites/${currentSiteId}` : '/sites')}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-card text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all cursor-pointer group"
+          >
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Site Settings</span>
+          </button>
+
+          <div className="h-4 w-px bg-slate-200 dark:border-dark-border hidden sm:block" />
+
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-lg">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div>
+              <h1 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                Theme Version History & Safety Backups
+              </h1>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">
+                Audit deployment batches and restore pre-generation theme versions in 1 click
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {/* Theme Switcher */}
+          <button
+            onClick={toggleTheme}
+            className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-slate-600" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        
+        {/* Site Identity Card Banner */}
+        {currentSite ? (
+          <div className="p-4 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-3 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-500/20">
+                <Globe className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    {currentSite.name || currentSite.siteLabel || 'WordPress Site'}
+                  </h2>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    currentSite.connection_status === 'disconnected'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25'
+                  }`}>
+                    {currentSite.connection_status === 'disconnected' ? 'Disconnected' : 'Connected'}
+                  </span>
+                </div>
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  {currentSite.wp_root_path || currentSite.host || 'Remote Server'} • Theme:{' '}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    {currentSite.target_theme || currentSite.active_theme || 'Active Theme'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 self-end sm:self-center">
+              <div className="px-3 py-1.5 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-right">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Batches</span>
+                <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">
+                  {batches.length}
+                </span>
+              </div>
+              <div className="px-3 py-1.5 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-right">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Recorded Files</span>
+                <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">
+                  {rawLogs.length}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          !isLoading && (
+            <div className="p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-2xl text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4" />
+                <span>No active site selected. Please choose a site to view its version history.</span>
+              </div>
+              <button
+                onClick={() => navigate('/sites')}
+                className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold"
+              >
+                Go to Sites
+              </button>
+            </div>
+          )
+        )}
+
+        {/* Controls Bar: Search, Status Filter, Refresh */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-dark-surface p-3.5 border border-slate-200 dark:border-dark-border rounded-2xl shadow-subtle">
+          
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by file name or Job ID..."
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          {/* Status Filter & Actions */}
+          <div className="flex items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-2 focus:ring-brand-500 cursor-pointer"
+            >
+              <option value="all">Filter: All Statuses</option>
+              <option value="applied">Active on Server</option>
+              <option value="rolled_back">Rolled Back</option>
+            </select>
+
+            {filteredBatches.length > 0 && (
+              <button
+                onClick={toggleExpandAll}
+                className="px-3 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
+              >
+                {expandedBatchIds.size === filteredBatches.length ? 'Collapse All' : 'Expand All'}
+              </button>
+            )}
+
+            <button
+              onClick={() => fetchBackups(currentSiteId, true)}
+              disabled={isRefreshing || isLoading || !currentSiteId}
+              className="p-2 bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              title="Refresh version logs"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-brand-600' : ''}`} />
+            </button>
+          </div>
+
+        </div>
+
+        {/* Error Alert */}
+        {error && (
+          <div className="p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-2xl text-xs text-red-700 dark:text-red-400 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold">Unable to fetch deployment history</p>
+              <p>{error}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Expandable Deployment Batches Table Card */}
+        <div className="bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-subtle overflow-hidden">
+          
+          {/* Table Header */}
+          <div className="px-6 py-3.5 border-b border-slate-200 dark:border-dark-border bg-slate-50/70 dark:bg-dark-card/50 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Deployment Batches ({filteredBatches.length})
+              </span>
+            </div>
+            {filteredBatches.length !== batches.length && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Filtered from {batches.length} total
+              </span>
+            )}
+          </div>
+
+          {/* Loading State */}
+          {isLoading ? (
+            <div className="p-12 flex flex-col items-center justify-center gap-3 text-slate-400">
+              <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Loading theme version history...
+              </p>
+            </div>
+          ) : filteredBatches.length === 0 ? (
+            /* Empty State */
+            <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
+              <div className="p-4 bg-slate-100 dark:bg-dark-card text-slate-400 rounded-2xl">
+                <History className="w-8 h-8" />
+              </div>
+              <div className="max-w-sm space-y-1">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  {searchQuery || statusFilter !== 'all'
+                    ? 'No matching deployment batches found'
+                    : 'No deployment history recorded yet'}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {searchQuery || statusFilter !== 'all'
+                    ? 'Try adjusting your search terms or filters.'
+                    : 'When you generate and deploy WordPress sections, automated safety backups and version logs will be listed here.'}
+                </p>
+              </div>
+              {(searchQuery || statusFilter !== 'all') && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                  }}
+                  className="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 text-brand-700 dark:text-brand-300 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          ) : (
+            /* Batches Table List */
+            <div className="divide-y divide-slate-200 dark:divide-dark-border">
+              {filteredBatches.map((batch) => {
+                const isExpanded = expandedBatchIds.has(batch.jobId);
+                const isApplied = batch.status === 'applied';
+                const isCopied = copiedJobId === batch.jobId;
+
+                return (
+                  <div key={batch.jobId} className="transition-colors hover:bg-slate-50/50 dark:hover:bg-dark-card/20">
+                    
+                    {/* Primary Batch Row */}
+                    <div className="p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      
+                      {/* Left: Status & Batch Details */}
+                      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                        
+                        {/* Status Badge */}
+                        <div className="shrink-0 pt-0.5 sm:pt-0">
+                          {isApplied ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                              <span>Active</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-dark-border">
+                              <span className="w-2 h-2 rounded-full bg-slate-400" />
+                              <span>Rolled Back</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Batch Info */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                              {batch.title || 'Section Deployment Batch'}
+                            </span>
+                            
+                            {/* Job ID Tag */}
+                            <button
+                              onClick={(e) => handleCopyJobId(batch.jobId, e)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[10px] font-mono text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300 transition-colors cursor-pointer"
+                              title="Click to copy Job ID"
+                            >
+                              <span>{batch.jobId}</span>
+                              {isCopied ? (
+                                <Check className="w-3 h-3 text-emerald-500" />
+                              ) : (
+                                <Copy className="w-3 h-3 opacity-60" />
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                            <span>Deployed: {formatDate(batch.createdAt)}</span>
+                            {batch.rolledBackAt && (
+                              <span>• Reverted: {formatDate(batch.rolledBackAt)}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: File Count Toggle & Action Buttons */}
+                      <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-dark-border/60">
+                        
+                        {/* Files Count & Toggle Button */}
+                        <button
+                          onClick={() => toggleBatchExpand(batch.jobId)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                            isExpanded
+                              ? 'bg-brand-50 border-brand-300 text-brand-700 dark:bg-brand-500/15 dark:border-brand-500/30 dark:text-brand-300'
+                              : 'bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <FileCode className="w-3.5 h-3.5" />
+                          <span>{batch.files.length} {batch.files.length === 1 ? 'file' : 'files'}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+
+                        {/* Rollback Action Button */}
+                        {isApplied ? (
+                          <button
+                            onClick={() => {
+                              setBatchToRollback(batch);
+                              setRollbackError('');
+                            }}
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 text-xs font-semibold transition-all shadow-xs cursor-pointer hover:scale-102 active:scale-98"
+                            title="Revert all file changes in this batch"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Rollback Version</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400 dark:text-slate-500 font-medium px-2 py-1">
+                            (Reverted)
+                          </span>
+                        )}
+
+                      </div>
+
+                    </div>
+
+                    {/* Expanded Sub-Table: Files inside Batch */}
+                    {isExpanded && (
+                      <div className="bg-slate-50/90 dark:bg-dark-bg/60 border-t border-slate-200 dark:border-dark-border px-4 sm:px-6 py-4 animate-in fade-in duration-150">
+                        <div className="space-y-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                            Files in this deployment batch:
+                          </span>
+
+                          <div className="bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-xl overflow-hidden shadow-2xs">
+                            <table className="w-full text-left text-xs border-collapse">
+                              <thead>
+                                <tr className="border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50 text-[10px] uppercase font-bold text-slate-400">
+                                  <th className="py-2 px-3 w-28">Change Type</th>
+                                  <th className="py-2 px-3">Relative Theme Path</th>
+                                  <th className="py-2 px-3 w-48 sm:w-64">Safety Backup Status</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 dark:divide-dark-border/60 font-mono">
+                                {batch.files.map((file, fIdx) => {
+                                  const isCreated = (file.changeType || file.change_type) === 'created';
+                                  const path = file.relativePath || file.relative_path || file.remotePath || 'file';
+                                  const backupPath = file.backupRemotePath || file.backup_remote_path;
+
+                                  return (
+                                    <tr key={fIdx} className="hover:bg-slate-50/50 dark:hover:bg-dark-card/30 transition-colors">
+                                      {/* Change Type Badge */}
+                                      <td className="py-2.5 px-3">
+                                        {isCreated ? (
+                                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                            [CREATED]
+                                          </span>
+                                        ) : (
+                                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
+                                            [MODIFIED]
+                                          </span>
+                                        )}
+                                      </td>
+
+                                      {/* Relative Path */}
+                                      <td className="py-2.5 px-3 text-slate-800 dark:text-slate-200 text-[11px] truncate max-w-[200px] sm:max-w-md">
+                                        {path}
+                                      </td>
+
+                                      {/* Backup Status */}
+                                      <td className="py-2.5 px-3 text-[11px] font-sans">
+                                        {!isCreated && backupPath ? (
+                                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px]">
+                                            <FileCheck className="w-3.5 h-3.5" />
+                                            <span>On-server backup copy secured</span>
+                                          </span>
+                                        ) : isCreated ? (
+                                          <span className="text-slate-500 dark:text-slate-400 text-[10px]">
+                                            New section file
+                                          </span>
+                                        ) : (
+                                          <span className="text-slate-400 text-[10px]">
+                                            No backup required
+                                          </span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* Rollback Confirmation Modal */}
+      <RollbackConfirmModal
+        isOpen={Boolean(batchToRollback)}
+        onClose={() => {
+          if (!isRollingBack) {
+            setBatchToRollback(null);
+            setRollbackError('');
+          }
+        }}
+        onConfirm={handleConfirmRollback}
+        batch={batchToRollback}
+        isLoading={isRollingBack}
+        error={rollbackError}
+      />
+
+    </div>
+  );
+};

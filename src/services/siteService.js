@@ -128,6 +128,26 @@ export const siteService = {
   deleteSite: async (siteId) => {
     if (!siteId) return null;
     return await request(`/sites/${siteId}`, { method: 'DELETE' });
+  },
+
+  // GET /api/v1/sites/{site_id}/backups
+  getSiteBackups: async (siteId, { jobId, limit = 100 } = {}) => {
+    if (!siteId) return [];
+    const params = new URLSearchParams();
+    if (jobId) params.append('job_id', jobId);
+    if (limit) params.append('limit', limit);
+    const queryString = params.toString();
+    const endpoint = `/sites/${siteId}/backups${queryString ? `?${queryString}` : ''}`;
+    return await request(endpoint, { method: 'GET' });
+  },
+
+  // POST /api/v1/sites/{site_id}/backups/{job_id}/rollback
+  rollbackBackupBatch: async (siteId, jobId) => {
+    if (!siteId) throw new Error("Site ID is required for rollback");
+    if (!jobId) throw new Error("Job ID is required for rollback");
+    return await request(`/sites/${siteId}/backups/${jobId}/rollback`, {
+      method: 'POST'
+    });
   }
 };
 

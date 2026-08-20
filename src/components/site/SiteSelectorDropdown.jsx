@@ -203,7 +203,7 @@ export const SiteSelectorDropdown = () => {
                   setIsOpen(false);
                   navigate('/sites');
                 }}
-                className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-medium transition-all"
+                className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-medium transition-all cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5 text-slate-400" />
                 <span>Manage All Sites & Settings</span>

@@ -8,6 +8,7 @@ import { PageLayout } from './components/layout/PageLayout';
 import { AuthPage } from './pages/AuthPage';
 import { ChatPage } from './pages/ChatPage';
 import { SiteManagementPage } from './pages/SiteManagementPage';
+import { SiteBackupsPage } from './pages/SiteBackupsPage';
 import { ProfilePage } from './pages/ProfilePage';
 
 
@@ -81,6 +82,8 @@ const AppRoutes = () => {
         {/* Dedicated Site Operations & Management Routes */}
         <Route path="/sites" element={<SiteManagementPage />} />
         <Route path="/sites/:siteId" element={<SiteManagementPage />} />
+        <Route path="/sites/:siteId/backups" element={<SiteBackupsPage />} />
+        <Route path="/backups" element={<SiteBackupsPage />} />
 
         {/* Dedicated User Account & Security Profile Route */}
         <Route path="/profile" element={<ProfilePage />} />

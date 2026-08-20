@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon,
+  Shield, History
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
@@ -497,14 +498,26 @@ export const SiteManagementPage = () => {
                   )}
 
                   {!isEditingSite && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingSite(true)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                      <span>Edit Site Settings</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/sites/${site.id}/backups`)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer group shrink-0"
+                        title="View deployment safety backups & version rollback history"
+                      >
+                        <Shield className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform" />
+                        <span>Version Backups</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingSite(true)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                        <span>Edit Site Settings</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
