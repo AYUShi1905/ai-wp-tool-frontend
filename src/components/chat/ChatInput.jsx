@@ -1,8 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload, Image as ImageIcon } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { ImageAttachmentPreview } from './ImageAttachmentPreview';
 import { ImageUrlModal } from './ImageUrlModal';
+import {
+  extractImageFromDataTransfer,
+  validateImageFile,
+  createAttachmentFromFile
+} from '../../utils/imageAttachmentHelper';
 
 export const ChatInput = () => {
   const { 
@@ -12,7 +17,8 @@ export const ChatInput = () => {
     isGenerating, 
     isDeploying, 
     isRevising,
-    rateLimitCountdown 
+    rateLimitCountdown,
+    showToast
   } = useSite();
   
   const [text, setText] = useState('');
@@ -20,9 +26,12 @@ export const ChatInput = () => {
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false);
   const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
   const fileInputRef = useRef(null);
   const attachMenuRef = useRef(null);
+  const textareaRef = useRef(null);
+  const containerRef = useRef(null);
 
   // Close attach menu on outside click
   useEffect(() => {
@@ -51,22 +60,52 @@ export const ChatInput = () => {
     }
   };
 
+  const attachImageFile = useCallback((file, source = 'file') => {
+    if (!file) return;
+
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      if (showToast) showToast(validation.error || 'Invalid image file.', 'error');
+      return;
+    }
+
+    const newAttachment = createAttachmentFromFile(file, source);
+    setAttachments([newAttachment]);
+    
+    if (attachments.length > 0 && showToast) {
+      showToast('Replaced image with new attachment', 'info');
+    }
+    setIsAttachMenuOpen(false);
+    textareaRef.current?.focus();
+  }, [attachments.length, showToast]);
+
+  // Window & Input paste event listener for clipboard image attachment
+  useEffect(() => {
+    const handlePaste = (e) => {
+      if (isDisconnected || isBusy || isRateLimited || !activeSite) return;
+
+      const clipboardData = e.clipboardData;
+      if (!clipboardData) return;
+
+      const imageFile = extractImageFromDataTransfer(clipboardData);
+      if (imageFile) {
+        e.preventDefault();
+        attachImageFile(imageFile, 'clipboard');
+        if (showToast) {
+          showToast('Image attached from clipboard!', 'success');
+        }
+      }
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [isDisconnected, isBusy, isRateLimited, activeSite, attachImageFile, showToast]);
+
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const newAttachment = {
-      id: `att_file_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      type: 'file',
-      name: file.name,
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      file: file,
-      previewUrl: URL.createObjectURL(file)
-    };
-
-    setAttachments([newAttachment]);
+    attachImageFile(file, 'upload');
     e.target.value = '';
-    setIsAttachMenuOpen(false);
   };
 
   const handleAttachUrl = ({ url, name }) => {
@@ -84,6 +123,43 @@ export const ChatInput = () => {
 
   const removeAttachment = (indexToRemove) => {
     setAttachments((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isDisconnected || isBusy || isRateLimited || !activeSite) return;
+    setIsDraggingOver(true);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isDisconnected || isBusy || isRateLimited || !activeSite) return;
+    if (!isDraggingOver) setIsDraggingOver(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (containerRef.current && !containerRef.current.contains(e.relatedTarget)) {
+      setIsDraggingOver(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(false);
+    if (isDisconnected || isBusy || isRateLimited || !activeSite) return;
+
+    const file = extractImageFromDataTransfer(e.dataTransfer);
+    if (file) {
+      attachImageFile(file, 'drop');
+      if (showToast) {
+        showToast('Image attached via drag & drop!', 'success');
+      }
+    }
   };
 
   const handleSend = (e) => {
@@ -139,7 +215,27 @@ export const ChatInput = () => {
         </div>
       ) : (
         /* Standard Interactive Input Container */
-        <div className="max-w-4xl mx-auto bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-card relative focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500/30 transition-all">
+        <div 
+          ref={containerRef}
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`max-w-4xl mx-auto bg-white dark:bg-dark-surface border rounded-2xl shadow-card relative focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500/30 transition-all ${
+            isDraggingOver 
+              ? 'border-dashed border-brand-500 ring-2 ring-brand-500/30' 
+              : 'border-slate-200 dark:border-dark-border'
+          }`}
+        >
+          {/* Drag & Drop Visual Overlay */}
+          {isDraggingOver && (
+            <div className="absolute inset-0 z-50 bg-brand-500/10 dark:bg-brand-500/20 backdrop-blur-xs rounded-2xl flex items-center justify-center pointer-events-none animate-in fade-in duration-150 border-2 border-dashed border-brand-500">
+              <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400 font-semibold text-xs bg-white dark:bg-dark-surface px-4 py-2.5 rounded-xl shadow-md border border-brand-200 dark:border-brand-500/30">
+                <Upload className="w-4 h-4 animate-bounce" />
+                <span>Drop image here to attach</span>
+              </div>
+            </div>
+          )}
           
           {/* Render Image Attachment Thumbnail Previews */}
           <div className="rounded-t-2xl overflow-hidden">
@@ -154,7 +250,7 @@ export const ChatInput = () => {
             type="file"
             ref={fileInputRef}
             onChange={handleFileChange}
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="hidden"
           />
 
@@ -210,7 +306,7 @@ export const ChatInput = () => {
                         Upload Local File
                       </span>
                       <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                        PNG, JPG, WEBP from your computer
+                        PNG, JPG, WEBP, GIF from your computer
                       </span>
                     </div>
                   </button>
@@ -249,6 +345,7 @@ export const ChatInput = () => {
 
             {/* Text Area */}
             <textarea
+              ref={textareaRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -259,7 +356,7 @@ export const ChatInput = () => {
                   ? `Rate limit active, waiting ${rateLimitCountdown}s...`
                   : isBusy
                   ? "AI Agent is generating code bundle..."
-                  : `Describe WordPress section or attach screenshot for ${activeSite.name || 'this site'}...`
+                  : `Describe WordPress section or attach screenshot for ${activeSite.name || 'this site'}... (Paste image with Ctrl+V)`
               }
               disabled={!activeSite || isBusy || isRateLimited}
               rows={1}
