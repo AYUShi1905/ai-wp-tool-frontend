@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useSite } from '../../context/SiteContext';
 import { ChatHeader } from '../chat/ChatHeader';
@@ -8,46 +8,68 @@ import { ThemeMismatchModal } from '../chat/ThemeMismatchModal';
 
 export const ChatLayout = () => {
   const { activeSite } = useSite();
-  const [isThemeMismatchOpen, setIsThemeMismatchOpen] = useState(false);
+  const [sessionDismissedKey, setSessionDismissedKey] = useState(null);
 
-  // Check if active site has theme mismatch and has not been permanently dismissed in localStorage
-  useEffect(() => {
-    if (
-      activeSite &&
-      activeSite.active_theme &&
-      activeSite.target_theme &&
-      activeSite.target_theme !== activeSite.active_theme
-    ) {
-      const storageKey = `dismissed_theme_warning_${activeSite.id}_${activeSite.target_theme}`;
-      let isDismissed = false;
-      try {
-        isDismissed = localStorage.getItem(storageKey) === 'true';
-      } catch (e) {}
+  const isMismatch = Boolean(
+    activeSite &&
+    activeSite.active_theme &&
+    activeSite.target_theme &&
+    activeSite.target_theme !== activeSite.active_theme
+  );
 
-      if (!isDismissed) {
-        setIsThemeMismatchOpen(true);
+  const currentPairKey = activeSite
+    ? `${activeSite.id}_target_${activeSite.target_theme}_active_${activeSite.active_theme}`
+    : null;
+
+  // Determine if modal should be shown
+  let isModalVisible = false;
+  if (isMismatch && currentPairKey) {
+    try {
+      const stored = localStorage.getItem(`theme_warning_ack_${activeSite.id}`);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        // Only valid if BOTH target_theme AND active_theme match EXACTLY
+        if (
+          parsed.target_theme === activeSite.target_theme &&
+          parsed.active_theme === activeSite.active_theme
+        ) {
+          isModalVisible = false;
+        } else {
+          // ANY change occurred (server theme or target theme)! Wipe old stored pair immediately
+          localStorage.removeItem(`theme_warning_ack_${activeSite.id}`);
+          isModalVisible = sessionDismissedKey !== currentPairKey;
+        }
       } else {
-        setIsThemeMismatchOpen(false);
+        isModalVisible = sessionDismissedKey !== currentPairKey;
+      }
+    } catch {
+      isModalVisible = sessionDismissedKey !== currentPairKey;
+    }
+  }
+
+  const handleDismissModal = ({ dontAskAgain = false } = {}) => {
+    if (!activeSite) return;
+
+    if (dontAskAgain) {
+      try {
+        localStorage.setItem(
+          `theme_warning_ack_${activeSite.id}`,
+          JSON.stringify({
+            target_theme: activeSite.target_theme,
+            active_theme: activeSite.active_theme
+          })
+        );
+      } catch (e) {
+        console.warn('Could not save theme warning acknowledgment:', e);
       }
     } else {
-      setIsThemeMismatchOpen(false);
-    }
-  }, [activeSite?.id, activeSite?.target_theme, activeSite?.active_theme]);
-
-  const handleCloseThemeMismatch = () => {
-    setIsThemeMismatchOpen(false);
-    if (activeSite?.id && activeSite?.target_theme) {
-      const storageKey = `dismissed_theme_warning_${activeSite.id}_${activeSite.target_theme}`;
-      try {
-        localStorage.setItem(storageKey, 'true');
-      } catch (e) {
-        console.warn('Could not save dismissal to localStorage:', e);
-      }
+      // Session dismissal only for this current pair
+      setSessionDismissedKey(currentPairKey);
     }
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-hidden transition-colors duration-150">
+    <div className="h-screen w-screen flex flex-col bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 overflow-hidden transition-colors duration-150 relative">
       {/* Top Chat Header */}
       <ChatHeader />
 
@@ -65,10 +87,10 @@ export const ChatLayout = () => {
       {/* Global Add Site Modal */}
       <AddSiteModal />
 
-      {/* Persistent Theme Inactive Warning Pop-up Modal */}
+      {/* Theme Inactive Warning Pop-up Modal */}
       <ThemeMismatchModal
-        isOpen={isThemeMismatchOpen}
-        onClose={handleCloseThemeMismatch}
+        isOpen={isModalVisible}
+        onClose={handleDismissModal}
         site={activeSite}
       />
     </div>

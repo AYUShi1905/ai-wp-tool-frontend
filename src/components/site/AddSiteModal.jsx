@@ -681,10 +681,9 @@ export const AddSiteModal = () => {
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h5 className="text-xs font-semibold text-slate-900 dark:text-white truncate">{t.name || t.slug}</h5>
-                            {t.is_active && (
+                            {(t.is_active || (activeThemeSlug && t.slug === activeThemeSlug)) && (
                               <span className="text-[9px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-500/30 uppercase">
-                                Active Theme
+                                Active on Server
                               </span>
                             )}
                           </div>

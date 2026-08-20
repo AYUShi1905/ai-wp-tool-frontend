@@ -125,7 +125,8 @@ export const SiteManagementPage = () => {
       const res = await siteService.getSiteThemes(siteId);
       if (res.themes) {
         setThemes(res.themes);
-        setActiveThemeSlug(res.active_theme || '');
+        const realActive = res.active_theme || res.themes.find((t) => t.is_active)?.slug || '';
+        setActiveThemeSlug(realActive);
       }
     } catch (err) {
       setThemes([]);
@@ -609,13 +610,20 @@ export const SiteManagementPage = () => {
                           <Palette className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                           <span>Target Deployment Theme</span>
                         </div>
-                        {(site.active_theme || activeThemeSlug) && (
-                          <span className="text-[10px] bg-purple-50 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 font-mono px-2 py-0.5 rounded border border-purple-200 dark:border-purple-500/30">
-                            Active: {site.active_theme || activeThemeSlug}
-                          </span>
+                        {activeThemeSlug && (
+                          site.target_theme === activeThemeSlug ? (
+                            <span className="text-[10px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-mono px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30 flex items-center gap-1">
+                              <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              <span>Active on Server</span>
+                            </span>
+                          ) : (
+                            <span className="text-[10px] bg-amber-50 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-mono px-2 py-0.5 rounded border border-amber-200 dark:border-amber-500/30">
+                              ⚠️ Not Active on Server (Active: {activeThemeSlug})
+                            </span>
+                          )
                         )}
                       </div>
-                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{selectedTargetTheme || site.target_theme || 'Default Theme'}</p>
+                      <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.target_theme || 'Not specified'}</p>
                     </div>
                   </div>
 
@@ -906,13 +914,16 @@ export const SiteManagementPage = () => {
                       className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
                     >
                       {themes.length === 0 ? (
-                        <option value={site.target_theme || ''}>{site.target_theme || 'Select or default theme'}</option>
+                        <option value={site.target_theme || ''}>{site.target_theme || 'Select theme'}</option>
                       ) : (
-                        themes.map((t) => (
-                          <option key={t.slug} value={t.slug}>
-                            {t.name} ({t.slug}) {t.is_active || t.slug === (site.active_theme || activeThemeSlug) ? '— Active Theme' : ''}
-                          </option>
-                        ))
+                        themes.map((t) => {
+                          const isServerActive = t.is_active || (activeThemeSlug && t.slug === activeThemeSlug);
+                          return (
+                            <option key={t.slug} value={t.slug}>
+                              {t.name} ({t.slug}){isServerActive ? ' — (Active on Server)' : ''}
+                            </option>
+                          );
+                        })
                       )}
                     </select>
                   </div>

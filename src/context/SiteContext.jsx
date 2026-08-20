@@ -203,11 +203,16 @@ export const SiteProvider = ({ children }) => {
     const syncActiveTheme = async () => {
       try {
         const res = await siteService.getSiteThemes(activeSiteId);
-        if (res?.active_theme) {
+        const activeSlug =
+          res?.active_theme ||
+          res?.themes?.find((t) => t.is_active)?.slug ||
+          null;
+
+        if (activeSlug) {
           setSites((prev) =>
             prev.map((s) =>
-              s.id === activeSiteId && s.active_theme !== res.active_theme
-                ? { ...s, active_theme: res.active_theme }
+              s.id === activeSiteId && s.active_theme !== activeSlug
+                ? { ...s, active_theme: activeSlug }
                 : s
             )
           );
