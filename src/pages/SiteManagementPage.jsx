@@ -349,6 +349,9 @@ export const SiteManagementPage = () => {
         const updateData = actionModal.pendingData;
 
         await siteService.updateSite(targetId, updateData);
+        if (updateData.target_theme) {
+          await siteService.setTargetTheme(targetId, updateData.target_theme);
+        }
         await updateSite(targetId, updateData);
 
         setSuccessMsg('Site configuration approved and saved successfully!');

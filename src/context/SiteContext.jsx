@@ -387,6 +387,17 @@ export const SiteProvider = ({ children }) => {
       console.warn('Backend update failed, saved locally:', err.message);
     }
 
+    if (siteData.target_theme) {
+      try {
+        const themeRes = await siteService.setTargetTheme(siteId, siteData.target_theme);
+        if (themeRes && typeof themeRes === 'object') {
+          updated = { ...updated, ...themeRes, target_theme: siteData.target_theme };
+        }
+      } catch (err) {
+        console.warn('Backend theme update failed:', err.message);
+      }
+    }
+
     setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated } : s)));
     return updated;
   };
