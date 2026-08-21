@@ -75,6 +75,15 @@ export const SiteManagementPage = () => {
   // Find currently targeted site
   const site = sites.find(s => s.id === (routeSiteId || selectedSiteId)) || sites[0] || null;
 
+  const checkIsThemeInitialized = (themeSlug) => {
+    if (!themeSlug) return true;
+    const themeObj = themes.find((t) => t.slug === themeSlug);
+    if (themeObj && typeof themeObj.is_initialized === 'boolean') {
+      return themeObj.is_initialized;
+    }
+    return true;
+  };
+
   // Sync route param with internal selectedSiteId
   useEffect(() => {
     if (routeSiteId && sites.some(s => s.id === routeSiteId)) {
@@ -253,8 +262,7 @@ export const SiteManagementPage = () => {
         ...site,
         ...updateData,
         target_theme: updateData.target_theme,
-        active_theme: currentActiveTheme,
-        initialized_themes: site?.initialized_themes || []
+        active_theme: currentActiveTheme
       });
     } else {
       // No mismatch, proceed directly to Confirm Site Configuration Update modal
@@ -989,7 +997,7 @@ export const SiteManagementPage = () => {
 
                     {/* Uninitialized Theme Warning */}
                     {(() => {
-                      const isInitialized = (site?.initialized_themes || []).includes(selectedTargetTheme);
+                      const isInitialized = checkIsThemeInitialized(selectedTargetTheme);
                       if (selectedTargetTheme && !isInitialized) {
                         return (
                           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-800 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in duration-150">

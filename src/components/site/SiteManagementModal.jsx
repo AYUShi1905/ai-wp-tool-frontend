@@ -69,6 +69,15 @@ export const SiteManagementModal = () => {
   // Sync selected site & populate editable form fields when selection changes or modal opens
   const site = sites.find(s => s.id === selectedSiteId) || sites[0] || null;
 
+  const checkIsThemeInitialized = (themeSlug) => {
+    if (!themeSlug) return true;
+    const themeObj = themes.find((t) => t.slug === themeSlug);
+    if (themeObj && typeof themeObj.is_initialized === 'boolean') {
+      return themeObj.is_initialized;
+    }
+    return true;
+  };
+
   useEffect(() => {
     if (isSiteManagementOpen) {
       const targetId = activeSiteId || (sites[0]?.id || null);
@@ -880,7 +889,7 @@ export const SiteManagementModal = () => {
 
                         {/* Uninitialized Theme Warning */}
                         {(() => {
-                          const isInitialized = (site?.initialized_themes || []).includes(selectedTargetTheme);
+                          const isInitialized = checkIsThemeInitialized(selectedTargetTheme);
                           if (selectedTargetTheme && !isInitialized) {
                             return (
                               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-800 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in duration-150">
