@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import { Copy, Check, Terminal, ExternalLink, Code } from 'lucide-react';
 
 /**
  * Reusable Code Block with syntax styling & one-click copy
  */
-const CodeBlock = ({ language = '', code = '' }) => {
+const CodeBlock = memo(({ language = '', code = '' }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -45,7 +45,7 @@ const CodeBlock = ({ language = '', code = '' }) => {
       </pre>
     </div>
   );
-};
+});
 
 /**
  * Render inline markdown styles: Bold, Italic, Code, Links, Strikethrough
@@ -127,12 +127,10 @@ export function renderInlineMarkdown(text = '') {
 }
 
 /**
- * Main Full-Featured Markdown Renderer Component
+ * Separate code blocks from normal text
  */
-export const MarkdownRenderer = ({ content = '' }) => {
-  if (!content) return null;
-
-  // 1. Separate code blocks from normal text
+function parseMarkdownBlocks(content) {
+  if (!content) return [];
   const blocks = [];
   const lines = content.split('\n');
   let inCodeBlock = false;
@@ -188,6 +186,17 @@ export const MarkdownRenderer = ({ content = '' }) => {
     flushTextBuffer();
   }
 
+  return blocks;
+}
+
+/**
+ * Main Full-Featured Markdown Renderer Component
+ */
+export const MarkdownRenderer = memo(({ content = '' }) => {
+  const blocks = useMemo(() => parseMarkdownBlocks(content), [content]);
+
+  if (!content) return null;
+
   return (
     <div className="space-y-3 text-sm leading-relaxed select-text">
       {blocks.map((block, bIdx) => {
@@ -210,12 +219,12 @@ export const MarkdownRenderer = ({ content = '' }) => {
       })}
     </div>
   );
-};
+});
 
 /**
- * Parses and renders text blocks (Headers, Lists, Tables, Blockquotes, Paragraphs)
+ * Helper to parse text lines into structured sections
  */
-const TextBlockRenderer = ({ text = '' }) => {
+function parseTextSections(text = '') {
   const sections = [];
   const lines = text.split('\n');
 
@@ -351,6 +360,15 @@ const TextBlockRenderer = ({ text = '' }) => {
   flushList();
   flushTable();
 
+  return sections;
+}
+
+/**
+ * Parses and renders text blocks (Headers, Lists, Tables, Blockquotes, Paragraphs)
+ */
+const TextBlockRenderer = memo(({ text = '' }) => {
+  const sections = useMemo(() => parseTextSections(text), [text]);
+
   return (
     <div className="space-y-2">
       {sections.map((section, sIdx) => {
@@ -471,6 +489,6 @@ const TextBlockRenderer = ({ text = '' }) => {
       })}
     </div>
   );
-};
+});
 
 export default MarkdownRenderer;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import { 
   FileCode, 
   FileJson, 
@@ -50,7 +50,7 @@ const getFileMeta = (filePath = '') => {
   };
 };
 
-export const StagedCodePreview = ({ 
+export const StagedCodePreview = memo(({ 
   stagedFiles = [], 
   isEditable = true,
   onUpdateFileContent 
@@ -60,11 +60,11 @@ export const StagedCodePreview = ({
   const [isEditMode, setIsEditMode] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  if (!stagedFiles || stagedFiles.length === 0) return null;
-
   const currentFile = stagedFiles[activeTab] || stagedFiles[0];
-  const fileMeta = getFileMeta(currentFile?.path);
-  const lines = (currentFile?.content || '').split('\n');
+  const fileMeta = useMemo(() => getFileMeta(currentFile?.path), [currentFile?.path]);
+  const lines = useMemo(() => (currentFile?.content || '').split('\n'), [currentFile?.content]);
+
+  if (!stagedFiles || stagedFiles.length === 0) return null;
 
   const handleCopy = () => {
     if (!currentFile?.content) return;
@@ -292,7 +292,7 @@ export const StagedCodePreview = ({
       )}
     </div>
   );
-};
+});
 
 // Lightweight syntax highlighting token renderer for clean visual display
 function formatCodeLine(line = '', language = 'text') {

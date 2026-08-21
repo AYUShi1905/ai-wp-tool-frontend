@@ -1,23 +1,28 @@
-import React from 'react';
-import { Bot, User, Image as ImageIcon } from 'lucide-react';
+import React, { memo, useState } from 'react';
+import { Bot, User, Image as ImageIcon, RotateCcw, Maximize2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 import { UIBlueprintCard } from './UIBlueprintCard';
 import { StagedCodePreview } from './StagedCodePreview';
 import { ActionGate } from './ActionGate';
+import { ImageLightboxModal } from './ImageLightboxModal';
 
 import { MarkdownRenderer } from '../common/MarkdownRenderer';
 
-export const MessageItem = ({ message, isLatestAssistant = false }) => {
+export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
   const { user } = useAuth();
   const { 
+    sendMessage,
     approveStagedCode, 
     updateStagedFileContent,
     submitRevisionFeedback, 
+    isGenerating,
     isDeploying, 
     isRevising,
     activeThreadState 
   } = useSite();
+
+  const [lightboxImg, setLightboxImg] = useState(null);
 
   const isUser = message.sender === 'user';
   const stagedFiles = message.staged_files || (isLatestAssistant ? activeThreadState?.stagedFiles : null) || [];
@@ -71,6 +76,25 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           {/* Render Markdown Text */}
           <MarkdownRenderer content={message.text} />
 
+          {/* 1-Click Retry Prompt Button for Error Responses */}
+          {message.is_error && message.retry_prompt && (
+            <div className="mt-3 pt-2.5 border-t border-red-200/60 dark:border-red-500/20 flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11px] text-red-600 dark:text-red-400 font-medium">
+                Prompt failed to process.
+              </span>
+              <button
+                type="button"
+                onClick={() => sendMessage(message.retry_prompt, message.retry_attachments || [])}
+                disabled={isGenerating || isDeploying || isRevising}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer"
+                title="Retry sending this prompt"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+                <span>Retry Prompt</span>
+              </button>
+            </div>
+          )}
+
           {/* Render Image Attachments */}
           {message.attachments && message.attachments.length > 0 && (
             <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -81,22 +105,29 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
                 return (
                   <div 
                     key={att.id || idx}
-                    className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5"
+                    onClick={() => {
+                      if (linkHref) {
+                        setLightboxImg({
+                          src: linkHref,
+                          name: att.name || 'Mockup Image',
+                          size: isUrl ? 'Web URL' : att.size || ''
+                        });
+                      }
+                    }}
+                    className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5 cursor-pointer hover:border-brand-500/40 transition-all"
+                    title="Click to zoom / preview image"
                   >
                     {att.previewUrl ? (
-                      <a 
-                        href={linkHref} 
-                        target="_blank" 
-                        rel="noreferrer noopener"
-                        className="block shrink-0 relative group/thumb"
-                        title="Click to view full image"
-                      >
+                      <div className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100">
                         <img 
                           src={att.previewUrl} 
                           alt={att.name} 
-                          className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-white/10 hover:opacity-90 transition-opacity"
+                          className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-200"
                         />
-                      </a>
+                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity text-white">
+                          <Maximize2 className="w-3.5 h-3.5" />
+                        </div>
+                      </div>
                     ) : (
                       <div className="w-12 h-12 rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 flex items-center justify-center shrink-0">
                         <ImageIcon className="w-6 h-6" />
@@ -143,6 +174,15 @@ export const MessageItem = ({ message, isLatestAssistant = false }) => {
           )}
         </div>
       </div>
+
+      {/* Image Lightbox Modal */}
+      <ImageLightboxModal
+        isOpen={Boolean(lightboxImg)}
+        onClose={() => setLightboxImg(null)}
+        imageSrc={lightboxImg?.src}
+        imageName={lightboxImg?.name}
+        imageSize={lightboxImg?.size}
+      />
     </div>
   );
-};
+});

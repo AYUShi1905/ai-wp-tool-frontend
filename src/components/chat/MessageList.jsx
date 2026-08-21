@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { 
   Globe, 
   Plus, 
@@ -8,9 +8,10 @@ import {
   CreditCard, 
   MessageSquareHeart, 
   Bot, 
-  RefreshCw,
-  Loader2,
-  Clock
+  RefreshCw, 
+  Loader2, 
+  Clock,
+  ArrowDown
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { MessageItem } from './MessageItem';
@@ -22,13 +23,36 @@ export const MessageList = () => {
     setIsAddSiteModalOpen, 
     sendMessage,
     isGenerating,
+    isLoadingThreadHistory,
     rateLimitCountdown
   } = useSite();
   const bottomRef = useRef(null);
+  const containerRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+
+  const scrollToBottom = useCallback((behavior = 'smooth') => {
+    bottomRef.current?.scrollIntoView({ behavior });
+    setShowScrollBottom(false);
+    isNearBottomRef.current = true;
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceToBottom < 100;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollBottom(!nearBottom && el.scrollHeight > el.clientHeight + 200);
+  }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeMessages, isGenerating]);
+    const lastMsg = activeMessages[activeMessages.length - 1];
+    // Always scroll down if the user just sent a message or if user was already near bottom
+    if (lastMsg?.sender === 'user' || isNearBottomRef.current) {
+      scrollToBottom('smooth');
+    }
+  }, [activeMessages, isGenerating, scrollToBottom]);
 
   if (!activeSite) {
     return (
@@ -55,7 +79,11 @@ export const MessageList = () => {
   const lastAssistantIndex = activeMessages.map(m => m.sender).lastIndexOf('assistant');
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+    <div 
+      ref={containerRef}
+      onScroll={handleScroll}
+      className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 relative"
+    >
       
       {/* Rate Limit Alert Banner if active */}
       {rateLimitCountdown !== null && rateLimitCountdown > 0 && (
@@ -67,8 +95,33 @@ export const MessageList = () => {
         </div>
       )}
 
-      {/* Empty State when Chat has no messages yet */}
-      {activeMessages.length === 0 ? (
+      {/* Loading Shimmer Skeleton when Switching Threads */}
+      {isLoadingThreadHistory && activeMessages.length === 0 ? (
+        <div className="max-w-4xl mx-auto space-y-6 animate-pulse py-4">
+          {/* Skeleton Turn 1 (User) */}
+          <div className="flex gap-3.5 flex-row-reverse max-w-4xl mx-auto items-end">
+            <div className="w-9 h-9 rounded-2xl bg-brand-500/20 dark:bg-brand-500/30 shrink-0" />
+            <div className="flex flex-col items-end w-full max-w-[55%] space-y-1.5">
+              <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+              <div className="h-12 w-full bg-brand-600/30 dark:bg-brand-600/40 rounded-2xl rounded-tr-xs" />
+            </div>
+          </div>
+
+          {/* Skeleton Turn 2 (Assistant) */}
+          <div className="flex gap-3.5 flex-row max-w-4xl mx-auto items-start">
+            <div className="w-9 h-9 rounded-2xl bg-slate-200 dark:bg-dark-card border border-slate-200 dark:border-dark-border shrink-0" />
+            <div className="flex flex-col items-start w-full max-w-[80%] space-y-2">
+              <div className="h-3 w-28 bg-slate-200 dark:bg-dark-card rounded" />
+              <div className="w-full bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl rounded-tl-xs p-4 space-y-2.5 shadow-card">
+                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-11/12" />
+                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-4/5" />
+                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
+                <div className="h-28 bg-slate-100 dark:bg-slate-900/80 rounded-xl border border-slate-200/60 dark:border-slate-800 mt-3" />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : activeMessages.length === 0 ? (
         <div className="max-w-2xl mx-auto my-8 p-6 rounded-2xl bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border shadow-card text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 flex items-center justify-center mx-auto border border-brand-200 dark:border-brand-500/20 shadow-xs">
             <Sparkles className="w-6 h-6" />
@@ -139,6 +192,21 @@ export const MessageList = () => {
               <span className="font-medium text-slate-800 dark:text-slate-200">Thinking...</span>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Floating Scroll to Bottom Button */}
+      {showScrollBottom && (
+        <div className="sticky bottom-1 flex justify-center pointer-events-none z-20">
+          <button
+            type="button"
+            onClick={() => scrollToBottom('smooth')}
+            className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-dark-surface/95 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 border border-slate-200 dark:border-dark-border shadow-elevated text-xs font-semibold backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer animate-in fade-in slide-in-from-bottom-2 duration-150"
+            title="Scroll to latest messages"
+          >
+            <ArrowDown className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+            <span>Scroll to latest</span>
+          </button>
         </div>
       )}
 

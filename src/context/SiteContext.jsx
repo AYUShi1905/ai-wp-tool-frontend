@@ -33,6 +33,7 @@ export const SiteProvider = ({ children }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
+  const [isLoadingThreadHistory, setIsLoadingThreadHistory] = useState(false);
   const [rateLimitCountdown, setRateLimitCountdown] = useState(null);
 
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
@@ -234,6 +235,7 @@ export const SiteProvider = ({ children }) => {
     }
 
     const fetchHistory = async () => {
+      setIsLoadingThreadHistory(true);
       try {
         const historyData = await agentService.getThreadHistory(activeChatId);
         if (historyData && historyData.messages) {
@@ -271,6 +273,8 @@ export const SiteProvider = ({ children }) => {
       } catch (err) {
         // Silently skip if it's a freshly generated local thread not yet stored on server
         console.debug('[Agent API] Thread history not available yet:', err.message);
+      } finally {
+        setIsLoadingThreadHistory(false);
       }
     };
 
@@ -612,7 +616,10 @@ export const SiteProvider = ({ children }) => {
         sender: 'assistant',
         text: errorMsgText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        attachments: []
+        attachments: [],
+        is_error: true,
+        retry_prompt: text || '',
+        retry_attachments: attachments || []
       };
 
       setMessages((prev) => ({
@@ -823,6 +830,7 @@ export const SiteProvider = ({ children }) => {
         isGenerating,
         isDeploying,
         isRevising,
+        isLoadingThreadHistory,
         rateLimitCountdown,
         isAddSiteModalOpen,
         setIsAddSiteModalOpen,
