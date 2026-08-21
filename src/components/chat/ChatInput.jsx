@@ -13,6 +13,7 @@ export const ChatInput = () => {
   const { 
     sendMessage, 
     activeSite, 
+    activeChatId,
     reconnectSite, 
     isGenerating, 
     isDeploying, 
@@ -32,6 +33,25 @@ export const ChatInput = () => {
   const attachMenuRef = useRef(null);
   const textareaRef = useRef(null);
   const containerRef = useRef(null);
+
+  // Auto-focus input when active chat changes or component mounts
+  useEffect(() => {
+    if (activeSite && activeSite.connection_status !== 'disconnected') {
+      const focusTextarea = () => {
+        if (textareaRef.current) {
+          textareaRef.current.focus({ preventScroll: true });
+        }
+      };
+
+      const animFrame = requestAnimationFrame(focusTextarea);
+      const timer = setTimeout(focusTextarea, 80);
+
+      return () => {
+        cancelAnimationFrame(animFrame);
+        clearTimeout(timer);
+      };
+    }
+  }, [activeChatId, activeSite?.id, activeSite?.connection_status]);
 
   // Close attach menu on outside click
   useEffect(() => {
@@ -358,6 +378,7 @@ export const ChatInput = () => {
             {/* Text Area */}
             <textarea
               ref={textareaRef}
+              autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={handleKeyDown}

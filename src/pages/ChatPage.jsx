@@ -12,7 +12,7 @@ export const ChatPage = () => {
     if (chatId && chatId !== activeChatId) {
       selectChat(chatId);
     }
-  }, [chatId]);
+  }, [chatId, activeChatId]);
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50 dark:bg-dark-bg transition-colors duration-150">

@@ -38,6 +38,22 @@ export const SidebarLayout = () => {
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname.startsWith('/chat') || location.pathname === '/';
 
+  const handleStartNewChat = () => {
+    const newId = createNewChat();
+    navigate(newId ? `/chat/${newId}` : '/chat');
+    if (window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const handleSelectChat = (chatId) => {
+    selectChat(chatId);
+    navigate(`/chat/${chatId}`);
+    if (window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+  };
+
   if (!isSidebarOpen) return null;
 
   const isSiteDisconnected = activeSite?.connection_status === 'disconnected';
@@ -71,10 +87,7 @@ export const SidebarLayout = () => {
 
           {/* New Chat Button */}
           <button
-            onClick={() => {
-              const newId = createNewChat();
-              navigate(newId ? `/chat/${newId}` : '/chat');
-            }}
+            onClick={handleStartNewChat}
             disabled={!activeSite || isSiteDisconnected}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -93,10 +106,7 @@ export const SidebarLayout = () => {
             <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-dark-card/20 rounded-xl border border-dashed border-slate-200 dark:border-dark-border mt-2">
               No conversations for this site yet.
               <button
-                onClick={() => {
-                  const newId = createNewChat();
-                  navigate(newId ? `/chat/${newId}` : '/chat');
-                }}
+                onClick={handleStartNewChat}
                 className="mt-2 block mx-auto text-brand-600 dark:text-brand-400 font-semibold hover:underline"
               >
                 + Start New Chat
@@ -109,10 +119,7 @@ export const SidebarLayout = () => {
               return (
                 <div
                   key={chat.id}
-                  onClick={() => {
-                    selectChat(chat.id);
-                    navigate(`/chat/${chat.id}`);
-                  }}
+                  onClick={() => handleSelectChat(chat.id)}
                   className={`group relative w-full flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-all ${
                     isSelected
                       ? 'bg-brand-50 dark:bg-brand-600/15 border border-brand-200 dark:border-brand-500/30 text-brand-950 dark:text-white shadow-xs'
