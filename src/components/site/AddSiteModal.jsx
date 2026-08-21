@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
@@ -665,6 +665,7 @@ export const AddSiteModal = () => {
               <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                 {filteredThemes.map((t) => {
                   const isSelected = targetTheme === t.slug;
+                  const isUninit = t.is_initialized === false;
                   return (
                     <div
                       key={t.slug || t.path}
@@ -680,10 +681,16 @@ export const AddSiteModal = () => {
                           <Palette className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">{t.name || t.slug}</span>
                             {(t.is_active || (activeThemeSlug && t.slug === activeThemeSlug)) && (
                               <span className="text-[9px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-500/30 uppercase">
                                 Active on Server
+                              </span>
+                            )}
+                            {isUninit && (
+                              <span className="text-[9px] bg-amber-50 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-medium px-1.5 py-0.2 rounded border border-amber-200 dark:border-amber-500/30">
+                                Not Initialized
                               </span>
                             )}
                           </div>
@@ -697,6 +704,23 @@ export const AddSiteModal = () => {
                 })}
               </div>
             )}
+
+            {/* Selected Theme Uninitialized Warning */}
+            {(() => {
+              const selectedObj = discoveredThemes.find(t => t.slug === targetTheme);
+              const isUninit = selectedObj && selectedObj.is_initialized === false;
+              if (isUninit) {
+                return (
+                  <div className="mt-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-800 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in duration-150">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold">Theme Not Initialized:</span> This theme has not been initialized yet. Selecting <strong>'{targetTheme}'</strong> will initialize this theme upon first code deployment.
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
           </div>
 
           {/* Confirmed Website URL Summary */}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, Check, Palette, Loader2 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 
-export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
+export const ThemeMismatchModal = ({ isOpen, onClose, site, onSwitchToActive }) => {
   const { updateTargetTheme, showToast } = useSite();
   const [isUpdating, setIsUpdating] = useState(false);
   const [dontAskAgain, setDontAskAgain] = useState(false);
@@ -12,17 +12,23 @@ export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
   }
 
   const handleDismiss = () => {
-    onClose({ dontAskAgain });
+    onClose({ dontAskAgain, action: 'keep' });
   };
 
   const handleSwitchToActiveTheme = async () => {
+    if (onSwitchToActive) {
+      onSwitchToActive(site.active_theme);
+      onClose({ dontAskAgain: false, action: 'switch' });
+      return;
+    }
+
     setIsUpdating(true);
     try {
       await updateTargetTheme(site.id, site.active_theme);
       if (showToast) {
         showToast(`Target theme switched to live active theme: "${site.active_theme}"`, 'success');
       }
-      onClose({ dontAskAgain: false });
+      onClose({ dontAskAgain: false, action: 'switch' });
     } catch (err) {
       if (showToast) {
         showToast(err.message || 'Failed to switch target theme', 'error');
@@ -73,6 +79,16 @@ export const ThemeMismatchModal = ({ isOpen, onClose, site }) => {
               </span>
             </div>
           </div>
+
+          {/* ACF Initialization Notice if theme is not in initialized_themes */}
+          {site.target_theme && Array.isArray(site.initialized_themes) && !site.initialized_themes.includes(site.target_theme) && (
+            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5 shadow-2xs">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Theme Not Initialized:</span> This theme has not been initialized with ACF yet. Switching to this theme will initialize ACF in <strong>'{site.target_theme}'</strong>.
+              </div>
+            </div>
+          )}
 
           {/* Clean Checkbox */}
           <label className="flex items-center gap-2 pt-0.5 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">

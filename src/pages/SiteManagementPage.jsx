@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
-  Plus, Loader2, AlertCircle, HardDrive, Folder, Key, Save, 
+  Plus, Loader2, AlertCircle, AlertTriangle, HardDrive, Folder, Key, Save, 
   Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon,
   Shield, History
 } from 'lucide-react';
@@ -239,12 +239,83 @@ export const SiteManagementPage = () => {
       updateData.password = password;
     }
 
+    // Step 3: Check if selected target theme differs from active server theme (Active vs Target Mismatch)
+    const currentActiveTheme = activeThemeSlug || site?.active_theme;
+    const hasMismatch = (
+      updateData.target_theme &&
+      currentActiveTheme &&
+      updateData.target_theme !== currentActiveTheme
+    );
+
+    if (hasMismatch) {
+      // Show Theme Mismatch Warning first so the user can keep or switch theme before final confirmation
+      setMismatchSite({
+        ...site,
+        ...updateData,
+        target_theme: updateData.target_theme,
+        active_theme: currentActiveTheme,
+        initialized_themes: site?.initialized_themes || []
+      });
+    } else {
+      // No mismatch, proceed directly to Confirm Site Configuration Update modal
+      setActionModal({
+        isOpen: true,
+        actionType: 'edit',
+        targetSite: site,
+        pendingData: updateData
+      });
+    }
+  };
+
+  const handleWarningClose = ({ dontAskAgain = false, action = 'keep' } = {}) => {
+    if (!mismatchSite) return;
+
+    if (dontAskAgain) {
+      try {
+        localStorage.setItem(
+          `theme_warning_ack_${mismatchSite.id}`,
+          JSON.stringify({
+            target_theme: mismatchSite.target_theme,
+            active_theme: mismatchSite.active_theme
+          })
+        );
+      } catch (e) {
+        console.warn('Could not save theme warning acknowledgment:', e);
+      }
+    }
+
+    const finalTheme = (action === 'switch' && mismatchSite.active_theme)
+      ? mismatchSite.active_theme
+      : (selectedTargetTheme || mismatchSite.target_theme);
+
+    const updateData = {
+      name: siteName.trim(),
+      url: siteUrl.trim() || null,
+      host: host.trim(),
+      port: Number(port),
+      username: username.trim(),
+      wp_root_path: wpRootPath.trim(),
+      target_theme: finalTheme || null
+    };
+
+    if (password && password.trim()) {
+      updateData.password = password;
+    }
+
+    const currentSite = mismatchSite;
+    setMismatchSite(null);
+
+    // Trigger "Confirm Site Configuration Update" modal AFTER the warning
     setActionModal({
       isOpen: true,
       actionType: 'edit',
-      targetSite: site,
+      targetSite: currentSite,
       pendingData: updateData
     });
+  };
+
+  const handleWarningSwitchToActive = (activeTheme) => {
+    setSelectedTargetTheme(activeTheme);
   };
 
   const handleTestConnection = async () => {
@@ -895,15 +966,7 @@ export const SiteManagementPage = () => {
                     <select
                       value={selectedTargetTheme}
                       onChange={(e) => {
-                        const newTheme = e.target.value;
-                        setSelectedTargetTheme(newTheme);
-                        if (newTheme && activeThemeSlug && newTheme !== activeThemeSlug) {
-                          setMismatchSite({
-                            ...site,
-                            target_theme: newTheme,
-                            active_theme: activeThemeSlug
-                          });
-                        }
+                        setSelectedTargetTheme(e.target.value);
                       }}
                       className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs cursor-pointer"
                     >
@@ -920,6 +983,22 @@ export const SiteManagementPage = () => {
                         })
                       )}
                     </select>
+
+                    {/* Uninitialized Theme Warning */}
+                    {(() => {
+                      const isInitialized = (site?.initialized_themes || []).includes(selectedTargetTheme);
+                      if (selectedTargetTheme && !isInitialized) {
+                        return (
+                          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-800 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in duration-150">
+                            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                            <div>
+                              <span className="font-bold">Theme Not Initialized:</span> The theme <strong>'{selectedTargetTheme}'</strong> has not been initialized yet on this site. Saving will initialize this theme.
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
 
                   {/* Actions Bar */}
@@ -969,15 +1048,8 @@ export const SiteManagementPage = () => {
       {/* Theme Inactive Warning Pop-up Modal */}
       <ThemeMismatchModal
         isOpen={Boolean(mismatchSite)}
-        onClose={({ dontAskAgain } = {}) => {
-          if (mismatchSite?.active_theme) {
-            const currentSiteInList = sites.find((s) => s.id === mismatchSite.id);
-            if (currentSiteInList?.target_theme) {
-              setSelectedTargetTheme(currentSiteInList.target_theme);
-            }
-          }
-          setMismatchSite(null);
-        }}
+        onClose={handleWarningClose}
+        onSwitchToActive={handleWarningSwitchToActive}
         site={mismatchSite}
       />
     </div>

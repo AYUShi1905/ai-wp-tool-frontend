@@ -1,6 +1,6 @@
 import { 
   Globe, Server, ShieldCheck, Terminal, CheckCircle, 
-  Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, 
+  Trash2, RefreshCw, Palette, Plus, X, Loader2, AlertCircle, AlertTriangle,
   HardDrive, Folder, Key, Save, Search, Hash, Eye, EyeOff, Edit3, ArrowLeft,
   Unlink, Lock
 } from 'lucide-react';
@@ -859,7 +859,7 @@ export const SiteManagementModal = () => {
                         <select
                           value={selectedTargetTheme}
                           onChange={(e) => setSelectedTargetTheme(e.target.value)}
-                          className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                          className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none shadow-xs cursor-pointer"
                         >
                           {themes.length === 0 ? (
                             <option value={site.target_theme || ''}>{site.target_theme || 'Select theme'}</option>
@@ -874,6 +874,22 @@ export const SiteManagementModal = () => {
                             })
                           )}
                         </select>
+
+                        {/* Uninitialized Theme Warning */}
+                        {(() => {
+                          const isInitialized = (site?.initialized_themes || []).includes(selectedTargetTheme);
+                          if (selectedTargetTheme && !isInitialized) {
+                            return (
+                              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-800 dark:text-amber-200 text-xs shadow-2xs animate-in fade-in duration-150">
+                                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <div>
+                                  <span className="font-bold">Theme Not Initialized:</span> The theme <strong>'{selectedTargetTheme}'</strong> has not been initialized yet on this site. Saving will initialize this theme.
+                                </div>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                     </div>
 
