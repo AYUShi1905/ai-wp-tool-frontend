@@ -1,10 +1,19 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
-export const Modal = ({ isOpen, onClose, title, children, icon: Icon }) => {
+export const Modal = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  icon: Icon,
+  closeOnOutsideClick = true,
+  closeOnEsc = true,
+  maxWidth = 'max-w-lg'
+}) => {
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (closeOnEsc && e.key === 'Escape') onClose();
     };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -14,7 +23,7 @@ export const Modal = ({ isOpen, onClose, title, children, icon: Icon }) => {
       document.body.style.overflow = 'unset';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, closeOnEsc]);
 
   if (!isOpen) return null;
 
@@ -23,13 +32,13 @@ export const Modal = ({ isOpen, onClose, title, children, icon: Icon }) => {
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-slate-950/70 dark:bg-slate-950/80 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
+        onClick={closeOnOutsideClick ? onClose : undefined}
       />
 
       {/* Dialog container */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
+      <div className={`relative w-full ${maxWidth} max-h-[90vh] flex flex-col bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50 shrink-0">
           <div className="flex items-center gap-3">
             {Icon && (
               <div className="p-2 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-500/20">
@@ -47,7 +56,7 @@ export const Modal = ({ isOpen, onClose, title, children, icon: Icon }) => {
         </div>
 
         {/* Content Body */}
-        <div className="p-6">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1">
           {children}
         </div>
       </div>

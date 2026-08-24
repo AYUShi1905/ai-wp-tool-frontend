@@ -1,37 +1,57 @@
-import React, { useState } from 'react';
-import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw, AlertTriangle, Key, RotateCcw } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
 
+const DRAFT_STORAGE_KEY = 'add_site_wizard_draft';
+
+const loadSavedDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+};
+
 export const AddSiteModal = () => {
   const { isAddSiteModalOpen, setIsAddSiteModalOpen, addSite } = useSite();
 
+  const savedDraft = loadSavedDraft();
+
   // Wizard Step State (1: Server Credentials & Discovery, 2: Select Project & Discover Themes, 3: Target Theme & Save)
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(savedDraft?.step || 1);
 
   // Step 1 Form Inputs
-  const [host, setHost] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [host, setHost] = useState(savedDraft?.host || '');
+  const [username, setUsername] = useState(savedDraft?.username || '');
+  const [password, setPassword] = useState(savedDraft?.password || '');
   const [showPassword, setShowPassword] = useState(false);
-  const [sshKey, setSshKey] = useState('');
-  const [port, setPort] = useState('');
-  const [authMethod, setAuthMethod] = useState('password'); // 'password' | 'ssh_key'
-
+  const [sshKey, setSshKey] = useState(savedDraft?.sshKey || '');
+  const [port, setPort] = useState(savedDraft?.port || '');
+  const [authMethod, setAuthMethod] = useState(savedDraft?.authMethod || 'password'); // 'password' | 'ssh_key'
 
   // Step 2 Discovered Projects & Selection
-  const [discoveredProjects, setDiscoveredProjects] = useState([]);
-  const [selectedPath, setSelectedPath] = useState('');
-  const [projectSearchQuery, setProjectSearchQuery] = useState('');
+  const [discoveredProjects, setDiscoveredProjects] = useState(savedDraft?.discoveredProjects || []);
+  const [selectedPath, setSelectedPath] = useState(savedDraft?.selectedPath || '');
+  const [projectSearchQuery, setProjectSearchQuery] = useState(savedDraft?.projectSearchQuery || '');
 
   // Step 3 Discovered Themes & Selection
-  const [discoveredThemes, setDiscoveredThemes] = useState([]);
-  const [activeThemeSlug, setActiveThemeSlug] = useState('');
-  const [targetTheme, setTargetTheme] = useState('');
-  const [themeSearchQuery, setThemeSearchQuery] = useState('');
-  const [siteName, setSiteName] = useState('');
-  const [siteUrl, setSiteUrl] = useState('');
+  const [discoveredThemes, setDiscoveredThemes] = useState(savedDraft?.discoveredThemes || []);
+  const [activeThemeSlug, setActiveThemeSlug] = useState(savedDraft?.activeThemeSlug || '');
+  const [targetTheme, setTargetTheme] = useState(savedDraft?.targetTheme || '');
+  const [themeSearchQuery, setThemeSearchQuery] = useState(savedDraft?.themeSearchQuery || '');
+  const [siteName, setSiteName] = useState(savedDraft?.siteName || '');
+  const [siteUrl, setSiteUrl] = useState(savedDraft?.siteUrl || '');
+
+  // ACF Pro State (Step 2.5)
+  const [acfProInstalled, setAcfProInstalled] = useState(savedDraft?.acfProInstalled ?? true);
+  const [acfLicenseKey, setAcfLicenseKey] = useState(savedDraft?.acfLicenseKey || '');
+  const [isSettingUpAcf, setIsSettingUpAcf] = useState(false);
+  const [acfSetupSuccess, setAcfSetupSuccess] = useState('');
+  const [acfSetupError, setAcfSetupError] = useState('');
 
   // Status & Error handling
   const [isLoading, setIsLoading] = useState(false);
@@ -39,7 +59,46 @@ export const AddSiteModal = () => {
   const [isRefreshingProjects, setIsRefreshingProjects] = useState(false);
   const [error, setError] = useState('');
 
+  // Auto-sync draft to sessionStorage whenever inputs change
+  useEffect(() => {
+    const hasData = host || username || password || sshKey || siteUrl || discoveredProjects.length > 0;
+    if (hasData) {
+      try {
+        sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+          step,
+          host,
+          username,
+          password,
+          sshKey,
+          port,
+          authMethod,
+          siteUrl,
+          siteName,
+          discoveredProjects,
+          selectedPath,
+          projectSearchQuery,
+          discoveredThemes,
+          activeThemeSlug,
+          targetTheme,
+          themeSearchQuery,
+          acfProInstalled,
+          acfLicenseKey
+        }));
+      } catch (e) {
+        // Silently catch quota exceeded
+      }
+    }
+  }, [
+    step, host, username, password, sshKey, port, authMethod,
+    siteUrl, siteName, discoveredProjects, selectedPath, projectSearchQuery,
+    discoveredThemes, activeThemeSlug, targetTheme, themeSearchQuery,
+    acfProInstalled, acfLicenseKey
+  ]);
+
   const handleReset = () => {
+    try {
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch (e) {}
     setStep(1);
     setHost('');
     setUsername('');
@@ -55,13 +114,18 @@ export const AddSiteModal = () => {
     setThemeSearchQuery('');
     setSiteName('');
     setSiteUrl('');
+    setAcfProInstalled(true);
+    setAcfLicenseKey('');
+    setIsSettingUpAcf(false);
+    setAcfSetupSuccess('');
+    setAcfSetupError('');
     setError('');
     setIsLoading(false);
   };
 
   const handleClose = () => {
+    // Hide modal while preserving draft state in memory & sessionStorage
     setIsAddSiteModalOpen(false);
-    handleReset();
   };
 
   // STEP 1: Discover Projects
@@ -147,6 +211,12 @@ export const AddSiteModal = () => {
       setDiscoveredThemes(themes);
       setActiveThemeSlug(res.active_theme || '');
 
+      // Check ACF Pro installation status
+      const isAcfInstalled = Boolean(res.acf_pro_installed ?? res.acf_active ?? false);
+      setAcfProInstalled(isAcfInstalled);
+      setAcfSetupSuccess('');
+      setAcfSetupError('');
+
       // Automatically pre-select active theme (is_active === true or matching active_theme), fallback to first
       const activeThemeObj = themes.find(t => t.is_active || (res.active_theme && t.slug === res.active_theme));
       setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
@@ -156,6 +226,38 @@ export const AddSiteModal = () => {
       setError(err.message || 'Failed to discover themes for selected project.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // STEP 2.5: Install & Activate ACF Pro
+  const handleSetupAcfPro = async (e) => {
+    e?.preventDefault();
+    if (!acfLicenseKey || !acfLicenseKey.trim()) {
+      setAcfSetupError('ACF Pro License Key is required');
+      return;
+    }
+
+    setAcfSetupError('');
+    setAcfSetupSuccess('');
+    setIsSettingUpAcf(true);
+
+    try {
+      const res = await siteService.setupAcfPro({
+        host,
+        username,
+        password: authMethod === 'password' ? password : null,
+        ssh_key: authMethod === 'ssh_key' ? sshKey : null,
+        port: port ? Number(port) : null,
+        wp_root_path: selectedPath,
+        license_key: acfLicenseKey.trim()
+      });
+
+      setAcfProInstalled(true);
+      setAcfSetupSuccess(res.message || 'ACF Pro successfully downloaded, deployed, and activated.');
+    } catch (err) {
+      setAcfSetupError(err.message || 'Failed to install and activate ACF Pro.');
+    } finally {
+      setIsSettingUpAcf(false);
     }
   };
 
@@ -179,6 +281,10 @@ export const AddSiteModal = () => {
       const themes = res.themes || [];
       setDiscoveredThemes(themes);
       setActiveThemeSlug(res.active_theme || '');
+
+      if (res.acf_pro_installed !== undefined || res.acf_active !== undefined) {
+        setAcfProInstalled(Boolean(res.acf_pro_installed ?? res.acf_active));
+      }
 
       // Retain current targetTheme if it still exists, else auto pre-select live active theme
       const activeThemeObj = themes.find(t => t.is_active || (res.active_theme && t.slug === res.active_theme));
@@ -245,7 +351,8 @@ export const AddSiteModal = () => {
       });
 
       addSite(newSite);
-      handleClose();
+      handleReset();
+      setIsAddSiteModalOpen(false);
     } catch (err) {
       setError(err.message || 'Failed to save site connection.');
     } finally {
@@ -277,6 +384,8 @@ export const AddSiteModal = () => {
     <Modal
       isOpen={isAddSiteModalOpen}
       onClose={handleClose}
+      closeOnOutsideClick={false}
+      maxWidth="max-w-xl"
       title={
         step === 1 
           ? "Step 1: Connect Remote Server" 
@@ -286,11 +395,25 @@ export const AddSiteModal = () => {
       }
       icon={Globe}
     >
-      {/* 3-Step Wizard Progress Bar */}
-      <div className="flex items-center gap-2 mb-6">
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
-        <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 3 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+      {/* 3-Step Wizard Progress Bar & Reset Action */}
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="flex-1 flex items-center gap-2">
+          <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 1 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+          <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 2 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+          <div className={`flex-1 h-1.5 rounded-full transition-colors ${step >= 3 ? 'bg-brand-600 dark:bg-brand-500' : 'bg-slate-200 dark:bg-dark-border'}`} />
+        </div>
+
+        {(step > 1 || host || username || siteUrl) && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors font-medium cursor-pointer shrink-0"
+            title="Clear saved draft and start over from Step 1"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span>Start Over</span>
+          </button>
+        )}
       </div>
 
       {error && (
@@ -449,7 +572,7 @@ export const AddSiteModal = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-dark-border">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-dark-border sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-white dark:bg-dark-surface z-10 mt-4">
             <button
               type="button"
               onClick={handleClose}
@@ -567,7 +690,7 @@ export const AddSiteModal = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-white dark:bg-dark-surface z-10 mt-4">
             <button
               type="button"
               onClick={() => setStep(1)}
@@ -723,6 +846,80 @@ export const AddSiteModal = () => {
             })()}
           </div>
 
+          {/* ACF Pro Status & Setup Sub-branch */}
+          {acfProInstalled ? (
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl flex items-center justify-between shadow-2xs">
+              <div className="flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>ACF Pro Status:</span>
+              </div>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300 font-mono font-bold px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
+                ✓ ACF Pro Ready
+              </span>
+            </div>
+          ) : (
+            <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3 shadow-2xs">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                    ACF Pro Required
+                  </span>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
+                    ACF Pro is required for dynamic page builder sections. Enter your license key to download and activate it automatically on this WordPress site.
+                  </p>
+                </div>
+              </div>
+
+              {acfSetupError && (
+                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-lg">
+                  {acfSetupError}
+                </div>
+              )}
+
+              {acfSetupSuccess && (
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs rounded-lg flex items-center gap-1.5">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{acfSetupSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <Key className="w-3.5 h-3.5" />
+                  </div>
+                  <input
+                    type="text"
+                    value={acfLicenseKey}
+                    onChange={(e) => setAcfLicenseKey(e.target.value)}
+                    placeholder="Enter ACF Pro License Key..."
+                    className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 font-mono shadow-xs outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSetupAcfPro}
+                  disabled={isSettingUpAcf || !acfLicenseKey.trim()}
+                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 shrink-0 shadow-xs cursor-pointer"
+                >
+                  {isSettingUpAcf ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Installing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Install & Activate ACF Pro</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Confirmed Website URL Summary */}
           <div className="p-3 bg-slate-50 dark:bg-dark-bg/60 border border-slate-200 dark:border-dark-border rounded-xl flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
@@ -746,7 +943,7 @@ export const AddSiteModal = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-white dark:bg-dark-surface z-10 mt-4">
             <button
               type="button"
               onClick={() => setStep(2)}
