@@ -239,19 +239,33 @@ export const SiteProvider = ({ children }) => {
       try {
         const historyData = await agentService.getThreadHistory(activeChatId);
         if (historyData && historyData.messages) {
-          const formattedMessages = historyData.messages.map((m, idx) => ({
-            id: m.id || `hist_${idx}_${Date.now()}`,
-            sender: m.role === 'user' ? 'user' : 'assistant',
-            text: m.content || '',
-            timestamp: m.created_at
-              ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            attachments: [],
-            // Attach staged files and blueprint to the last assistant message if available
-            ...(idx === historyData.messages.length - 1 && historyData.staged_files?.length > 0
-              ? { staged_files: historyData.staged_files, ui_blueprint: historyData.ui_blueprint }
-              : {})
-          }));
+          const firstAssistantIdx = historyData.messages.findIndex((m) => m.role === 'assistant');
+          const lastAssistantIdx = historyData.messages.map((m) => m.role).lastIndexOf('assistant');
+          const resolvedHistoryStatus = historyData.status || (historyData.staged_files?.length > 0 ? 'interrupted' : 'conversational');
+
+          const formattedMessages = historyData.messages.map((m, idx) => {
+            const isLastAssistant = idx === lastAssistantIdx;
+            const stagedFiles = m.staged_files || (isLastAssistant && historyData.staged_files?.length > 0 ? historyData.staged_files : []);
+            const msgStatus = m.status || (isLastAssistant ? resolvedHistoryStatus : null);
+            const filesWritten = m.files_written || (isLastAssistant ? historyData.files_written || [] : []);
+            const backupJobId = m.backup_job_id || (isLastAssistant ? historyData.backup_job_id || null : null);
+
+            return {
+              id: m.id || `hist_${idx}_${Date.now()}`,
+              sender: m.role === 'user' ? 'user' : 'assistant',
+              text: m.content || '',
+              timestamp: m.created_at
+                ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              attachments: [],
+              staged_files: stagedFiles,
+              status: msgStatus,
+              files_written: filesWritten,
+              backup_job_id: backupJobId,
+              // Attach blueprint ONLY to the message that has it or the initial assistant message from /chat
+              ui_blueprint: m.ui_blueprint || (idx === firstAssistantIdx ? historyData.ui_blueprint || null : null)
+            };
+          });
 
           setMessages((prev) => ({
             ...prev,
@@ -261,11 +275,11 @@ export const SiteProvider = ({ children }) => {
           setThreadStates((prev) => ({
             ...prev,
             [activeChatId]: {
-              status: historyData.status || 'conversational',
+              status: resolvedHistoryStatus,
               uiBlueprint: historyData.ui_blueprint || null,
               stagedFiles: historyData.staged_files || [],
-              backupJobId: null,
-              filesWritten: [],
+              backupJobId: historyData.backup_job_id || null,
+              filesWritten: historyData.files_written || [],
               latestMessage: historyData.messages[historyData.messages.length - 1]?.content || ''
             }
           }));
@@ -552,13 +566,15 @@ export const SiteProvider = ({ children }) => {
         imageUrl: imageUrl
       });
 
-      const {
-        status = 'conversational',
-        latest_message = '',
-        ui_blueprint = null,
-        staged_files = [],
-        title
-      } = response;
+      const rawStatus = response?.status;
+      const latest_message = response?.latest_message || response?.message || '';
+      const ui_blueprint = response?.ui_blueprint || response?.blueprint || null;
+      const staged_files = response?.staged_files || response?.files || [];
+      const title = response?.title;
+
+      const status = rawStatus === 'completed'
+        ? 'completed'
+        : (rawStatus === 'interrupted' || (staged_files && staged_files.length > 0) ? 'interrupted' : (rawStatus || 'conversational'));
 
       // 2. Append Assistant Response to Chat Transcript
       const aiMsg = {
@@ -780,12 +796,13 @@ export const SiteProvider = ({ children }) => {
     setIsRevising(true);
 
     try {
-      const response = await agentService.requestRevision(activeChatId, activeSiteId, feedbackText);
-      const {
-        status = 'interrupted',
-        latest_message = '',
-        staged_files = []
-      } = response;
+      const rawStatus = response?.status;
+      const latest_message = response?.latest_message || response?.message || '';
+      const staged_files = response?.staged_files || response?.files || [];
+
+      const status = rawStatus === 'completed'
+        ? 'completed'
+        : (rawStatus === 'interrupted' || (staged_files && staged_files.length > 0) ? 'interrupted' : (rawStatus || 'interrupted'));
 
       // Update Thread State
       setThreadStates((prev) => ({

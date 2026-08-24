@@ -26,7 +26,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
 
   const isUser = message.sender === 'user';
   const stagedFiles = message.staged_files || (isLatestAssistant ? activeThreadState?.stagedFiles : null) || [];
-  const uiBlueprint = message.ui_blueprint || (isLatestAssistant ? activeThreadState?.uiBlueprint : null) || null;
+  const uiBlueprint = message.ui_blueprint || null;
   const status = message.status || (isLatestAssistant ? activeThreadState?.status : null) || null;
   const filesWritten = message.files_written || (isLatestAssistant ? activeThreadState?.filesWritten : []) || [];
   const backupJobId = message.backup_job_id || (isLatestAssistant ? activeThreadState?.backupJobId : null) || null;
@@ -165,7 +165,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
           {/* HITL Approval Gate (inside bubble) */}
           {isLatestAssistant && status === 'interrupted' && (
             <ActionGate
-              status={status}
+              status="interrupted"
               onApprove={approveStagedCode}
               onRequestRevision={submitRevisionFeedback}
               isDeploying={isDeploying}
