@@ -33,7 +33,7 @@ export const siteService = {
   },
 
   // Step 2.5: POST /api/v1/sites/setup-acf-pro
-  setupAcfPro: async ({ host, username, password, ssh_key, port, wp_root_path, license_key }) => {
+  setupAcfPro: async ({ host, username, password, ssh_key, port, wp_root_path, url, license_key }) => {
     if (!license_key || !license_key.trim()) {
       throw new Error("License key is required to install and activate ACF Pro");
     }
@@ -46,6 +46,7 @@ export const siteService = {
         ssh_key: ssh_key || null,
         port: port ? Number(port) : null,
         wp_root_path,
+        url: url || null,
         license_key: license_key.trim()
       })
     });

@@ -467,6 +467,9 @@ export const SiteProvider = ({ children }) => {
     try {
       localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
     } catch (e) {}
+    try {
+      sessionStorage.removeItem('add_site_wizard_draft');
+    } catch (e) {}
 
     setSites((prev) => prev.filter((s) => s.id !== siteId));
     setChats((prev) => prev.filter((c) => c.siteId !== siteId));

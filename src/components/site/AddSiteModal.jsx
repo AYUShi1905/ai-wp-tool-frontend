@@ -46,8 +46,8 @@ export const AddSiteModal = () => {
   const [siteName, setSiteName] = useState(savedDraft?.siteName || '');
   const [siteUrl, setSiteUrl] = useState(savedDraft?.siteUrl || '');
 
-  // ACF Pro State (Step 2.5)
-  const [acfProInstalled, setAcfProInstalled] = useState(savedDraft?.acfProInstalled ?? true);
+  // ACF Pro State (Step 2 Gated Verification)
+  const [acfProInstalled, setAcfProInstalled] = useState(savedDraft?.acfProInstalled ?? null);
   const [acfLicenseKey, setAcfLicenseKey] = useState(savedDraft?.acfLicenseKey || '');
   const [isSettingUpAcf, setIsSettingUpAcf] = useState(false);
   const [acfSetupSuccess, setAcfSetupSuccess] = useState('');
@@ -59,9 +59,10 @@ export const AddSiteModal = () => {
   const [isRefreshingProjects, setIsRefreshingProjects] = useState(false);
   const [error, setError] = useState('');
 
-  // Auto-sync draft to sessionStorage whenever inputs change
+  // Auto-sync draft to sessionStorage whenever inputs change while modal is open
   useEffect(() => {
-    const hasData = host || username || password || sshKey || siteUrl || discoveredProjects.length > 0;
+    if (!isAddSiteModalOpen) return;
+    const hasData = Boolean(host || username || password || sshKey || siteUrl || discoveredProjects.length > 0);
     if (hasData) {
       try {
         sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
@@ -87,8 +88,13 @@ export const AddSiteModal = () => {
       } catch (e) {
         // Silently catch quota exceeded
       }
+    } else {
+      try {
+        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch (e) {}
     }
   }, [
+    isAddSiteModalOpen,
     step, host, username, password, sshKey, port, authMethod,
     siteUrl, siteName, discoveredProjects, selectedPath, projectSearchQuery,
     discoveredThemes, activeThemeSlug, targetTheme, themeSearchQuery,
@@ -105,6 +111,7 @@ export const AddSiteModal = () => {
     setPassword('');
     setSshKey('');
     setPort('');
+    setAuthMethod('password');
     setDiscoveredProjects([]);
     setSelectedPath('');
     setProjectSearchQuery('');
@@ -114,7 +121,7 @@ export const AddSiteModal = () => {
     setThemeSearchQuery('');
     setSiteName('');
     setSiteUrl('');
-    setAcfProInstalled(true);
+    setAcfProInstalled(null);
     setAcfLicenseKey('');
     setIsSettingUpAcf(false);
     setAcfSetupSuccess('');
@@ -122,6 +129,37 @@ export const AddSiteModal = () => {
     setError('');
     setIsLoading(false);
   };
+
+  // Sync state from draft or reset when modal opens
+  useEffect(() => {
+    if (isAddSiteModalOpen) {
+      const draft = loadSavedDraft();
+      if (draft) {
+        setStep(draft.step || 1);
+        setHost(draft.host || '');
+        setUsername(draft.username || '');
+        setPassword(draft.password || '');
+        setSshKey(draft.sshKey || '');
+        setPort(draft.port || '');
+        setAuthMethod(draft.authMethod || 'password');
+        setDiscoveredProjects(draft.discoveredProjects || []);
+        setSelectedPath(draft.selectedPath || '');
+        setProjectSearchQuery(draft.projectSearchQuery || '');
+        setDiscoveredThemes(draft.discoveredThemes || []);
+        setActiveThemeSlug(draft.activeThemeSlug || '');
+        setTargetTheme(draft.targetTheme || '');
+        setThemeSearchQuery(draft.themeSearchQuery || '');
+        setSiteName(draft.siteName || '');
+        setSiteUrl(draft.siteUrl || '');
+        setAcfProInstalled(draft.acfProInstalled ?? null);
+        setAcfLicenseKey(draft.acfLicenseKey || '');
+      } else {
+        handleReset();
+      }
+      setError('');
+      setIsLoading(false);
+    }
+  }, [isAddSiteModalOpen]);
 
   const handleClose = () => {
     // Hide modal while preserving draft state in memory & sessionStorage
@@ -172,8 +210,8 @@ export const AddSiteModal = () => {
 
       if (res.discovered_projects && res.discovered_projects.length > 0) {
         setDiscoveredProjects(res.discovered_projects);
-        setSelectedPath(res.discovered_projects[0].path);
-        setSiteName(res.discovered_projects[0].folder_name);
+        setSelectedPath('');
+        setAcfProInstalled(null);
         setStep(2);
       } else {
         setError('No WordPress installations (wp-config.php) found on this remote host.');
@@ -185,11 +223,17 @@ export const AddSiteModal = () => {
     }
   };
 
-  // STEP 2: Discover Themes for Selected Project
+  // STEP 2: Discover Themes & Verify ACF Pro for Selected Project
   const handleDiscoverThemes = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!selectedPath) {
       setError('Please select a discovered WordPress project directory');
+      return;
+    }
+
+    // If ACF Pro was already verified and themes are loaded, proceed to Step 3
+    if (acfProInstalled === true && discoveredThemes.length > 0) {
+      setStep(3);
       return;
     }
 
@@ -221,7 +265,10 @@ export const AddSiteModal = () => {
       const activeThemeObj = themes.find(t => t.is_active || (res.active_theme && t.slug === res.active_theme));
       setTargetTheme(activeThemeObj ? activeThemeObj.slug : (themes[0]?.slug || ''));
 
-      setStep(3);
+      // GATE: Only advance to Step 3 if ACF Pro is installed and verified
+      if (isAcfInstalled) {
+        setStep(3);
+      }
     } catch (err) {
       setError(err.message || 'Failed to discover themes for selected project.');
     } finally {
@@ -249,6 +296,7 @@ export const AddSiteModal = () => {
         ssh_key: authMethod === 'ssh_key' ? sshKey : null,
         port: port ? Number(port) : null,
         wp_root_path: selectedPath,
+        url: siteUrl.trim(),
         license_key: acfLicenseKey.trim()
       });
 
@@ -317,8 +365,8 @@ export const AddSiteModal = () => {
       if (res.discovered_projects && res.discovered_projects.length > 0) {
         setDiscoveredProjects(res.discovered_projects);
         if (!res.discovered_projects.some(p => p.path === selectedPath)) {
-          setSelectedPath(res.discovered_projects[0].path);
-          if (!siteName) setSiteName(res.discovered_projects[0].folder_name);
+          setSelectedPath('');
+          setAcfProInstalled(null);
         }
       } else {
         setError('No WordPress installations (wp-config.php) found on this remote host.');
@@ -333,6 +381,11 @@ export const AddSiteModal = () => {
   // STEP 3: Confirm & Save Site
   const handleConfirmSave = async (e) => {
     e.preventDefault();
+
+    if (!acfProInstalled) {
+      setError('ACF Pro verification is mandatory before saving the site.');
+      return;
+    }
 
     setError('');
     setIsLoading(true);
@@ -390,7 +443,7 @@ export const AddSiteModal = () => {
         step === 1 
           ? "Step 1: Connect Remote Server" 
           : step === 2 
-            ? "Step 2: Pick WordPress Installation" 
+            ? "Step 2: Pick WordPress Installation & Verify ACF Pro" 
             : "Step 3: Select Target Theme & Confirm"
       }
       icon={Globe}
@@ -601,7 +654,7 @@ export const AddSiteModal = () => {
         </form>
       )}
 
-      {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & DISCOVER THEMES */}
+      {/* STEP 2 FORM: SELECT DISCOVERED PROJECT & VERIFY ACF PRO */}
       {step === 2 && (
         <form onSubmit={handleDiscoverThemes} className="space-y-4">
           <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-3 flex items-center justify-between">
@@ -663,8 +716,13 @@ export const AddSiteModal = () => {
                     <div
                       key={proj.path}
                       onClick={() => {
-                        setSelectedPath(proj.path);
-                        if (!siteName) setSiteName(proj.folder_name);
+                        if (selectedPath !== proj.path) {
+                          setSelectedPath(proj.path);
+                          setAcfProInstalled(null);
+                          setAcfSetupSuccess('');
+                          setAcfSetupError('');
+                          if (!siteName) setSiteName(proj.folder_name);
+                        }
                       }}
                       className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs ${
                         isSelected
@@ -690,6 +748,82 @@ export const AddSiteModal = () => {
             </div>
           </div>
 
+          {/* ACF Pro Verification & Setup Gate (Step 2) */}
+          {acfProInstalled === true && (
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl flex items-center justify-between shadow-2xs animate-in fade-in duration-150">
+              <div className="flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>ACF Pro Status:</span>
+              </div>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300 font-mono font-bold px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
+                ✓ ACF Pro Verified & Ready
+              </span>
+            </div>
+          )}
+
+          {acfProInstalled === false && (
+            <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3 shadow-2xs animate-in fade-in duration-150">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                    ACF Pro Required (Mandatory)
+                  </span>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
+                    ACF Pro is mandatory for dynamic page builder sections. Enter your license key to download and activate it before proceeding to theme selection.
+                  </p>
+                </div>
+              </div>
+
+              {acfSetupError && (
+                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-lg">
+                  {acfSetupError}
+                </div>
+              )}
+
+              {acfSetupSuccess && (
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs rounded-lg flex items-center gap-1.5">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{acfSetupSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <Key className="w-3.5 h-3.5" />
+                  </div>
+                  <input
+                    type="text"
+                    value={acfLicenseKey}
+                    onChange={(e) => setAcfLicenseKey(e.target.value)}
+                    placeholder="Enter ACF Pro License Key..."
+                    className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 font-mono shadow-xs outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSetupAcfPro}
+                  disabled={isSettingUpAcf || !acfLicenseKey.trim()}
+                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 shrink-0 shadow-xs cursor-pointer"
+                >
+                  {isSettingUpAcf ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Installing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Install & Activate ACF Pro</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-dark-border sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-white dark:bg-dark-surface z-10 mt-4">
             <button
               type="button"
@@ -702,17 +836,39 @@ export const AddSiteModal = () => {
 
             <button
               type="submit"
-              disabled={isLoading || !selectedPath}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
+              disabled={isLoading || !selectedPath || acfProInstalled === false || isSettingUpAcf}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              title={
+                !selectedPath
+                  ? "Select a WordPress project above to proceed"
+                  : acfProInstalled === false
+                  ? "ACF Pro must be installed and verified before proceeding"
+                  : ""
+              }
             >
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Scanning Themes...</span>
+                  <span>Scanning Themes & ACF...</span>
+                </>
+              ) : !selectedPath ? (
+                <>
+                  <Folder className="w-3.5 h-3.5" />
+                  <span>Select a Project Above</span>
+                </>
+              ) : acfProInstalled === false ? (
+                <>
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Proceed to Theme Selection</span>
+                </>
+              ) : acfProInstalled === true ? (
+                <>
+                  <span>Proceed to Theme Selection</span>
+                  <ArrowRight className="w-4 h-4" />
                 </>
               ) : (
                 <>
-                  <span>Discover Themes</span>
+                  <span>Discover Themes & Verify</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -846,79 +1002,16 @@ export const AddSiteModal = () => {
             })()}
           </div>
 
-          {/* ACF Pro Status & Setup Sub-branch */}
-          {acfProInstalled ? (
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl flex items-center justify-between shadow-2xs">
-              <div className="flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
-                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>ACF Pro Status:</span>
-              </div>
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300 font-mono font-bold px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
-                ✓ ACF Pro Ready
-              </span>
+          {/* Verified ACF Pro Ready Indicator (Step 3) */}
+          <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl flex items-center justify-between shadow-2xs">
+            <div className="flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>ACF Pro Status:</span>
             </div>
-          ) : (
-            <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3 shadow-2xs">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                    ACF Pro Required
-                  </span>
-                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
-                    ACF Pro is required for dynamic page builder sections. Enter your license key to download and activate it automatically on this WordPress site.
-                  </p>
-                </div>
-              </div>
-
-              {acfSetupError && (
-                <div className="p-2.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-lg">
-                  {acfSetupError}
-                </div>
-              )}
-
-              {acfSetupSuccess && (
-                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs rounded-lg flex items-center gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>{acfSetupSuccess}</span>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="relative flex-1">
-                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
-                    <Key className="w-3.5 h-3.5" />
-                  </div>
-                  <input
-                    type="text"
-                    value={acfLicenseKey}
-                    onChange={(e) => setAcfLicenseKey(e.target.value)}
-                    placeholder="Enter ACF Pro License Key..."
-                    className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 font-mono shadow-xs outline-none"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleSetupAcfPro}
-                  disabled={isSettingUpAcf || !acfLicenseKey.trim()}
-                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 shrink-0 shadow-xs cursor-pointer"
-                >
-                  {isSettingUpAcf ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Installing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Install & Activate ACF Pro</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
+            <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300 font-mono font-bold px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-500/30">
+              ✓ ACF Pro Verified & Ready
+            </span>
+          </div>
 
           {/* Confirmed Website URL Summary */}
           <div className="p-3 bg-slate-50 dark:bg-dark-bg/60 border border-slate-200 dark:border-dark-border rounded-xl flex items-center justify-between text-xs">
@@ -955,7 +1048,7 @@ export const AddSiteModal = () => {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !acfProInstalled}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs transition-all disabled:opacity-50"
             >
               {isLoading ? (
