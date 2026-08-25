@@ -399,6 +399,7 @@ export const SiteProvider = ({ children }) => {
       updated = { ...siteData, ...(res || {}) };
     } catch (err) {
       console.warn('Backend update failed, saved locally:', err.message);
+      showToast(err.message || 'Failed to sync site updates to backend', 'error');
     }
 
     if (siteData.target_theme) {
@@ -409,6 +410,7 @@ export const SiteProvider = ({ children }) => {
         }
       } catch (err) {
         console.warn('Backend theme update failed:', err.message);
+        showToast(err.message || 'Failed to sync target theme to backend', 'error');
       }
     }
 
@@ -799,6 +801,7 @@ export const SiteProvider = ({ children }) => {
     setIsRevising(true);
 
     try {
+      const response = await agentService.requestRevision(activeChatId, activeSiteId, feedbackText.trim());
       const rawStatus = response?.status;
       const latest_message = response?.latest_message || response?.message || '';
       const staged_files = response?.staged_files || response?.files || [];
@@ -832,6 +835,20 @@ export const SiteProvider = ({ children }) => {
         ...prev,
         [activeChatId]: [...(prev[activeChatId] || []), aiRevisedMsg]
       }));
+
+      // Update chat item in sidebar
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? {
+                ...c,
+                status: status,
+                lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || c.lastMessage,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              }
+            : c
+        )
+      );
 
       showToast('Revised code generated! Check staged files.', 'info');
     } catch (err) {

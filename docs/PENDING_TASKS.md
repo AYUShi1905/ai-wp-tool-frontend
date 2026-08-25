@@ -6,7 +6,7 @@ Track and check off pending fixes, backend alignments, and upcoming frontend tas
 
 ## 📋 Backend Integration & Bugfix Checklist
 
-- [ ] **1. `SiteContext.jsx` - Wire up `submitRevisionFeedback` API Call**
+- [x] **1. `SiteContext.jsx` - Wire up `submitRevisionFeedback` API Call**
   - **File:** `src/context/SiteContext.jsx`
   - **Function:** `submitRevisionFeedback` (~line 802)
   - **Details:** `response?.status` is referenced directly without executing the API call first.
@@ -17,12 +17,12 @@ Track and check off pending fixes, backend alignments, and upcoming frontend tas
     Add right above `const rawStatus = response?.status;`.
   - **Target Endpoint:** `POST /api/v1/agent/threads/{thread_id}/resume` with `{ site_id, action: "feedback", feedback: "..." }`.
 
-- [ ] **2. `SiteManagementPage.jsx` - Eliminate Redundant Sequential API Calls**
+- [x] **2. `SiteManagementPage.jsx` - Eliminate Redundant Sequential API Calls**
   - **File:** `src/pages/SiteManagementPage.jsx` (lines 359–363)
   - **Details:** `handleConfirmAction` executes `siteService.updateSite` + `siteService.setTargetTheme` and then immediately calls `updateSite()` from `SiteContext` which repeats both calls.
   - **Action Required:** Remove direct `siteService` calls in `handleConfirmAction` and rely solely on `await updateSite(targetId, updateData)`.
 
-- [ ] **3. `SiteContext.jsx` - Enhance `updateSite` Backend Failure Notification**
+- [x] **3. `SiteContext.jsx` - Enhance `updateSite` Backend Failure Notification**
   - **File:** `src/context/SiteContext.jsx` (line 401)
   - **Details:** If `siteService.updateSite` fails on the backend, it currently catches silently and only logs to console, leaving the user unaware of remote synchronization failures.
   - **Action Required:** Propagate error or trigger `showToast(err.message || 'Failed to sync site updates to backend', 'error')`.
