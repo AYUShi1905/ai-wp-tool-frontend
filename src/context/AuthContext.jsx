@@ -8,13 +8,22 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState(null);
+  const [toasts, setToasts] = useState([]);
 
   const showToast = (message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
+    if (!message) return;
+    const toastId = Date.now() + Math.random().toString(36).substring(2, 6);
+    const newToast = { id: toastId, message, type };
+
+    setToasts((prev) => [...prev.slice(-2), newToast]);
+
     setTimeout(() => {
-      setToast(null);
+      setToasts((prev) => prev.filter((t) => t.id !== toastId));
     }, 3500);
+  };
+
+  const removeToast = (id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
   // Check token in localStorage on mount. ZERO API calls made if no token exists!
@@ -113,7 +122,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, updateProfile, showToast }}>
       {children}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toasts={toasts} onClose={removeToast} />
     </AuthContext.Provider>
   );
 

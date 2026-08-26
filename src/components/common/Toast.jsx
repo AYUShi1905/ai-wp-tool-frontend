@@ -1,10 +1,9 @@
 import React from 'react';
 import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
 
-export const Toast = ({ toast, onClose }) => {
-  if (!toast) return null;
-
-  const { message, type = 'success' } = toast;
+export const Toast = ({ toast, toasts, onClose }) => {
+  const items = Array.isArray(toasts) ? toasts : toast ? [toast] : [];
+  if (items.length === 0) return null;
 
   const icons = {
     success: <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />,
@@ -19,17 +18,30 @@ export const Toast = ({ toast, onClose }) => {
   };
 
   return (
-    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-top-5 duration-200">
-      <div className={`flex items-center gap-3 px-5 py-3 rounded-2xl border backdrop-blur-md ${borders[type] || borders.success}`}>
-        {icons[type] || icons.success}
-        <span className="text-xs font-semibold leading-snug tracking-wide">{message}</span>
-        <button
-          onClick={onClose}
-          className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition-colors ml-2 shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2.5 pointer-events-none max-w-md w-full px-4">
+      {items.map((item) => {
+        const { id, message, type = 'success' } = item;
+        return (
+          <div
+            key={id || message}
+            className={`pointer-events-auto flex items-center gap-3 px-5 py-3 rounded-2xl border backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-4 duration-200 shadow-elevated w-auto max-w-full ${
+              borders[type] || borders.success
+            }`}
+          >
+            {icons[type] || icons.success}
+            <span className="text-xs font-semibold leading-snug tracking-wide truncate sm:whitespace-normal">
+              {message}
+            </span>
+            <button
+              onClick={() => onClose && onClose(id)}
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition-colors ml-2 shrink-0 cursor-pointer"
+              title="Dismiss"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 };

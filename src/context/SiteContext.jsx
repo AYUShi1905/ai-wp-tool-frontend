@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
-import { Toast } from '../components/common/Toast';
 
 const SiteContext = createContext();
 
@@ -19,7 +18,7 @@ export const generateUUID = () => {
 };
 
 export const SiteProvider = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, showToast: authShowToast } = useAuth();
   const [activeView, setActiveView] = useState('chat'); // 'chat' | 'sites' | 'profile'
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
@@ -40,7 +39,6 @@ export const SiteProvider = ({ children }) => {
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [toast, setToast] = useState(null);
 
   const updateChatDraft = useCallback((chatId, draftData) => {
     if (!chatId) return;
@@ -73,11 +71,10 @@ export const SiteProvider = ({ children }) => {
   };
 
   const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
-    setTimeout(() => {
-      setToast(null);
-    }, 3500);
-  }, []);
+    if (authShowToast) {
+      authShowToast(message, type);
+    }
+  }, [authShowToast]);
 
   const [disconnectedSiteIds, setDisconnectedSiteIds] = useState(() => {
     try {
@@ -952,7 +949,6 @@ export const SiteProvider = ({ children }) => {
       }}
     >
       {children}
-      <Toast toast={toast} onClose={() => setToast(null)} />
     </SiteContext.Provider>
   );
 };
