@@ -29,6 +29,7 @@ export const SiteProvider = ({ children }) => {
   
   const [messages, setMessages] = useState({});
   const [threadStates, setThreadStates] = useState({}); // { [threadId]: { status, uiBlueprint, stagedFiles, backupJobId, filesWritten, latestMessage } }
+  const [chatDrafts, setChatDrafts] = useState({}); // { [threadId]: { text: string, attachments: Array } }
   
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
@@ -40,6 +41,32 @@ export const SiteProvider = ({ children }) => {
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [toast, setToast] = useState(null);
+
+  const updateChatDraft = useCallback((chatId, draftData) => {
+    if (!chatId) return;
+    setChatDrafts((prev) => ({
+      ...prev,
+      [chatId]: {
+        text: draftData?.text ?? prev[chatId]?.text ?? '',
+        attachments: draftData?.attachments ?? prev[chatId]?.attachments ?? []
+      }
+    }));
+  }, []);
+
+  const getChatDraft = useCallback((chatId) => {
+    if (!chatId) return { text: '', attachments: [] };
+    return chatDrafts[chatId] || { text: '', attachments: [] };
+  }, [chatDrafts]);
+
+  const clearChatDraft = useCallback((chatId) => {
+    if (!chatId) return;
+    setChatDrafts((prev) => {
+      if (!prev[chatId]) return prev;
+      const next = { ...prev };
+      delete next[chatId];
+      return next;
+    });
+  }, []);
 
   const navigateTo = (viewName) => {
     setActiveView(viewName);
@@ -376,6 +403,11 @@ export const SiteProvider = ({ children }) => {
       delete updated[chatId];
       return updated;
     });
+    setChatDrafts((prev) => {
+      const updated = { ...prev };
+      delete updated[chatId];
+      return updated;
+    });
 
     if (activeChatId === chatId) {
       const remainingForSite = chats.filter((c) => c.id !== chatId && c.siteId === targetSiteId);
@@ -535,6 +567,9 @@ export const SiteProvider = ({ children }) => {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       attachments: attachments
     };
+
+    // Clean up draft for this thread
+    clearChatDraft(targetThreadId);
 
     setMessages((prev) => ({
       ...prev,
@@ -901,7 +936,11 @@ export const SiteProvider = ({ children }) => {
         approveStagedCode,
         updateStagedFileContent,
         submitRevisionFeedback,
-        showToast
+        showToast,
+        chatDrafts,
+        updateChatDraft,
+        getChatDraft,
+        clearChatDraft
       }}
     >
       {children}

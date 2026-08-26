@@ -13,13 +13,16 @@ export const ChatInput = () => {
   const { 
     sendMessage, 
     activeSite, 
-    activeChatId,
+    activeChatId, 
     reconnectSite, 
     isGenerating, 
     isDeploying, 
-    isRevising,
-    rateLimitCountdown,
-    showToast
+    isRevising, 
+    rateLimitCountdown, 
+    showToast,
+    chatDrafts,
+    updateChatDraft,
+    clearChatDraft
   } = useSite();
   
   const [text, setText] = useState('');
@@ -33,6 +36,18 @@ export const ChatInput = () => {
   const attachMenuRef = useRef(null);
   const textareaRef = useRef(null);
   const containerRef = useRef(null);
+
+  // Sync draft state from SiteContext when activeChatId changes or component mounts
+  useEffect(() => {
+    if (activeChatId) {
+      const currentDraft = chatDrafts[activeChatId];
+      setText(currentDraft?.text || '');
+      setAttachments(currentDraft?.attachments || []);
+    } else {
+      setText('');
+      setAttachments([]);
+    }
+  }, [activeChatId]);
 
   // Auto-focus input when active chat changes or component mounts
   useEffect(() => {
@@ -90,14 +105,19 @@ export const ChatInput = () => {
     }
 
     const newAttachment = createAttachmentFromFile(file, source);
-    setAttachments([newAttachment]);
+    const updatedAttachments = [newAttachment];
+    setAttachments(updatedAttachments);
+
+    if (activeChatId) {
+      updateChatDraft(activeChatId, { text, attachments: updatedAttachments });
+    }
     
     if (attachments.length > 0 && showToast) {
       showToast('Replaced image with new attachment', 'info');
     }
     setIsAttachMenuOpen(false);
     textareaRef.current?.focus();
-  }, [attachments.length, showToast]);
+  }, [activeChatId, text, attachments.length, updateChatDraft, showToast]);
 
   // Window & Input paste event listener for clipboard image attachment
   useEffect(() => {
@@ -138,11 +158,27 @@ export const ChatInput = () => {
       previewUrl: url
     };
 
-    setAttachments([newAttachment]);
+    const updatedAttachments = [newAttachment];
+    setAttachments(updatedAttachments);
+    if (activeChatId) {
+      updateChatDraft(activeChatId, { text, attachments: updatedAttachments });
+    }
   };
 
   const removeAttachment = (indexToRemove) => {
-    setAttachments((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+    const updated = attachments.filter((_, idx) => idx !== indexToRemove);
+    setAttachments(updated);
+    if (activeChatId) {
+      updateChatDraft(activeChatId, { text, attachments: updated });
+    }
+  };
+
+  const handleTextChange = (e) => {
+    const newText = e.target.value;
+    setText(newText);
+    if (activeChatId) {
+      updateChatDraft(activeChatId, { text: newText, attachments });
+    }
   };
 
   const handleDragEnter = (e) => {
@@ -196,7 +232,11 @@ export const ChatInput = () => {
     if (isDisconnected || isBusy || isRateLimited) return;
     if (!text.trim() && attachments.length === 0) return;
 
+    const currentChatId = activeChatId;
     sendMessage(text, attachments);
+    if (currentChatId) {
+      clearChatDraft(currentChatId);
+    }
     setText('');
     setAttachments([]);
     if (textareaRef.current) {
@@ -380,7 +420,7 @@ export const ChatInput = () => {
               ref={textareaRef}
               autoFocus
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={handleTextChange}
               onKeyDown={handleKeyDown}
               placeholder={
                 !activeSite 
