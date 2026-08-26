@@ -97,6 +97,3 @@ export const ChatLayout = () => {
   );
 };
 
-// Also export as AppLayout for backwards compatibility
-export const AppLayout = ChatLayout;
-

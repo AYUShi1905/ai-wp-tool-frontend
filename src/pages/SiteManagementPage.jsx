@@ -3,8 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, AlertTriangle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon,
-  Shield, History
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
