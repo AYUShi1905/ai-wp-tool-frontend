@@ -40,35 +40,35 @@ export const SiteActionConfirmModal = ({
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden transform transition-all animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-md bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden transform transition-all animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
         
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-4 border-b shrink-0 ${
+        <div className={`flex items-center justify-between px-5 py-3.5 border-b shrink-0 ${
           isDisconnect 
             ? 'bg-amber-50/80 dark:bg-amber-500/10 border-amber-200 dark:border-dark-border' 
             : isDelete
             ? 'bg-red-50/80 dark:bg-red-500/10 border-red-200 dark:border-dark-border'
             : 'bg-brand-50/80 dark:bg-brand-500/10 border-brand-200 dark:border-dark-border'
         }`}>
-          <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl border ${
+          <div className="flex items-center gap-2.5">
+            <div className={`p-2 rounded-xl border ${
               isDisconnect 
                 ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30' 
                 : isDelete
                 ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-500/20 dark:text-red-400 dark:border-red-500/30'
                 : 'bg-brand-100 text-brand-700 border-brand-200 dark:bg-brand-500/20 dark:text-brand-300 dark:border-brand-500/30'
             }`}>
-              {isDisconnect && <Unlink className="w-5 h-5" />}
-              {isDelete && <Trash2 className="w-5 h-5" />}
-              {isEdit && <Edit3 className="w-5 h-5" />}
+              {isDisconnect && <Unlink className="w-4 h-4" />}
+              {isDelete && <Trash2 className="w-4 h-4" />}
+              {isEdit && <Edit3 className="w-4 h-4" />}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                {isDisconnect && 'Disconnect Site from Dashboard'}
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                {isDisconnect && 'Disconnect Site'}
                 {isDelete && 'Permanently Remove Site'}
-                {isEdit && 'Confirm Site Configuration Update'}
+                {isEdit && 'Confirm Site Update'}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 Human Approval Required Before Saving
               </p>
             </div>
@@ -77,14 +77,14 @@ export const SiteActionConfirmModal = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl transition-colors disabled:opacity-50"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl transition-colors disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-4 overflow-y-auto">
+        <div className="p-5 space-y-3.5 overflow-y-auto">
           {/* Site Quick Preview Card */}
           <div className="p-3.5 bg-slate-50 dark:bg-dark-card/70 border border-slate-200 dark:border-dark-border rounded-xl flex items-center gap-3">
             <div className="p-2 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-lg shrink-0">
@@ -214,12 +214,12 @@ export const SiteActionConfirmModal = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-dark-border bg-slate-50/70 dark:bg-dark-card/50 flex items-center justify-end gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-dark-border bg-slate-50/70 dark:bg-dark-card/50 flex items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all disabled:opacity-50 cursor-pointer"
           >
             Cancel
           </button>
@@ -228,7 +228,7 @@ export const SiteActionConfirmModal = ({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white shadow-xs transition-all disabled:opacity-50 ${
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer ${
               isDisconnect
                 ? 'bg-amber-600 hover:bg-amber-700'
                 : isDelete
