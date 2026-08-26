@@ -337,7 +337,15 @@ export const SiteProvider = ({ children }) => {
   };
 
   const selectSite = (siteId) => {
+    if (!siteId) return null;
     setActiveSiteId(siteId);
+    const existingChats = chats.filter((c) => c.siteId === siteId);
+    if (existingChats.length > 0) {
+      const firstChatId = existingChats[0].id;
+      setActiveChatId(firstChatId);
+      return firstChatId;
+    }
+    return null;
   };
 
   const createNewChat = (siteIdOverride) => {

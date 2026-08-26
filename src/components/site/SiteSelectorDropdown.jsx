@@ -93,6 +93,8 @@ export const SiteSelectorDropdown = () => {
                       setIsOpen(false);
                       if (targetChatId) {
                         navigate(`/chat/${targetChatId}`);
+                      } else {
+                        navigate('/chat');
                       }
                     }}
                     className={`group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all ${
