@@ -305,19 +305,33 @@ export const SiteBackupsPage = () => {
     }
   };
 
-  // Format Date Helper
+  // Format Date Helper in IST (Asia/Kolkata) -> "26 Aug 2026, 10:21 AM"
   const formatDate = (dateStr) => {
     if (!dateStr) return 'N/A';
     try {
-      const date = new Date(dateStr);
-      return date.toLocaleString('en-US', {
-        month: 'short',
+      let normalizedStr = dateStr;
+      if (typeof dateStr === 'string') {
+        const trimmed = dateStr.trim();
+        // If ISO string without explicit timezone offset (e.g. 2026-08-26T04:51:22), treat as UTC
+        if (trimmed.includes('T') && !trimmed.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+          normalizedStr = `${trimmed}Z`;
+        }
+      }
+
+      const date = new Date(normalizedStr);
+      if (isNaN(date.getTime())) return dateStr;
+
+      const formatted = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata',
         day: 'numeric',
+        month: 'short',
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
         hour12: true
-      });
+      }).format(date);
+
+      return formatted.replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
       return dateStr;
     }
