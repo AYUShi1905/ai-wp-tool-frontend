@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload, Image as ImageIcon } from 'lucide-react';
+import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload, Image as ImageIcon, Square, Pause } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { ImageAttachmentPreview } from './ImageAttachmentPreview';
 import { ImageUrlModal } from './ImageUrlModal';
@@ -12,6 +12,7 @@ import {
 export const ChatInput = () => {
   const { 
     sendMessage, 
+    pauseGeneration,
     activeSite, 
     activeChatId, 
     reconnectSite, 
@@ -245,7 +246,13 @@ export const ChatInput = () => {
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === 'Escape' && isGenerating) {
+      e.preventDefault();
+      pauseGeneration();
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.nativeEvent?.isComposing) return;
       e.preventDefault();
       handleSend();
     }
@@ -436,21 +443,33 @@ export const ChatInput = () => {
               className="flex-1 bg-transparent border-none text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-none py-2 px-1 min-h-[40px] max-h-[224px] overflow-y-auto leading-relaxed disabled:opacity-60"
             />
 
-            {/* Send Button */}
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={(!text.trim() && attachments.length === 0) || !activeSite || isBusy || isRateLimited}
-              className="p-2.5 mb-0.5 bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0 cursor-pointer"
-            >
-              {isBusy ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : isRateLimited ? (
-                <Clock className="w-4 h-4" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-            </button>
+            {/* Action / Send / Pause Button */}
+            {isGenerating ? (
+              <button
+                type="button"
+                onClick={pauseGeneration}
+                title="Stop / Pause AI generation (Esc)"
+                className="p-2.5 mb-0.5 bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-xs transition-all flex items-center justify-center shrink-0 cursor-pointer animate-in fade-in zoom-in-95 duration-150 group"
+              >
+                <Square className="w-4 h-4 fill-current group-hover:scale-90 transition-transform" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={(!text.trim() && attachments.length === 0) || !activeSite || isBusy || isRateLimited}
+                title={isRateLimited ? `Waiting ${rateLimitCountdown}s...` : isBusy ? 'Processing...' : 'Send message (Enter)'}
+                className="p-2.5 mb-0.5 bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white rounded-xl shadow-xs transition-all disabled:opacity-40 disabled:hover:bg-brand-600 shrink-0 cursor-pointer"
+              >
+                {isBusy ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : isRateLimited ? (
+                  <Clock className="w-4 h-4" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            )}
           </div>
         </div>
       )}

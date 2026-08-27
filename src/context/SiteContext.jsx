@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
@@ -19,6 +19,7 @@ export const generateUUID = () => {
 
 export const SiteProvider = ({ children }) => {
   const { isAuthenticated, showToast: authShowToast } = useAuth();
+  const abortControllerRef = useRef(null);
   const [activeView, setActiveView] = useState('chat'); // 'chat' | 'sites' | 'profile'
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
@@ -603,6 +604,7 @@ export const SiteProvider = ({ children }) => {
       )
     );
 
+    abortControllerRef.current = new AbortController();
     setIsGenerating(true);
 
     try {
@@ -611,7 +613,8 @@ export const SiteProvider = ({ children }) => {
         threadId: targetThreadId,
         prompt: text || 'Generate WordPress section code for this screenshot.',
         imageFile: imageFile,
-        imageUrl: imageUrl
+        imageUrl: imageUrl,
+        signal: abortControllerRef.current?.signal
       });
 
       const rawStatus = response?.status;
@@ -672,6 +675,11 @@ export const SiteProvider = ({ children }) => {
         showToast('WordPress section code staged! Review in Code Preview tabs.', 'info');
       }
     } catch (err) {
+      if (err.name === 'AbortError') {
+        console.info('[Agent API] Generation stopped by user.');
+        return;
+      }
+
       console.error('[Agent API Error]:', err);
 
       let errorMsgText = `❌ **Error:** ${err.message}`;
@@ -702,9 +710,20 @@ export const SiteProvider = ({ children }) => {
         [targetThreadId]: [...(prev[targetThreadId] || []), errorAiMsg]
       }));
     } finally {
+      abortControllerRef.current = null;
       setIsGenerating(false);
     }
   };
+
+  // Pause / Stop in-flight AI generation
+  const pauseGeneration = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsGenerating(false);
+    showToast('AI generation stopped.', 'info');
+  }, [showToast]);
 
   // APPROVE & DEPLOY staged code
   const approveStagedCode = async () => {
@@ -941,6 +960,7 @@ export const SiteProvider = ({ children }) => {
         updateTargetTheme,
         testSiteConnection,
         sendMessage,
+        pauseGeneration,
         approveStagedCode,
         updateStagedFileContent,
         submitRevisionFeedback,

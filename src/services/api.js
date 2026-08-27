@@ -30,7 +30,8 @@ export const request = async (endpoint, options = {}) => {
 
   const config = {
     ...options,
-    headers
+    headers,
+    signal: options.signal
   };
 
   try {
@@ -47,6 +48,9 @@ export const request = async (endpoint, options = {}) => {
 
     return data;
   } catch (error) {
+    if (error.name === 'AbortError') {
+      throw error;
+    }
     console.error(`[API Error] ${options.method || 'GET'} ${url}:`, error.message);
     throw error;
   }

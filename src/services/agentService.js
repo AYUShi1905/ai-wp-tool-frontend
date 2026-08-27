@@ -70,9 +70,10 @@ export const agentService = {
    * @param {string} params.prompt - User instruction
    * @param {File|Blob|null} [params.imageFile] - Screenshot binary file
    * @param {string|null} [params.imageUrl] - Alternative public image URL
+   * @param {AbortSignal|null} [params.signal] - Optional abort signal to cancel request
    * @returns {Promise<ChatResponse>}
    */
-  sendChatMessage: async ({ siteId, threadId, prompt, imageFile = null, imageUrl = null }) => {
+  sendChatMessage: async ({ siteId, threadId, prompt, imageFile = null, imageUrl = null, signal = null }) => {
     if (!siteId) throw new Error('Site ID is required');
     if (!threadId) throw new Error('Thread ID is required');
     if (!prompt || !prompt.trim()) throw new Error('Prompt cannot be empty');
@@ -90,7 +91,8 @@ export const agentService = {
 
     return await request('/agent/chat', {
       method: 'POST',
-      body: formData
+      body: formData,
+      signal
     });
   },
 

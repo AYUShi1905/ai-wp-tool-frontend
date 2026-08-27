@@ -18,6 +18,10 @@ This document tracks pending bugs, UI/UX improvements, and optimization tasks to
 
 ## ✅ Completed Tasks
 
+- [x] **Stop / Pause Active AI Generation in Chat**
+  - **Files:** [`src/services/api.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/api.js), [`src/services/agentService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/agentService.js), [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx), [`src/components/chat/ChatInput.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/chat/ChatInput.jsx)
+  - **Summary:** Added `AbortController` signal cancellation to in-flight API calls, implemented `pauseGeneration()` in context, and transformed the Send button into an interactive Stop/Pause button (with `Escape` shortcut support) during active generation.
+
 - [x] **Active Thread Deletion URL Route & State Synchronization**
   - **Files:** [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx), [`src/components/sidebar/SidebarLayout.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/sidebar/SidebarLayout.jsx)
   - **Summary:** Updated `deleteChat` to return the new active conversation thread ID and synchronized React Router navigation in `SidebarLayout.jsx` with `{ replace: true }`, preventing deleted thread resuscitation and 404 history polling errors in `ChatPage.jsx`.
