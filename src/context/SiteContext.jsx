@@ -414,14 +414,17 @@ export const SiteProvider = ({ children }) => {
       return updated;
     });
 
+    let nextChatId = null;
     if (activeChatId === chatId) {
       const remainingForSite = chats.filter((c) => c.id !== chatId && c.siteId === targetSiteId);
       if (remainingForSite.length > 0) {
-        setActiveChatId(remainingForSite[0].id);
+        nextChatId = remainingForSite[0].id;
+        setActiveChatId(nextChatId);
       } else {
-        createNewChat(targetSiteId);
+        nextChatId = createNewChat(targetSiteId);
       }
     }
+    return nextChatId;
   };
 
   const addSite = (newSite) => {

@@ -250,10 +250,15 @@ export const SidebarLayout = () => {
       <DeleteChatConfirmModal
         isOpen={Boolean(chatToDelete)}
         onClose={() => setChatToDelete(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (chatToDelete) {
-            deleteChat(chatToDelete.id);
+            const isDeletingActive = activeChatId === chatToDelete.id;
+            const targetId = chatToDelete.id;
             setChatToDelete(null);
+            const nextId = await deleteChat(targetId);
+            if (isDeletingActive) {
+              navigate(nextId ? `/chat/${nextId}` : '/chat', { replace: true });
+            }
           }
         }}
         chatTitle={chatToDelete?.title}
