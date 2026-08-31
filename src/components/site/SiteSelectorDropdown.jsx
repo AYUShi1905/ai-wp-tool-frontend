@@ -41,7 +41,11 @@ export const SiteSelectorDropdown = () => {
     if (!actionModal.targetSite) return;
     setIsProcessingAction(true);
     try {
-      await disconnectSite(actionModal.targetSite.id);
+      if (actionModal.actionType === 'delete') {
+        await deleteSite(actionModal.targetSite.id);
+      } else {
+        await disconnectSite(actionModal.targetSite.id);
+      }
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null });
     } finally {
       setIsProcessingAction(false);

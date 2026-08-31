@@ -6,17 +6,15 @@ This document tracks pending bugs, UI/UX improvements, and optimization tasks to
 
 ## 🚀 Active Pending Tasks
 
-### 🟡 UX & Navigation Enhancements
-
-- [ ] **1. Add Reconnect CTA in Disconnected Empty Sidebar State**
-  - **File:** [`src/components/sidebar/SidebarLayout.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/sidebar/SidebarLayout.jsx)
-  - **Issue:** When an active site is disconnected and has no chat history yet, the empty state displays a disabled `+ Start New Chat` button without direct reconnect guidance.
-  - **Action Required:**
-    - Render an inline "Reconnect Server Settings" button linking to `/sites/:siteId` when the selected site is disconnected.
+*All prioritized backlog items are currently complete.*
 
 ---
 
 ## ✅ Completed Tasks
+
+- [x] **Add Reconnect CTA in Disconnected Empty Sidebar State**
+  - **File:** [`src/components/sidebar/SidebarLayout.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/sidebar/SidebarLayout.jsx)
+  - **Summary:** Added direct "Reconnect Server Settings" CTA linking to `/sites/:siteId` when the selected site is disconnected and has no chat history.
 
 - [x] **Stop / Pause Active AI Generation in Chat**
   - **Files:** [`src/services/api.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/api.js), [`src/services/agentService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/agentService.js), [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx), [`src/components/chat/ChatInput.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/chat/ChatInput.jsx)

@@ -84,13 +84,11 @@ export const siteService = {
   // PUT /api/v1/sites/{site_id}
   updateSite: async (siteId, siteData) => {
     if (!siteId) throw new Error("Site ID is required for update");
-    console.log(`[API Call] PUT /sites/${siteId} with payload:`, siteData);
     try {
       const res = await request(`/sites/${siteId}`, {
         method: 'PUT',
         body: JSON.stringify(siteData)
       });
-      console.log(`[API Response] PUT /sites/${siteId} success:`, res);
       return res;
     } catch (err) {
       console.warn(`[API Warning] PUT /sites/${siteId} error:`, err.message);

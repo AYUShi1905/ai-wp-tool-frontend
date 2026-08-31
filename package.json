@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "/usr/share/cursor/resources/app/resources/helpers/node ./node_modules/vite/bin/vite.js",
-    "build": "/usr/share/cursor/resources/app/resources/helpers/node ./node_modules/vite/bin/vite.js build",
-    "preview": "/usr/share/cursor/resources/app/resources/helpers/node ./node_modules/vite/bin/vite.js preview"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",

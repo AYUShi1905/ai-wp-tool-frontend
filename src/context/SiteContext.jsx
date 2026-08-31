@@ -545,25 +545,19 @@ export const SiteProvider = ({ children }) => {
       throw err;
     }
 
-    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
+    const updatedIds = disconnectedSiteIds.includes(siteId)
+      ? disconnectedSiteIds
+      : [...disconnectedSiteIds, siteId];
     setDisconnectedSiteIds(updatedIds);
     try {
       localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
     } catch (e) {}
-    try {
-      sessionStorage.removeItem('add_site_wizard_draft');
-    } catch (e) {}
 
-    setSites((prev) => prev.filter((s) => s.id !== siteId));
-    setChats((prev) => prev.filter((c) => c.siteId !== siteId));
+    setSites((prev) =>
+      prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'disconnected' } : s))
+    );
 
-    if (activeSiteId === siteId) {
-      const remaining = sites.filter((s) => s.id !== siteId);
-      const nextSite = remaining[0] || null;
-      setActiveSiteId(nextSite?.id || null);
-    }
-
-    showToast(`"${targetSite?.name || 'Site'}" disconnected from your dashboard.`, 'success');
+    showToast(`"${targetSite?.name || 'Site'}" disconnected (read-only mode).`, 'info');
   };
 
   const reconnectSite = async (siteId) => {
@@ -582,7 +576,36 @@ export const SiteProvider = ({ children }) => {
   };
 
   const deleteSite = async (siteId) => {
-    return await disconnectSite(siteId);
+    if (!siteId) return;
+    const targetSite = sites.find((s) => s.id === siteId);
+
+    try {
+      await siteService.deleteSite(siteId);
+    } catch (err) {
+      console.error('Failed to delete site on backend:', err.message);
+      showToast(err.message || 'Failed to delete site from dashboard.', 'error');
+      throw err;
+    }
+
+    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
+    setDisconnectedSiteIds(updatedIds);
+    try {
+      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+    } catch (e) {}
+    try {
+      sessionStorage.removeItem('add_site_wizard_draft');
+    } catch (e) {}
+
+    setSites((prev) => prev.filter((s) => s.id !== siteId));
+    setChats((prev) => prev.filter((c) => c.siteId !== siteId));
+
+    if (activeSiteId === siteId) {
+      const remaining = sites.filter((s) => s.id !== siteId);
+      const nextSite = remaining[0] || null;
+      setActiveSiteId(nextSite?.id || null);
+    }
+
+    showToast(`"${targetSite?.name || 'Site'}" permanently removed.`, 'success');
   };
 
   // SEND MESSAGE via Agent API

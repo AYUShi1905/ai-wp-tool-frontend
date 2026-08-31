@@ -51,8 +51,6 @@ export const SignUpForm = ({ onToggleMode }) => {
       isValid = false;
     }
 
-
-
     if (phoneNumber.trim() && !/^[+]*[(]?[0-9]{1,4}[)]?[-\s./0-9]*$/.test(phoneNumber.trim())) {
       errors.phoneNumber = 'Please enter a valid phone number (digits, +, -).';
       isValid = false;

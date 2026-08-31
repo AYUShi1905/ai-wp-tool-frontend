@@ -362,15 +362,18 @@ export const SiteManagementPage = () => {
         setPassword('');
         setFormErrors({});
         setIsEditingSite(false);
-      } else if (actionModal.actionType === 'disconnect' || actionModal.actionType === 'delete') {
+      } else if (actionModal.actionType === 'delete') {
         const targetId = actionModal.targetSite.id;
-        await disconnectSite(targetId);
+        await deleteSite(targetId);
         const remaining = sites.filter(s => s.id !== targetId);
         if (remaining.length > 0) {
           handleSelectSite(remaining[0].id);
         } else {
           navigate('/sites');
         }
+      } else if (actionModal.actionType === 'disconnect') {
+        const targetId = actionModal.targetSite.id;
+        await disconnectSite(targetId);
       }
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null });
     } catch (err) {

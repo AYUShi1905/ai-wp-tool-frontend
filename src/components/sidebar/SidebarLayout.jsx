@@ -7,7 +7,8 @@ import {
   LogOut, 
   X,
   Layers,
-  CheckCircle2
+  CheckCircle2,
+  RefreshCw
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
@@ -114,14 +115,24 @@ export const SidebarLayout = () => {
               No site connected. Connect a site to view conversations.
             </div>
           ) : siteChats.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-dark-card/20 rounded-xl border border-dashed border-slate-200 dark:border-dark-border mt-2">
-              No conversations for this site yet.
-              <button
-                onClick={handleStartNewChat}
-                className="mt-2 block mx-auto text-brand-600 dark:text-brand-400 font-semibold hover:underline"
-              >
-                + Start New Chat
-              </button>
+            <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-dark-card/20 rounded-xl border border-dashed border-slate-200 dark:border-dark-border mt-2 space-y-2">
+              <p>No conversations for this site yet.</p>
+              {isSiteDisconnected ? (
+                <button
+                  onClick={() => navigate(`/sites/${activeSite.id}`)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold transition-colors mx-auto cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Reconnect Server Settings</span>
+                </button>
+              ) : (
+                <button
+                  onClick={handleStartNewChat}
+                  className="mt-1 block mx-auto text-brand-600 dark:text-brand-400 font-semibold hover:underline cursor-pointer"
+                >
+                  + Start New Chat
+                </button>
+              )}
             </div>
           ) : (
             siteChats.map((chat) => {
