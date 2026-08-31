@@ -38,6 +38,17 @@ export const SidebarLayout = () => {
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname.startsWith('/chat') || location.pathname === '/';
 
+  // Close sidebar on Escape key when on mobile screens
+  React.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isSidebarOpen && window.innerWidth < 1024) {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarOpen, setIsSidebarOpen]);
+
   const handleStartNewChat = () => {
     const newId = createNewChat();
     navigate(newId ? `/chat/${newId}` : '/chat');

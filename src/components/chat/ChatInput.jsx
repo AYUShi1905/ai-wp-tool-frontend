@@ -6,7 +6,8 @@ import { ImageUrlModal } from './ImageUrlModal';
 import {
   extractImageFromDataTransfer,
   validateImageFile,
-  createAttachmentFromFile
+  createAttachmentFromFile,
+  revokeAttachmentPreview
 } from '../../utils/imageAttachmentHelper';
 
 export const ChatInput = () => {
@@ -105,6 +106,9 @@ export const ChatInput = () => {
       return;
     }
 
+    // Clean up previous blob URLs to prevent memory leak
+    attachments.forEach(revokeAttachmentPreview);
+
     const newAttachment = createAttachmentFromFile(file, source);
     const updatedAttachments = [newAttachment];
     setAttachments(updatedAttachments);
@@ -118,7 +122,7 @@ export const ChatInput = () => {
     }
     setIsAttachMenuOpen(false);
     textareaRef.current?.focus();
-  }, [activeChatId, text, attachments.length, updateChatDraft, showToast]);
+  }, [activeChatId, text, attachments, updateChatDraft, showToast]);
 
   // Window & Input paste event listener for clipboard image attachment
   useEffect(() => {
@@ -150,6 +154,9 @@ export const ChatInput = () => {
   };
 
   const handleAttachUrl = ({ url, name }) => {
+    // Clean up previous blob URLs
+    attachments.forEach(revokeAttachmentPreview);
+
     const newAttachment = {
       id: `att_url_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
       type: 'url',
@@ -167,6 +174,10 @@ export const ChatInput = () => {
   };
 
   const removeAttachment = (indexToRemove) => {
+    const target = attachments[indexToRemove];
+    if (target) {
+      revokeAttachmentPreview(target);
+    }
     const updated = attachments.filter((_, idx) => idx !== indexToRemove);
     setAttachments(updated);
     if (activeChatId) {
@@ -211,10 +222,17 @@ export const ChatInput = () => {
     if (isDisconnected || isBusy || isRateLimited || !activeSite) return;
 
     const file = extractImageFromDataTransfer(e.dataTransfer);
+    const hasDroppedItems = (e.dataTransfer.files && e.dataTransfer.files.length > 0) ||
+                            (e.dataTransfer.items && Array.from(e.dataTransfer.items).some(item => item.kind === 'file'));
+
     if (file) {
       attachImageFile(file, 'drop');
       if (showToast) {
         showToast('Image attached via drag & drop!', 'success');
+      }
+    } else if (hasDroppedItems) {
+      if (showToast) {
+        showToast('Unsupported file type. Please drop a valid image file (PNG, JPG, WEBP, GIF).', 'error');
       }
     }
   };
@@ -449,9 +467,9 @@ export const ChatInput = () => {
                 type="button"
                 onClick={pauseGeneration}
                 title="Stop / Pause AI generation (Esc)"
-                className="p-2.5 mb-0.5 bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-xs transition-all flex items-center justify-center shrink-0 cursor-pointer animate-in fade-in zoom-in-95 duration-150 group"
+                className="w-8 h-8 mb-0.5 bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-xs transition-all flex items-center justify-center shrink-0 cursor-pointer animate-in fade-in zoom-in-95 duration-150 group"
               >
-                <Square className="w-4 h-4 fill-current group-hover:scale-90 transition-transform" />
+                <Square className="w-3 h-3 fill-current group-hover:scale-90 transition-transform" />
               </button>
             ) : (
               <button

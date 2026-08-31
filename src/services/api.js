@@ -42,7 +42,25 @@ export const request = async (endpoint, options = {}) => {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const errorMessage = data?.detail || data?.message || `HTTP Error ${response.status}: ${response.statusText}`;
+      let errorMessage = '';
+      if (typeof data?.detail === 'string') {
+        errorMessage = data.detail;
+      } else if (Array.isArray(data?.detail)) {
+        errorMessage = data.detail.map((e) => e.msg || e.message || JSON.stringify(e)).join(', ');
+      } else if (data?.detail && typeof data.detail === 'object') {
+        errorMessage = data.detail.message || JSON.stringify(data.detail);
+      } else if (data?.message) {
+        errorMessage = data.message;
+      } else {
+        const fallbackText = response.statusText || 
+          (response.status === 502 ? 'Bad Gateway' :
+           response.status === 504 ? 'Gateway Timeout' :
+           response.status === 500 ? 'Internal Server Error' :
+           response.status === 404 ? 'Resource Not Found' :
+           response.status === 401 ? 'Unauthorized Session' :
+           response.status === 403 ? 'Forbidden' : 'Request Failed');
+        errorMessage = `HTTP Error ${response.status}: ${fallbackText}`;
+      }
       throw new Error(errorMessage);
     }
 

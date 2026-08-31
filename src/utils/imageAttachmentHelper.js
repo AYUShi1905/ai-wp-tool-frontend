@@ -111,3 +111,16 @@ export const createAttachmentFromFile = (file, prefix = 'file') => {
     previewUrl: URL.createObjectURL(file)
   };
 };
+
+/**
+ * Safely revoke created blob URL to free memory.
+ * @param {Object} attachment
+ */
+export const revokeAttachmentPreview = (attachment) => {
+  if (attachment?.previewUrl && typeof attachment.previewUrl === 'string' && attachment.previewUrl.startsWith('blob:')) {
+    try {
+      URL.revokeObjectURL(attachment.previewUrl);
+    } catch (e) {}
+  }
+};
+
