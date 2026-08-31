@@ -263,12 +263,52 @@ export const SiteProvider = ({ children }) => {
       setIsLoadingThreadHistory(true);
       try {
         const historyData = await agentService.getThreadHistory(activeChatId);
-        if (historyData && historyData.messages) {
-          const firstAssistantIdx = historyData.messages.findIndex((m) => m.role === 'assistant');
-          const lastAssistantIdx = historyData.messages.map((m) => m.role).lastIndexOf('assistant');
+        if (historyData && Array.isArray(historyData.messages)) {
+          // Helper to detect raw file/directory scan dumps from internal agent tools
+          const isRawToolDump = (text) => {
+            if (typeof text !== 'string') return false;
+            const trimmed = text.trim();
+            if (!trimmed) return true;
+            const lines = trimmed.split('\n').map((l) => l.trim()).filter(Boolean);
+            if (lines.length >= 3) {
+              const filePattern = /\.(php|json|css|js|md|txt|pot|png|jpg|dist|lock|xml|yml|yaml|svg|ico)$/i;
+              const fileCount = lines.filter((l) => filePattern.test(l) || !l.includes(' ')).length;
+              const hasSentence = trimmed.includes(' ') && /[.!?](\s|$)/.test(trimmed);
+              if (fileCount / lines.length > 0.65 && !hasSentence && !trimmed.toLowerCase().includes('staged') && !trimmed.toLowerCase().includes('blueprint')) {
+                return true;
+              }
+            }
+            return false;
+          };
+
+          // Filter out internal agent tool calls, system messages, and raw tool dumps
+          const validMessages = historyData.messages.filter((m) => {
+            if (!m) return false;
+            const role = (m.role || '').toLowerCase();
+            const type = (m.type || '').toLowerCase();
+            if (['tool', 'system', 'function', 'tool_result'].includes(role)) return false;
+            if (['tool', 'system', 'function', 'tool_result'].includes(type)) return false;
+
+            const content = typeof m.content === 'string' ? m.content.trim() : '';
+            const hasStaged = Array.isArray(m.staged_files) && m.staged_files.length > 0;
+            const hasBlueprint = Boolean(m.ui_blueprint);
+
+            if (!content && !hasStaged && !hasBlueprint) return false;
+
+            // Discard assistant messages that are raw directory dumps with no user-facing conversational text
+            if ((role === 'assistant' || role === 'ai') && !hasStaged && !hasBlueprint) {
+              if (isRawToolDump(content)) return false;
+            }
+
+            return true;
+          });
+
+          const firstAssistantIdx = validMessages.findIndex((m) => m.role === 'assistant' || m.role === 'ai');
+          const lastAssistantIdx = validMessages.map((m) => m.role).lastIndexOf('assistant');
           const resolvedHistoryStatus = historyData.status || (historyData.staged_files?.length > 0 ? 'interrupted' : 'conversational');
 
-          const formattedMessages = historyData.messages.map((m, idx) => {
+          const formattedMessages = validMessages.map((m, idx) => {
+            const isAssistant = m.role === 'assistant' || m.role === 'ai' || m.sender === 'assistant';
             const isLastAssistant = idx === lastAssistantIdx;
             const stagedFiles = m.staged_files || (isLastAssistant && historyData.staged_files?.length > 0 ? historyData.staged_files : []);
             const msgStatus = m.status || (isLastAssistant ? resolvedHistoryStatus : null);
@@ -277,12 +317,12 @@ export const SiteProvider = ({ children }) => {
 
             return {
               id: m.id || `hist_${idx}_${Date.now()}`,
-              sender: m.role === 'user' ? 'user' : 'assistant',
-              text: m.content || '',
+              sender: isAssistant ? 'assistant' : 'user',
+              text: typeof m.content === 'string' ? m.content : (m.text || ''),
               timestamp: m.created_at
                 ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              attachments: [],
+              attachments: m.attachments || [],
               staged_files: stagedFiles,
               status: msgStatus,
               files_written: filesWritten,
