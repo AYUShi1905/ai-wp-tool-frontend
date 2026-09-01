@@ -34,8 +34,11 @@ export const SiteProvider = ({ children }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
+  const [isLoadingThreads, setIsLoadingThreads] = useState(false);
   const [isLoadingThreadHistory, setIsLoadingThreadHistory] = useState(false);
   const [rateLimitCountdown, setRateLimitCountdown] = useState(null);
+
+  const loadedThreadIdsRef = useRef(new Set());
 
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
@@ -154,6 +157,7 @@ export const SiteProvider = ({ children }) => {
     }
 
     const loadSiteThreads = async () => {
+      setIsLoadingThreads(true);
       try {
         const res = await agentService.getSiteThreads(activeSiteId);
         const serverThreads = res?.threads || [];
@@ -181,6 +185,7 @@ export const SiteProvider = ({ children }) => {
         } else {
           // Initialize fresh thread UUID for this site
           const freshId = generateUUID();
+          loadedThreadIdsRef.current.add(freshId);
           const targetSite = sites.find((s) => s.id === activeSiteId);
           const initialChat = {
             id: freshId,
@@ -210,6 +215,7 @@ export const SiteProvider = ({ children }) => {
         console.warn('[Agent API] Could not fetch site threads:', err.message);
         // Fallback local initial thread
         const freshId = generateUUID();
+        loadedThreadIdsRef.current.add(freshId);
         const initialChat = {
           id: freshId,
           title: 'WordPress Chat',
@@ -220,6 +226,8 @@ export const SiteProvider = ({ children }) => {
         };
         setChats([initialChat]);
         setActiveChatId(freshId);
+      } finally {
+        setIsLoadingThreads(false);
       }
     };
 
@@ -255,7 +263,11 @@ export const SiteProvider = ({ children }) => {
     if (!activeChatId) return;
 
     // Check if we already loaded full history for this thread
+    if (loadedThreadIdsRef.current.has(activeChatId)) {
+      return;
+    }
     if (messages[activeChatId] && messages[activeChatId].length > 1) {
+      loadedThreadIdsRef.current.add(activeChatId);
       return;
     }
 
@@ -263,6 +275,7 @@ export const SiteProvider = ({ children }) => {
       setIsLoadingThreadHistory(true);
       try {
         const historyData = await agentService.getThreadHistory(activeChatId);
+        loadedThreadIdsRef.current.add(activeChatId);
         if (historyData && Array.isArray(historyData.messages)) {
           // Helper to detect raw file/directory scan dumps from internal agent tools
           const isRawToolDump = (text) => {
@@ -393,6 +406,7 @@ export const SiteProvider = ({ children }) => {
     const chatNumber = existingForSite.length + 1;
 
     const newThreadId = generateUUID();
+    loadedThreadIdsRef.current.add(newThreadId);
     const chatTitle = targetSite ? `Section #${chatNumber}` : `New Section ${chats.length + 1}`;
 
     const newChat = {
@@ -430,6 +444,8 @@ export const SiteProvider = ({ children }) => {
   const deleteChat = async (chatId) => {
     const chatToDelete = chats.find((c) => c.id === chatId);
     const targetSiteId = chatToDelete?.siteId || activeSiteId;
+
+    loadedThreadIdsRef.current.delete(chatId);
 
     // Delete on backend
     try {
@@ -794,7 +810,8 @@ export const SiteProvider = ({ children }) => {
 
     setIsDeploying(true);
     try {
-      const response = await agentService.approveAndDeploy(activeChatId, activeSiteId);
+      const currentStagedFiles = threadStates[activeChatId]?.stagedFiles || [];
+      const response = await agentService.approveAndDeploy(activeChatId, activeSiteId, currentStagedFiles);
       const {
         status = 'conversational',
         latest_message = '',
@@ -1003,6 +1020,7 @@ export const SiteProvider = ({ children }) => {
         isGenerating,
         isDeploying,
         isRevising,
+        isLoadingThreads,
         isLoadingThreadHistory,
         rateLimitCountdown,
         isAddSiteModalOpen,
