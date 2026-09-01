@@ -61,6 +61,13 @@ export const request = async (endpoint, options = {}) => {
            response.status === 403 ? 'Forbidden' : 'Request Failed');
         errorMessage = `HTTP Error ${response.status}: ${fallbackText}`;
       }
+
+      if (response.status === 401 && !cleanEndpoint.startsWith('/auth/login') && !cleanEndpoint.startsWith('/auth/register')) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { message: errorMessage } }));
+        }
+      }
+
       throw new Error(errorMessage);
     }
 

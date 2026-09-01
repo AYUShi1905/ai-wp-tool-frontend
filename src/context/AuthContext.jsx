@@ -26,6 +26,19 @@ export const AuthProvider = ({ children }) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  // Handle session expiry globally
+  useEffect(() => {
+    const handleUnauthorized = (e) => {
+      authService.logout();
+      setIsAuthenticated(false);
+      setUser(null);
+      showToast(e.detail?.message || 'Session expired. Please sign in again.', 'error');
+    };
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, []);
+
   // Check token in localStorage on mount. ZERO API calls made if no token exists!
   useEffect(() => {
     const initAuth = async () => {

@@ -12,6 +12,22 @@ This document tracks pending bugs, UI/UX improvements, and optimization tasks to
 
 ## ✅ Completed Tasks
 
+- [x] **Forward User-Modified Staged Code on Deployment**
+  - **Files:** [`src/services/agentService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/agentService.js), [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx)
+  - **Summary:** Updated `resumeThread` and `approveAndDeploy` to forward user-modified staged file contents in the resume payload, ensuring manual edits are deployed to remote themes.
+
+- [x] **Prevent Thread Route Synchronization Race on Hard Refresh**
+  - **Files:** [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx), [`src/pages/ChatPage.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/pages/ChatPage.jsx)
+  - **Summary:** Added `isLoadingThreads` state to gate the URL redirect in `ChatPage.jsx`, eliminating premature fallback redirection when accessing `/chat/:chatId` on page reload.
+
+- [x] **Eliminate Single-Message Thread History Re-Fetching Loop**
+  - **File:** [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx)
+  - **Summary:** Replaced `length > 1` heuristic with a `loadedThreadIdsRef` tracker, ensuring single-message and newly created threads are fetched only once.
+
+- [x] **Global Session Expiry (HTTP 401) Automatic Logout & Redirection**
+  - **Files:** [`src/services/api.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/api.js), [`src/context/AuthContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/AuthContext.jsx)
+  - **Summary:** Configured `api.js` to dispatch `auth:unauthorized` on 401 responses for authenticated endpoints, triggering automatic token cleanup and redirection to `/login`.
+
 - [x] **Add Reconnect CTA in Disconnected Empty Sidebar State**
   - **File:** [`src/components/sidebar/SidebarLayout.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/sidebar/SidebarLayout.jsx)
   - **Summary:** Added direct "Reconnect Server Settings" CTA linking to `/sites/:siteId` when the selected site is disconnected and has no chat history.
