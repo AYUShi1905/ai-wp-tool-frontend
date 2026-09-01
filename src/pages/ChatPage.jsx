@@ -26,7 +26,7 @@ export const ChatPage = () => {
   }, [chatId, siteChats, activeChatId, isLoadingThreads, isLoadingThreadHistory, navigate]);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50 dark:bg-dark-bg transition-colors duration-150">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F7F5F0] dark:bg-dark-bg transition-colors duration-150">
       {/* Chat Stream Feed */}
       <MessageList />
 

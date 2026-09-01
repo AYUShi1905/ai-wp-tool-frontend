@@ -8,6 +8,27 @@ export default {
   theme: {
     extend: {
       colors: {
+        cream: {
+          50: '#FDFCF9',
+          100: '#F7F5F0',
+          200: '#F2EFE8',
+          300: '#E5E2D8',
+          400: '#D2CEC0',
+          500: '#B2ABA0',
+          600: '#8A8275',
+          700: '#665F54',
+          800: '#464138',
+          900: '#28251F'
+        },
+        light: {
+          bg: '#F7F5F0',
+          surface: '#FAF8F3',
+          card: '#FFFFFF',
+          border: '#E5E2D8',
+          borderStrong: '#D2CEC0',
+          input: '#F2EFE8',
+          muted: '#787265'
+        },
         brand: {
           50: '#FFFBEB',
           100: '#FEF3C7',
