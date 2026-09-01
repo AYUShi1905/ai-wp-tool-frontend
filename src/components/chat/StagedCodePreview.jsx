@@ -1,4 +1,4 @@
-import React, { useState, useMemo, memo } from 'react';
+import React, { useState, useMemo, useRef, memo } from 'react';
 import { 
   FileCode, 
   FileJson, 
@@ -59,6 +59,8 @@ export const StagedCodePreview = memo(({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [copied, setCopied] = useState(false);
+  const textareaRef = useRef(null);
+  const lineNumbersRef = useRef(null);
 
   const currentFile = stagedFiles[activeTab] || stagedFiles[0];
   const fileMeta = useMemo(() => getFileMeta(currentFile?.path), [currentFile?.path]);
@@ -79,6 +81,12 @@ export const StagedCodePreview = memo(({
     }
   };
 
+  const handleScroll = (e) => {
+    if (lineNumbersRef.current) {
+      lineNumbersRef.current.scrollTop = e.target.scrollTop;
+    }
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -86,7 +94,9 @@ export const StagedCodePreview = memo(({
       const updated = value.substring(0, selectionStart) + '  ' + value.substring(selectionEnd);
       handleCodeChange(updated);
       setTimeout(() => {
-        e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
+        if (textareaRef.current) {
+          textareaRef.current.selectionStart = textareaRef.current.selectionEnd = selectionStart + 2;
+        }
       }, 0);
     }
   };
@@ -248,40 +258,45 @@ export const StagedCodePreview = memo(({
 
       {/* Code Body: Editable Textarea in Edit Mode OR Syntax-Highlighted Table in Preview Mode */}
       {isEditMode ? (
-        <div className="flex bg-[#0e131f] text-slate-200 font-mono text-[12px] leading-relaxed max-h-[380px] overflow-y-auto">
+        <div className="relative flex bg-[#0e131f] text-slate-200 font-mono text-xs max-h-[420px] h-[380px] overflow-hidden">
           {/* Synchronized Line Numbers */}
-          <div className="w-11 py-3 pr-3 text-right text-slate-600 select-none bg-[#0a0e17] border-r border-slate-800 shrink-0 font-mono text-[11px]">
+          <div
+            ref={lineNumbersRef}
+            className="w-12 py-3 pr-2.5 text-right text-slate-500 select-none bg-[#0a0e17] border-r border-slate-800 shrink-0 font-mono text-xs overflow-hidden leading-[21px]"
+          >
             {lines.map((_, i) => (
-              <div key={i} className="h-5 leading-5">{i + 1}</div>
+              <div key={i} className="h-[21px] leading-[21px]">{i + 1}</div>
             ))}
           </div>
 
           {/* Textarea Code Editor */}
-          <div className="flex-1 relative">
+          <div className="flex-1 h-full overflow-hidden relative">
             <textarea
+              ref={textareaRef}
               value={currentFile?.content || ''}
               onChange={(e) => handleCodeChange(e.target.value)}
               onKeyDown={handleKeyDown}
+              onScroll={handleScroll}
               placeholder="Edit code here..."
               spellCheck={false}
+              wrap="off"
               autoCapitalize="off"
               autoComplete="off"
-              className="w-full h-full min-h-[260px] p-3 bg-transparent text-slate-100 font-mono text-[12px] leading-5 resize-none outline-none border-none whitespace-pre focus:ring-0"
-              rows={Math.max(lines.length + 1, 14)}
+              className="w-full h-full p-3 bg-transparent text-slate-100 font-mono text-xs leading-[21px] resize-none outline-none border-none whitespace-pre overflow-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950 focus:ring-0 select-text"
             />
           </div>
         </div>
       ) : (
         /* Formatted Preview Mode */
-        <div className="overflow-x-auto max-h-[380px] scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950 p-3 font-mono text-[12px] leading-relaxed select-text bg-[#0e131f]">
+        <div className="overflow-auto max-h-[420px] scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950 p-3 font-mono text-xs leading-[21px] select-text bg-[#0e131f]">
           <table className="w-full border-collapse">
             <tbody>
               {lines.map((line, lineIdx) => (
                 <tr key={lineIdx} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="w-10 pr-4 text-right text-slate-600 select-none font-mono text-[11px] align-top py-0.5">
+                  <td className="w-10 pr-4 text-right text-slate-500 select-none font-mono text-xs align-top py-0.5 leading-[21px]">
                     {lineIdx + 1}
                   </td>
-                  <td className="text-slate-200 whitespace-pre font-mono align-top py-0.5 pr-4">
+                  <td className="text-slate-200 whitespace-pre font-mono align-top py-0.5 pr-4 leading-[21px]">
                     {formatCodeLine(line, fileMeta.language)}
                   </td>
                 </tr>
