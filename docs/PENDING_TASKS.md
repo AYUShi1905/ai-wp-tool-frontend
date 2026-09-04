@@ -12,6 +12,10 @@ This document tracks pending bugs, UI/UX improvements, and optimization tasks to
 
 ## ✅ Completed Tasks
 
+- [x] **Git-Style Diff & Delta Engine Visualizer & Line-Change Badges**
+  - **Files:** [`src/components/site/FileDiffModal.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/site/FileDiffModal.jsx), [`src/pages/SiteBackupsPage.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/pages/SiteBackupsPage.jsx), [`src/components/site/RollbackConfirmModal.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/site/RollbackConfirmModal.jsx)
+  - **Summary:** Upgraded the backup and rollback UI to support the new Git-style Diff & Delta engine. Built a full GitHub-style Split (Side-by-Side) Diff Viewer in `FileDiffModal` featuring two-column comparison (Original Before vs Modified After), dynamic programming LCS word-level token diffing, dual line numbers, a mode switcher (Split / Unified / Raw), and fullscreen expansion. Added GitHub-style line-change badges (`+3` / `-0`), batch-level aggregate stats, and updated rollback copy for database-backed non-destructive multi-turn rollbacks.
+
 - [x] **Forward User-Modified Staged Code on Deployment**
   - **Files:** [`src/services/agentService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/agentService.js), [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx)
   - **Summary:** Updated `resumeThread` and `approveAndDeploy` to forward user-modified staged file contents in the resume payload, ensuring manual edits are deployed to remote themes.

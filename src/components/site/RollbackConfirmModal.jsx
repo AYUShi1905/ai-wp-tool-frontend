@@ -112,10 +112,10 @@ export const RollbackConfirmModal = ({
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-slate-900 dark:text-white">
-                      Restore {modifiedFiles.length} modified {modifiedFiles.length === 1 ? 'file' : 'files'}
+                      Revert {modifiedFiles.length} modified {modifiedFiles.length === 1 ? 'file' : 'files'}
                     </span>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Original copies saved in <code className="font-mono text-[10px]">ai-wp-backups/</code> will overwrite current changes.
+                      Git-style reverse deltas stored in the database will be applied directly, safely reverting changes without affecting subsequent turns.
                     </p>
                   </div>
                 </div>
@@ -126,7 +126,7 @@ export const RollbackConfirmModal = ({
                   <Trash2 className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-slate-900 dark:text-white">
-                      Delete {createdFiles.length} newly generated {createdFiles.length === 1 ? 'file' : 'files'}
+                      Remove {createdFiles.length} newly generated {createdFiles.length === 1 ? 'file' : 'files'}
                     </span>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Template parts and styles generated in this batch will be safely removed.
@@ -147,17 +147,28 @@ export const RollbackConfirmModal = ({
                 {files.map((file, idx) => {
                   const isCreated = (file.changeType || file.change_type) === 'created';
                   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
+                  const linesAdded = file.linesAdded ?? file.lines_added ?? 0;
+                  const linesRemoved = file.linesRemoved ?? file.lines_removed ?? 0;
+
                   return (
                     <div key={idx} className="flex items-center justify-between text-[11px] font-mono py-0.5 px-1.5 rounded hover:bg-slate-50 dark:hover:bg-dark-card/40">
-                      <span className="truncate text-slate-700 dark:text-slate-300 mr-2">
-                        {path}
-                      </span>
+                      <div className="flex items-center gap-1.5 truncate mr-2 min-w-0">
+                        <span className="truncate text-slate-700 dark:text-slate-300">
+                          {path}
+                        </span>
+                        {(linesAdded > 0 || linesRemoved > 0) && (
+                          <span className="font-mono text-[9px] font-bold text-slate-400 shrink-0">
+                            {linesAdded > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{linesAdded} </span>}
+                            {linesRemoved > 0 && <span className="text-red-600 dark:text-red-400">-{linesRemoved}</span>}
+                          </span>
+                        )}
+                      </div>
                       <span className={`text-[9px] uppercase font-bold px-1.5 py-0.2 rounded shrink-0 ${
                         isCreated 
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' 
                           : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'
                       }`}>
-                        {isCreated ? 'Delete' : 'Restore'}
+                        {isCreated ? 'Delete' : 'Revert'}
                       </span>
                     </div>
                   );

@@ -18,16 +18,23 @@ import {
   Moon, 
   Check, 
   Copy, 
-  Loader2,
-  Lock,
-  FileCheck,
-  User
+  Loader2, 
+  Lock, 
+  FileCheck, 
+  User,
+  Eye,
+  FileDiff,
+  Layers,
+  FilePlus,
+  Plus,
+  Minus
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { RollbackConfirmModal } from '../components/site/RollbackConfirmModal';
+import { FileDiffModal } from '../components/site/FileDiffModal';
 
 export const SiteBackupsPage = () => {
   const { siteId: routeSiteId } = useParams();
@@ -45,6 +52,9 @@ export const SiteBackupsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  // Selected file for visual diff inspection modal
+  const [selectedFileForDiff, setSelectedFileForDiff] = useState(null);
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -152,7 +162,10 @@ export const SiteBackupsPage = () => {
         id: log.id,
         relativePath: log.relative_path,
         remotePath: log.remote_path,
-        backupRemotePath: log.backup_remote_path,
+        patchType: log.patch_type || (log.change_type === 'created' ? 'file_create' : 'text_unified_diff'),
+        diff: log.diff ?? null,
+        linesAdded: typeof log.lines_added === 'number' ? log.lines_added : 0,
+        linesRemoved: typeof log.lines_removed === 'number' ? log.lines_removed : 0,
         changeType: log.change_type,
         status: log.status,
         createdAt: log.created_at,
@@ -166,10 +179,16 @@ export const SiteBackupsPage = () => {
     });
 
     return Object.values(groupsMap)
-      .map((batch) => ({
-        ...batch,
-        title: extractBatchTitle(batch.files, batch.jobId, batch.title)
-      }))
+      .map((batch) => {
+        const totalLinesAdded = batch.files.reduce((sum, f) => sum + (f.linesAdded || 0), 0);
+        const totalLinesRemoved = batch.files.reduce((sum, f) => sum + (f.linesRemoved || 0), 0);
+        return {
+          ...batch,
+          totalLinesAdded,
+          totalLinesRemoved,
+          title: extractBatchTitle(batch.files, batch.jobId, batch.title)
+        };
+      })
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   }, [rawLogs]);
 
@@ -646,6 +665,23 @@ export const SiteBackupsPage = () => {
                         >
                           <FileCode className="w-3.5 h-3.5" />
                           <span>{batch.files.length} {batch.files.length === 1 ? 'file' : 'files'}</span>
+
+                          {/* GitHub-style total changes in batch */}
+                          {(batch.totalLinesAdded > 0 || batch.totalLinesRemoved > 0) && (
+                            <div className="flex items-center gap-1 font-mono text-[10px] ml-1">
+                              {batch.totalLinesAdded > 0 && (
+                                <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                  +{batch.totalLinesAdded}
+                                </span>
+                              )}
+                              {batch.totalLinesRemoved > 0 && (
+                                <span className="text-red-600 dark:text-red-400 font-bold">
+                                  -{batch.totalLinesRemoved}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
                           {isExpanded ? (
                             <ChevronUp className="w-3.5 h-3.5" />
                           ) : (
@@ -699,16 +735,15 @@ export const SiteBackupsPage = () => {
                             <table className="w-full text-left text-xs border-collapse">
                               <thead>
                                 <tr className="border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50 text-[10px] uppercase font-bold text-slate-400">
-                                  <th className="py-2 px-3 w-28">Change Type</th>
-                                  <th className="py-2 px-3">Relative Theme Path</th>
-                                  <th className="py-2 px-3 w-48 sm:w-64">Safety Backup Status</th>
+                                  <th className="py-2.5 px-3 w-28">Change Type</th>
+                                  <th className="py-2.5 px-3">Relative Theme Path & Line Stats</th>
+                                  <th className="py-2.5 px-3 w-44 sm:w-56 text-right">Changes & Diff</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 dark:divide-dark-border/60 font-mono">
                                 {batch.files.map((file, fIdx) => {
                                   const isCreated = (file.changeType || file.change_type) === 'created';
                                   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
-                                  const backupPath = file.backupRemotePath || file.backup_remote_path;
 
                                   return (
                                     <tr key={fIdx} className="hover:bg-slate-50/50 dark:hover:bg-dark-card/30 transition-colors">
@@ -725,26 +760,61 @@ export const SiteBackupsPage = () => {
                                         )}
                                       </td>
 
-                                      {/* Relative Path */}
-                                      <td className="py-2.5 px-3 text-slate-800 dark:text-slate-200 text-[11px] truncate max-w-[200px] sm:max-w-md">
-                                        {path}
+                                      {/* Relative Path & GitHub-Style Line Change Badges */}
+                                      <td className="py-2.5 px-3">
+                                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                          <span className="text-slate-800 dark:text-slate-200 text-[11px] font-mono truncate max-w-[180px] sm:max-w-sm md:max-w-md">
+                                            {path}
+                                          </span>
+                                          {(file.linesAdded > 0 || file.linesRemoved > 0) && (
+                                            <div className="flex items-center gap-1 font-mono text-[10px] font-bold shrink-0">
+                                              {file.linesAdded > 0 && (
+                                                <span className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                                                  +{file.linesAdded}
+                                                </span>
+                                              )}
+                                              {file.linesRemoved > 0 && (
+                                                <span className="px-1.5 py-0.2 rounded bg-red-50 text-red-700 dark:bg-red-500/20 dark:text-red-300 border border-red-200 dark:border-red-500/30">
+                                                  -{file.linesRemoved}
+                                                </span>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
                                       </td>
 
-                                      {/* Backup Status */}
-                                      <td className="py-2.5 px-3 text-[11px] font-sans">
-                                        {!isCreated && backupPath ? (
-                                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px]">
-                                            <FileCheck className="w-3.5 h-3.5" />
-                                            <span>On-server backup copy secured</span>
-                                          </span>
-                                        ) : isCreated ? (
-                                          <span className="text-slate-500 dark:text-slate-400 text-[10px]">
-                                            New section file
-                                          </span>
+                                      {/* Changes & Visual Diff Actions */}
+                                      <td className="py-2.5 px-3 text-right">
+                                        {file.patchType === 'text_unified_diff' ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 border border-brand-200 dark:border-brand-500/30 text-brand-700 dark:text-brand-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            title="Inspect visual unified diff"
+                                          >
+                                            <FileDiff className="w-3 h-3" />
+                                            <span>View Diff</span>
+                                          </button>
+                                        ) : file.patchType === 'json_key_delta' ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            title="Inspect JSON key delta"
+                                          >
+                                            <Layers className="w-3 h-3" />
+                                            <span>Key Delta</span>
+                                          </button>
                                         ) : (
-                                          <span className="text-slate-400 text-[10px]">
-                                            No backup required
-                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
+                                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300 text-[10px] font-medium transition-all cursor-pointer"
+                                            title="View created file details"
+                                          >
+                                            <FilePlus className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                            <span>New File</span>
+                                          </button>
                                         )}
                                       </td>
                                     </tr>
@@ -780,6 +850,14 @@ export const SiteBackupsPage = () => {
         batch={batchToRollback}
         isLoading={isRollingBack}
         error={rollbackError}
+      />
+
+      {/* Visual Diff & Delta Modal */}
+      <FileDiffModal
+        isOpen={Boolean(selectedFileForDiff)}
+        onClose={() => setSelectedFileForDiff(null)}
+        file={selectedFileForDiff}
+        jobId={selectedFileForDiff?.jobId}
       />
 
     </div>
