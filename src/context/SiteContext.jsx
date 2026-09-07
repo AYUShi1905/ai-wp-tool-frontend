@@ -323,7 +323,12 @@ export const SiteProvider = ({ children }) => {
           const formattedMessages = validMessages.map((m, idx) => {
             const isAssistant = m.role === 'assistant' || m.role === 'ai' || m.sender === 'assistant';
             const isLastAssistant = idx === lastAssistantIdx;
-            const stagedFiles = m.staged_files || (isLastAssistant && historyData.staged_files?.length > 0 ? historyData.staged_files : []);
+            const rawStaged = m.staged_files || (isLastAssistant && historyData.staged_files?.length > 0 ? historyData.staged_files : []);
+            const stagedFiles = rawStaged.map((f) => ({
+              ...f,
+              original_content: f.original_content !== undefined ? f.original_content : f.content,
+              is_user_modified: Boolean(f.is_user_modified)
+            }));
             const msgStatus = m.status || (isLastAssistant ? resolvedHistoryStatus : null);
             const filesWritten = m.files_written || (isLastAssistant ? historyData.files_written || [] : []);
             const backupJobId = m.backup_job_id || (isLastAssistant ? historyData.backup_job_id || null : null);
@@ -350,12 +355,18 @@ export const SiteProvider = ({ children }) => {
             [activeChatId]: formattedMessages
           }));
 
+          const historyStagedFiles = (historyData.staged_files || []).map((f) => ({
+            ...f,
+            original_content: f.original_content !== undefined ? f.original_content : f.content,
+            is_user_modified: Boolean(f.is_user_modified)
+          }));
+
           setThreadStates((prev) => ({
             ...prev,
             [activeChatId]: {
               status: resolvedHistoryStatus,
               uiBlueprint: historyData.ui_blueprint || null,
-              stagedFiles: historyData.staged_files || [],
+              stagedFiles: historyStagedFiles,
               backupJobId: historyData.backup_job_id || null,
               filesWritten: historyData.files_written || [],
               latestMessage: historyData.messages[historyData.messages.length - 1]?.content || ''
@@ -378,6 +389,28 @@ export const SiteProvider = ({ children }) => {
   const siteChats = activeSiteId ? chats.filter((c) => c.siteId === activeSiteId) : [];
   const activeMessages = activeChatId ? messages[activeChatId] || [] : [];
   const activeThreadState = activeChatId ? threadStates[activeChatId] || null : null;
+
+  const hasUnsavedEdits = Boolean(
+    activeThreadState?.status === 'interrupted' &&
+    Array.isArray(activeThreadState?.stagedFiles) &&
+    activeThreadState.stagedFiles.some((f) => f.is_user_modified)
+  );
+
+  const unsavedEditsCount = (activeThreadState?.status === 'interrupted' && Array.isArray(activeThreadState?.stagedFiles))
+    ? activeThreadState.stagedFiles.filter((f) => f.is_user_modified).length
+    : 0;
+
+  // Warn before browser window or tab reload if current session has un-deployed manual code edits
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (hasUnsavedEdits) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedEdits]);
 
   const selectChat = (chatId) => {
     setActiveChatId(chatId);
@@ -699,7 +732,12 @@ export const SiteProvider = ({ children }) => {
       const rawStatus = response?.status;
       const latest_message = response?.latest_message || response?.message || '';
       const ui_blueprint = response?.ui_blueprint || response?.blueprint || null;
-      const staged_files = response?.staged_files || response?.files || [];
+      const rawStagedFiles = response?.staged_files || response?.files || [];
+      const staged_files = rawStagedFiles.map((f) => ({
+        ...f,
+        original_content: f.original_content !== undefined ? f.original_content : f.content,
+        is_user_modified: false
+      }));
       const title = response?.title;
 
       const status = rawStatus === 'completed'
@@ -885,10 +923,14 @@ export const SiteProvider = ({ children }) => {
       if (!current?.stagedFiles) return prev;
       const updatedFiles = [...current.stagedFiles];
       if (updatedFiles[fileIndex]) {
+        const file = updatedFiles[fileIndex];
+        const original = file.original_content !== undefined ? file.original_content : file.content;
+        const isModified = newContent !== original;
         updatedFiles[fileIndex] = {
-          ...updatedFiles[fileIndex],
+          ...file,
+          original_content: original,
           content: newContent,
-          is_user_modified: true
+          is_user_modified: isModified
         };
       }
       return {
@@ -909,10 +951,14 @@ export const SiteProvider = ({ children }) => {
         [activeChatId]: chatMsgs.map((msg) => {
           if (msg.staged_files && msg.staged_files[fileIndex]) {
             const updatedStaged = [...msg.staged_files];
+            const file = updatedStaged[fileIndex];
+            const original = file.original_content !== undefined ? file.original_content : file.content;
+            const isModified = newContent !== original;
             updatedStaged[fileIndex] = {
-              ...updatedStaged[fileIndex],
+              ...file,
+              original_content: original,
               content: newContent,
-              is_user_modified: true
+              is_user_modified: isModified
             };
             return { ...msg, staged_files: updatedStaged };
           }
@@ -920,6 +966,57 @@ export const SiteProvider = ({ children }) => {
         })
       };
     });
+  };
+
+  // Revert a single staged file back to original AI generated content
+  const revertStagedFileContent = (fileIndex) => {
+    if (!activeChatId) return;
+
+    setThreadStates((prev) => {
+      const current = prev[activeChatId];
+      if (!current?.stagedFiles) return prev;
+      const updatedFiles = [...current.stagedFiles];
+      if (updatedFiles[fileIndex]) {
+        const file = updatedFiles[fileIndex];
+        const original = file.original_content !== undefined ? file.original_content : file.content;
+        updatedFiles[fileIndex] = {
+          ...file,
+          content: original,
+          is_user_modified: false
+        };
+      }
+      return {
+        ...prev,
+        [activeChatId]: {
+          ...current,
+          stagedFiles: updatedFiles
+        }
+      };
+    });
+
+    setMessages((prev) => {
+      const chatMsgs = prev[activeChatId];
+      if (!chatMsgs) return prev;
+      return {
+        ...prev,
+        [activeChatId]: chatMsgs.map((msg) => {
+          if (msg.staged_files && msg.staged_files[fileIndex]) {
+            const updatedStaged = [...msg.staged_files];
+            const file = updatedStaged[fileIndex];
+            const original = file.original_content !== undefined ? file.original_content : file.content;
+            updatedStaged[fileIndex] = {
+              ...file,
+              content: original,
+              is_user_modified: false
+            };
+            return { ...msg, staged_files: updatedStaged };
+          }
+          return msg;
+        })
+      };
+    });
+
+    showToast('Reverted file to original AI code', 'info');
   };
 
   // SUBMIT REVISION FEEDBACK
@@ -946,7 +1043,12 @@ export const SiteProvider = ({ children }) => {
       const response = await agentService.requestRevision(activeChatId, activeSiteId, feedbackText.trim());
       const rawStatus = response?.status;
       const latest_message = response?.latest_message || response?.message || '';
-      const staged_files = response?.staged_files || response?.files || [];
+      const rawStagedFiles = response?.staged_files || response?.files || [];
+      const staged_files = rawStagedFiles.map((f) => ({
+        ...f,
+        original_content: f.original_content !== undefined ? f.original_content : f.content,
+        is_user_modified: false
+      }));
 
       const status = rawStatus === 'completed'
         ? 'completed'
@@ -1044,6 +1146,9 @@ export const SiteProvider = ({ children }) => {
         pauseGeneration,
         approveStagedCode,
         updateStagedFileContent,
+        revertStagedFileContent,
+        hasUnsavedEdits,
+        unsavedEditsCount,
         submitRevisionFeedback,
         showToast,
         chatDrafts,

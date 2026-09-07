@@ -1,17 +1,19 @@
 import React from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Loader2 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 
-export const DeleteChatConfirmModal = ({ isOpen, onClose, onConfirm, chatTitle }) => {
+export const DeleteChatConfirmModal = ({ isOpen, onClose, onConfirm, chatTitle, isLoading = false }) => {
   if (!isOpen) return null;
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={!isLoading ? onClose : undefined}
       title="Delete Conversation"
       icon={Trash2}
       maxWidth="max-w-sm"
+      closeOnOutsideClick={!isLoading}
+      closeOnEsc={!isLoading}
     >
       <div className="space-y-4">
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -22,21 +24,29 @@ export const DeleteChatConfirmModal = ({ isOpen, onClose, onConfirm, chatTitle }
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
+            disabled={isLoading}
+            className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold border border-slate-200 dark:border-dark-border transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            onClick={onConfirm}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Delete</span>
+            {isLoading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Deleting...</span>
+              </>
+            ) : (
+              <>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </>
+            )}
           </button>
         </div>
       </div>

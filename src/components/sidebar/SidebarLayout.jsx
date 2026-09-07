@@ -14,6 +14,7 @@ import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
 import { DeleteChatConfirmModal } from '../chat/DeleteChatConfirmModal';
+import { UnsavedEditsModal } from '../chat/UnsavedEditsModal';
 
 export const SidebarLayout = () => {
   const navigate = useNavigate();
@@ -24,7 +25,10 @@ export const SidebarLayout = () => {
     activeSite,
     activeSiteId,
     siteChats = [], 
+    activeChat,
     activeChatId, 
+    activeThreadState,
+    hasUnsavedEdits,
     selectChat, 
     createNewChat, 
     deleteChat, 
@@ -35,6 +39,9 @@ export const SidebarLayout = () => {
   const { user, logout } = useAuth();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
   const [chatToDelete, setChatToDelete] = useState(null);
+  const [isDeletingChat, setIsDeletingChat] = useState(false);
+  const [isUnsavedModalOpen, setIsUnsavedModalOpen] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname.startsWith('/chat') || location.pathname === '/';
@@ -51,6 +58,11 @@ export const SidebarLayout = () => {
   }, [isSidebarOpen, setIsSidebarOpen]);
 
   const handleStartNewChat = () => {
+    if (hasUnsavedEdits) {
+      setPendingNavigation({ type: 'new' });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
     const newId = createNewChat();
     navigate(newId ? `/chat/${newId}` : '/chat');
     if (window.innerWidth < 1024) {
@@ -59,8 +71,30 @@ export const SidebarLayout = () => {
   };
 
   const handleSelectChat = (chatId) => {
+    if (chatId === activeChatId) return;
+    if (hasUnsavedEdits) {
+      setPendingNavigation({ type: 'chat', chatId });
+      setIsUnsavedModalOpen(true);
+      return;
+    }
     selectChat(chatId);
     navigate(`/chat/${chatId}`);
+    if (window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const handleConfirmSwitch = () => {
+    setIsUnsavedModalOpen(false);
+    if (!pendingNavigation) return;
+    if (pendingNavigation.type === 'chat') {
+      selectChat(pendingNavigation.chatId);
+      navigate(`/chat/${pendingNavigation.chatId}`);
+    } else if (pendingNavigation.type === 'new') {
+      const newId = createNewChat();
+      navigate(newId ? `/chat/${newId}` : '/chat');
+    }
+    setPendingNavigation(null);
     if (window.innerWidth < 1024) {
       setIsSidebarOpen(false);
     }
@@ -271,19 +305,43 @@ export const SidebarLayout = () => {
       {/* Delete Chat Confirmation Modal */}
       <DeleteChatConfirmModal
         isOpen={Boolean(chatToDelete)}
-        onClose={() => setChatToDelete(null)}
+        onClose={() => {
+          if (!isDeletingChat) setChatToDelete(null);
+        }}
+        isLoading={isDeletingChat}
         onConfirm={async () => {
-          if (chatToDelete) {
+          if (!chatToDelete || isDeletingChat) return;
+          setIsDeletingChat(true);
+          try {
             const isDeletingActive = activeChatId === chatToDelete.id;
             const targetId = chatToDelete.id;
-            setChatToDelete(null);
             const nextId = await deleteChat(targetId);
+            setChatToDelete(null);
             if (isDeletingActive) {
               navigate(nextId ? `/chat/${nextId}` : '/chat', { replace: true });
             }
+          } finally {
+            setIsDeletingChat(false);
           }
         }}
         chatTitle={chatToDelete?.title}
+      />
+
+      {/* Unsaved Staged Code Edits Warning Modal */}
+      <UnsavedEditsModal
+        isOpen={isUnsavedModalOpen}
+        onClose={() => {
+          setIsUnsavedModalOpen(false);
+          setPendingNavigation(null);
+        }}
+        onConfirm={handleConfirmSwitch}
+        actionType="switch_chat"
+        chatTitle={activeChat?.title || 'Current Section'}
+        modifiedFileNames={
+          activeThreadState?.stagedFiles
+            ?.filter((f) => f.is_user_modified)
+            ?.map((f) => f.path.split('/').pop() || f.path) || []
+        }
       />
     </>
   );

@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
+import { UnsavedEditsModal } from './UnsavedEditsModal';
 
 export const ActionGate = ({
   status, // 'interrupted' | 'completed' | 'conversational'
@@ -25,12 +26,16 @@ export const ActionGate = ({
   isRevising = false,
   filesWritten = [],
   backupJobId = null,
-  latestMessage = ''
+  latestMessage = '',
+  hasUnsavedEdits = false,
+  unsavedFiles = []
 }) => {
   const [isRevisionOpen, setIsRevisionOpen] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [backupCopied, setBackupCopied] = useState(false);
+  const [isUnsavedModalOpen, setIsUnsavedModalOpen] = useState(false);
+  const [pendingFeedback, setPendingFeedback] = useState('');
 
   const handleCopyBackup = () => {
     if (!backupJobId) return;
@@ -42,7 +47,21 @@ export const ActionGate = ({
   const handleSendFeedback = (e) => {
     e?.preventDefault();
     if (!feedbackText.trim() || isRevising) return;
+    if (hasUnsavedEdits) {
+      setPendingFeedback(feedbackText.trim());
+      setIsUnsavedModalOpen(true);
+      return;
+    }
     onRequestRevision(feedbackText.trim());
+    setFeedbackText('');
+    setIsRevisionOpen(false);
+  };
+
+  const handleConfirmRevisionWithDiscard = () => {
+    if (!pendingFeedback) return;
+    setIsUnsavedModalOpen(false);
+    onRequestRevision(pendingFeedback);
+    setPendingFeedback('');
     setFeedbackText('');
     setIsRevisionOpen(false);
   };
@@ -167,6 +186,16 @@ export const ActionGate = ({
             </div>
           </form>
         )}
+
+        {/* Unsaved Staged Edits Warning Modal */}
+        <UnsavedEditsModal
+          isOpen={isUnsavedModalOpen}
+          onClose={() => setIsUnsavedModalOpen(false)}
+          onConfirm={handleConfirmRevisionWithDiscard}
+          actionType="revision"
+          modifiedFileNames={unsavedFiles.map((f) => f.path.split('/').pop() || f.path)}
+          isLoading={isRevising}
+        />
       </div>
     );
   }

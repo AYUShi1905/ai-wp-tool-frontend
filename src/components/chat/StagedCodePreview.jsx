@@ -9,7 +9,8 @@ import {
   ChevronDown,
   ChevronUp,
   Edit3,
-  Eye
+  Eye,
+  RotateCcw
 } from 'lucide-react';
 
 const getFileMeta = (filePath = '') => {
@@ -53,7 +54,8 @@ const getFileMeta = (filePath = '') => {
 export const StagedCodePreview = memo(({ 
   stagedFiles = [], 
   isEditable = true,
-  onUpdateFileContent 
+  onUpdateFileContent,
+  onRevertFileContent
 }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -195,6 +197,19 @@ export const StagedCodePreview = memo(({
 
         {/* Action Buttons: Edit Mode Toggle & Copy */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* Reset File Button if modified */}
+          {isEditable && currentFile.is_user_modified && onRevertFileContent && (
+            <button
+              type="button"
+              onClick={() => onRevertFileContent(activeTab)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-500/40 transition-all shadow-2xs cursor-pointer"
+              title="Discard custom modifications to this file and restore original code"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="text-[11px]">Reset File</span>
+            </button>
+          )}
+
           {/* Edit Mode Toggle Button */}
           {isEditable && (
             <button
@@ -249,11 +264,18 @@ export const StagedCodePreview = memo(({
           <span className="text-slate-500">Destination:</span>
           <span className="text-brand-300 truncate">{currentFile.path}</span>
         </div>
-        {isEditMode && (
-          <span className="text-[10px] text-brand-400 font-sans font-medium shrink-0">
-            Editing Mode Active
-          </span>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {currentFile.is_user_modified ? (
+            <span className="text-[10px] text-amber-400 font-sans font-medium shrink-0 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <span>Unsaved manual edits</span>
+            </span>
+          ) : isEditMode ? (
+            <span className="text-[10px] text-brand-400 font-sans font-medium shrink-0">
+              Editing Mode Active
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {/* Code Body: Editable Textarea in Edit Mode OR Syntax-Highlighted Table in Preview Mode */}

@@ -15,6 +15,8 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
     sendMessage,
     approveStagedCode, 
     updateStagedFileContent,
+    revertStagedFileContent,
+    hasUnsavedEdits,
     submitRevisionFeedback, 
     isGenerating,
     isDeploying, 
@@ -159,6 +161,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
               stagedFiles={stagedFiles}
               isEditable={isLatestAssistant && status === 'interrupted'}
               onUpdateFileContent={updateStagedFileContent}
+              onRevertFileContent={revertStagedFileContent}
             />
           )}
 
@@ -170,6 +173,8 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
               onRequestRevision={submitRevisionFeedback}
               isDeploying={isDeploying}
               isRevising={isRevising}
+              hasUnsavedEdits={hasUnsavedEdits}
+              unsavedFiles={stagedFiles.filter(f => f.is_user_modified)}
             />
           )}
         </div>
