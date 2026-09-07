@@ -6,11 +6,32 @@ import { siteService } from '../../services/siteService';
 
 const DRAFT_STORAGE_KEY = 'add_site_wizard_draft';
 
+// In-memory credential store held strictly in JS heap memory during the active session.
+// Never written to sessionStorage, localStorage, or cookies.
+const inMemoryCredentials = {
+  password: '',
+  sshKey: '',
+  acfLicenseKey: ''
+};
+
 const loadSavedDraft = () => {
   try {
     const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      // Security hygiene: strip and sanitize any legacy credentials from storage
+      if ('password' in parsed || 'sshKey' in parsed || 'acfLicenseKey' in parsed) {
+        delete parsed.password;
+        delete parsed.sshKey;
+        delete parsed.acfLicenseKey;
+        try {
+          sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(parsed));
+        } catch (e) {}
+      }
+      return parsed;
+    }
+    return null;
   } catch (e) {
     return null;
   }
@@ -20,16 +41,18 @@ export const AddSiteModal = () => {
   const { isAddSiteModalOpen, setIsAddSiteModalOpen, addSite } = useSite();
 
   const savedDraft = loadSavedDraft();
+  const hasCredentialsOnMount = Boolean(inMemoryCredentials.password || inMemoryCredentials.sshKey);
+  const initialStep = (savedDraft?.step > 1 && !hasCredentialsOnMount) ? 1 : (savedDraft?.step || 1);
 
   // Wizard Step State (1: Server Credentials & Discovery, 2: Select Project & Discover Themes, 3: Target Theme & Save)
-  const [step, setStep] = useState(savedDraft?.step || 1);
+  const [step, setStep] = useState(initialStep);
 
   // Step 1 Form Inputs
   const [host, setHost] = useState(savedDraft?.host || '');
   const [username, setUsername] = useState(savedDraft?.username || '');
-  const [password, setPassword] = useState(savedDraft?.password || '');
+  const [password, setPassword] = useState(inMemoryCredentials.password || '');
   const [showPassword, setShowPassword] = useState(false);
-  const [sshKey, setSshKey] = useState(savedDraft?.sshKey || '');
+  const [sshKey, setSshKey] = useState(inMemoryCredentials.sshKey || '');
   const [port, setPort] = useState(savedDraft?.port || '');
   const [authMethod, setAuthMethod] = useState(savedDraft?.authMethod || 'password'); // 'password' | 'ssh_key'
 
@@ -48,7 +71,7 @@ export const AddSiteModal = () => {
 
   // ACF Pro State (Step 2 Gated Verification)
   const [acfProInstalled, setAcfProInstalled] = useState(savedDraft?.acfProInstalled ?? null);
-  const [acfLicenseKey, setAcfLicenseKey] = useState(savedDraft?.acfLicenseKey || '');
+  const [acfLicenseKey, setAcfLicenseKey] = useState(inMemoryCredentials.acfLicenseKey || '');
   const [isSettingUpAcf, setIsSettingUpAcf] = useState(false);
   const [acfSetupSuccess, setAcfSetupSuccess] = useState('');
   const [acfSetupError, setAcfSetupError] = useState('');
@@ -59,18 +82,24 @@ export const AddSiteModal = () => {
   const [isRefreshingProjects, setIsRefreshingProjects] = useState(false);
   const [error, setError] = useState('');
 
-  // Auto-sync draft to sessionStorage whenever inputs change while modal is open
+  // Keep in-memory credentials synchronized with component state
+  useEffect(() => {
+    inMemoryCredentials.password = password;
+    inMemoryCredentials.sshKey = sshKey;
+    inMemoryCredentials.acfLicenseKey = acfLicenseKey;
+  }, [password, sshKey, acfLicenseKey]);
+
+  // Auto-sync draft to sessionStorage whenever non-sensitive inputs change while modal is open
+  // IMPORTANT: password, sshKey, and acfLicenseKey are strictly excluded from sessionStorage
   useEffect(() => {
     if (!isAddSiteModalOpen) return;
-    const hasData = Boolean(host || username || password || sshKey || siteUrl || discoveredProjects.length > 0);
+    const hasData = Boolean(host || username || siteUrl || discoveredProjects.length > 0);
     if (hasData) {
       try {
         sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
           step,
           host,
           username,
-          password,
-          sshKey,
           port,
           authMethod,
           siteUrl,
@@ -82,8 +111,7 @@ export const AddSiteModal = () => {
           activeThemeSlug,
           targetTheme,
           themeSearchQuery,
-          acfProInstalled,
-          acfLicenseKey
+          acfProInstalled
         }));
       } catch (e) {
         // Silently catch quota exceeded
@@ -95,16 +123,19 @@ export const AddSiteModal = () => {
     }
   }, [
     isAddSiteModalOpen,
-    step, host, username, password, sshKey, port, authMethod,
+    step, host, username, port, authMethod,
     siteUrl, siteName, discoveredProjects, selectedPath, projectSearchQuery,
     discoveredThemes, activeThemeSlug, targetTheme, themeSearchQuery,
-    acfProInstalled, acfLicenseKey
+    acfProInstalled
   ]);
 
   const handleReset = () => {
     try {
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
     } catch (e) {}
+    inMemoryCredentials.password = '';
+    inMemoryCredentials.sshKey = '';
+    inMemoryCredentials.acfLicenseKey = '';
     setStep(1);
     setHost('');
     setUsername('');
@@ -135,11 +166,16 @@ export const AddSiteModal = () => {
     if (isAddSiteModalOpen) {
       const draft = loadSavedDraft();
       if (draft) {
-        setStep(draft.step || 1);
+        // If step > 1 but credentials are not available in memory (e.g. after a page reload),
+        // gracefully restart from step 1 so the user can re-authenticate.
+        const hasCredentials = Boolean(inMemoryCredentials.password || inMemoryCredentials.sshKey);
+        const nextStep = (draft.step > 1 && !hasCredentials) ? 1 : (draft.step || 1);
+
+        setStep(nextStep);
         setHost(draft.host || '');
         setUsername(draft.username || '');
-        setPassword(draft.password || '');
-        setSshKey(draft.sshKey || '');
+        setPassword(inMemoryCredentials.password || '');
+        setSshKey(inMemoryCredentials.sshKey || '');
         setPort(draft.port || '');
         setAuthMethod(draft.authMethod || 'password');
         setDiscoveredProjects(draft.discoveredProjects || []);
@@ -152,7 +188,7 @@ export const AddSiteModal = () => {
         setSiteName(draft.siteName || '');
         setSiteUrl(draft.siteUrl || '');
         setAcfProInstalled(draft.acfProInstalled ?? null);
-        setAcfLicenseKey(draft.acfLicenseKey || '');
+        setAcfLicenseKey(inMemoryCredentials.acfLicenseKey || '');
       } else {
         handleReset();
       }
