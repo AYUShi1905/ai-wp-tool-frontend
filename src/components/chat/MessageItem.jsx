@@ -119,11 +119,11 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
                     className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5 cursor-pointer hover:border-brand-500/40 transition-all"
                     title="Click to zoom / preview image"
                   >
-                    {att.previewUrl ? (
+                    {(att.previewUrl || att.url) ? (
                       <div className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100">
                         <img 
-                          src={att.previewUrl} 
-                          alt={att.name} 
+                          src={att.previewUrl || att.url} 
+                          alt={att.name || 'Mockup Image'} 
                           className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-200"
                         />
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity text-white">
