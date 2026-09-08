@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Plus, Send, Lock, RefreshCw, Clock, Link as LinkIcon, Upload, Image as ImageIcon, Square, Pause } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { useRateLimit } from '../../utils/useRateLimit';
 import { ImageAttachmentPreview } from './ImageAttachmentPreview';
 import { ImageUrlModal } from './ImageUrlModal';
 import {
@@ -20,12 +21,12 @@ export const ChatInput = () => {
     isGenerating, 
     isDeploying, 
     isRevising, 
-    rateLimitCountdown, 
     showToast,
-    chatDrafts,
     updateChatDraft,
+    getChatDraft,
     clearChatDraft
   } = useSite();
+  const rateLimitCountdown = useRateLimit();
   
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState([]);
@@ -42,14 +43,14 @@ export const ChatInput = () => {
   // Sync draft state from SiteContext when activeChatId changes or component mounts
   useEffect(() => {
     if (activeChatId) {
-      const currentDraft = chatDrafts[activeChatId];
+      const currentDraft = getChatDraft(activeChatId);
       setText(currentDraft?.text || '');
       setAttachments(currentDraft?.attachments || []);
     } else {
       setText('');
       setAttachments([]);
     }
-  }, [activeChatId]);
+  }, [activeChatId, getChatDraft]);
 
   // Auto-focus input when active chat changes or component mounts
   useEffect(() => {

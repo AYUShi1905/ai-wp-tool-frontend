@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
+import { triggerRateLimitEvent } from '../utils/useRateLimit';
 
 const SiteContext = createContext();
 
@@ -29,14 +30,15 @@ export const SiteProvider = ({ children }) => {
   
   const [messages, setMessages] = useState({});
   const [threadStates, setThreadStates] = useState({}); // { [threadId]: { status, uiBlueprint, stagedFiles, backupJobId, filesWritten, latestMessage } }
-  const [chatDrafts, setChatDrafts] = useState({}); // { [threadId]: { text: string, attachments: Array } }
+  
+  // Ref-based draft store prevents keystroke re-render cascades to root context subscribers
+  const chatDraftsRef = useRef({}); // { [threadId]: { text: string, attachments: Array } }
   
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(false);
   const [isLoadingThreadHistory, setIsLoadingThreadHistory] = useState(false);
-  const [rateLimitCountdown, setRateLimitCountdown] = useState(null);
 
   const loadedThreadIdsRef = useRef(new Set());
 
@@ -46,33 +48,25 @@ export const SiteProvider = ({ children }) => {
 
   const updateChatDraft = useCallback((chatId, draftData) => {
     if (!chatId) return;
-    setChatDrafts((prev) => ({
-      ...prev,
-      [chatId]: {
-        text: draftData?.text ?? prev[chatId]?.text ?? '',
-        attachments: draftData?.attachments ?? prev[chatId]?.attachments ?? []
-      }
-    }));
+    chatDraftsRef.current[chatId] = {
+      text: draftData?.text ?? chatDraftsRef.current[chatId]?.text ?? '',
+      attachments: draftData?.attachments ?? chatDraftsRef.current[chatId]?.attachments ?? []
+    };
   }, []);
 
   const getChatDraft = useCallback((chatId) => {
     if (!chatId) return { text: '', attachments: [] };
-    return chatDrafts[chatId] || { text: '', attachments: [] };
-  }, [chatDrafts]);
+    return chatDraftsRef.current[chatId] || { text: '', attachments: [] };
+  }, []);
 
   const clearChatDraft = useCallback((chatId) => {
     if (!chatId) return;
-    setChatDrafts((prev) => {
-      if (!prev[chatId]) return prev;
-      const next = { ...prev };
-      delete next[chatId];
-      return next;
-    });
+    delete chatDraftsRef.current[chatId];
   }, []);
 
-  const navigateTo = (viewName) => {
+  const navigateTo = useCallback((viewName) => {
     setActiveView(viewName);
-  };
+  }, []);
 
   const showToast = useCallback((message, type = 'success') => {
     if (authShowToast) {
@@ -88,21 +82,6 @@ export const SiteProvider = ({ children }) => {
       return [];
     }
   });
-
-  // Handle Rate Limit Countdown Timer
-  useEffect(() => {
-    if (rateLimitCountdown === null || rateLimitCountdown <= 0) return;
-    const timer = setInterval(() => {
-      setRateLimitCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return null;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [rateLimitCountdown]);
 
   // Sync sites from API when user is signed in
   useEffect(() => {
@@ -412,15 +391,15 @@ export const SiteProvider = ({ children }) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasUnsavedEdits]);
 
-  const selectChat = (chatId) => {
+  const selectChat = useCallback((chatId) => {
     setActiveChatId(chatId);
     const chat = chats.find((c) => c.id === chatId);
     if (chat && chat.siteId && chat.siteId !== activeSiteId) {
       setActiveSiteId(chat.siteId);
     }
-  };
+  }, [chats, activeSiteId]);
 
-  const selectSite = (siteId) => {
+  const selectSite = useCallback((siteId) => {
     if (!siteId) return null;
     setActiveSiteId(siteId);
     const existingChats = chats.filter((c) => c.siteId === siteId);
@@ -430,9 +409,9 @@ export const SiteProvider = ({ children }) => {
       return firstChatId;
     }
     return null;
-  };
+  }, [chats]);
 
-  const createNewChat = (siteIdOverride) => {
+  const createNewChat = useCallback((siteIdOverride) => {
     const targetSiteId = siteIdOverride || activeSiteId || sites[0]?.id || null;
     const targetSite = sites.find((s) => s.id === targetSiteId) || activeSite || sites[0] || null;
     const existingForSite = chats.filter((c) => c.siteId === targetSite?.id);
@@ -472,9 +451,9 @@ export const SiteProvider = ({ children }) => {
     }));
 
     return newThreadId;
-  };
+  }, [activeSiteId, activeSite, sites, chats]);
 
-  const deleteChat = async (chatId) => {
+  const deleteChat = useCallback(async (chatId) => {
     const chatToDelete = chats.find((c) => c.id === chatId);
     const targetSiteId = chatToDelete?.siteId || activeSiteId;
 
@@ -498,11 +477,7 @@ export const SiteProvider = ({ children }) => {
       delete updated[chatId];
       return updated;
     });
-    setChatDrafts((prev) => {
-      const updated = { ...prev };
-      delete updated[chatId];
-      return updated;
-    });
+    delete chatDraftsRef.current[chatId];
 
     let nextChatId = null;
     if (activeChatId === chatId) {
@@ -515,14 +490,14 @@ export const SiteProvider = ({ children }) => {
       }
     }
     return nextChatId;
-  };
+  }, [chats, activeSiteId, activeChatId, createNewChat]);
 
-  const addSite = (newSite) => {
+  const addSite = useCallback((newSite) => {
     setSites((prev) => [newSite, ...prev]);
     setActiveSiteId(newSite.id);
-  };
+  }, []);
 
-  const updateSite = async (siteId, siteData) => {
+  const updateSite = useCallback(async (siteId, siteData) => {
     let updated = siteData;
     try {
       const res = await siteService.updateSite(siteId, siteData);
@@ -546,9 +521,9 @@ export const SiteProvider = ({ children }) => {
 
     setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated } : s)));
     return updated;
-  };
+  }, [showToast]);
 
-  const updateTargetTheme = async (siteId, targetTheme) => {
+  const updateTargetTheme = useCallback(async (siteId, targetTheme) => {
     try {
       const updated = await siteService.setTargetTheme(siteId, targetTheme);
       setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated, target_theme: targetTheme } : s)));
@@ -557,9 +532,9 @@ export const SiteProvider = ({ children }) => {
       console.error('Failed to set target theme:', err.message);
       throw err;
     }
-  };
+  }, []);
 
-  const testSiteConnection = async (siteId) => {
+  const testSiteConnection = useCallback(async (siteId) => {
     try {
       const res = await siteService.testConnection(siteId);
       setSites((prev) =>
@@ -580,9 +555,9 @@ export const SiteProvider = ({ children }) => {
       console.error('Failed to test connection:', err.message);
       throw err;
     }
-  };
+  }, []);
 
-  const disconnectSite = async (siteId) => {
+  const disconnectSite = useCallback(async (siteId) => {
     if (!siteId) return;
     const targetSite = sites.find((s) => s.id === siteId);
 
@@ -594,27 +569,29 @@ export const SiteProvider = ({ children }) => {
       throw err;
     }
 
-    const updatedIds = disconnectedSiteIds.includes(siteId)
-      ? disconnectedSiteIds
-      : [...disconnectedSiteIds, siteId];
-    setDisconnectedSiteIds(updatedIds);
-    try {
-      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
-    } catch (e) {}
+    setDisconnectedSiteIds((prevIds) => {
+      const updatedIds = prevIds.includes(siteId) ? prevIds : [...prevIds, siteId];
+      try {
+        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+      } catch (e) {}
+      return updatedIds;
+    });
 
     setSites((prev) =>
       prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'disconnected' } : s))
     );
 
     showToast(`"${targetSite?.name || 'Site'}" disconnected (read-only mode).`, 'info');
-  };
+  }, [sites, showToast]);
 
-  const reconnectSite = async (siteId) => {
-    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
-    setDisconnectedSiteIds(updatedIds);
-    try {
-      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
-    } catch (e) {}
+  const reconnectSite = useCallback(async (siteId) => {
+    setDisconnectedSiteIds((prevIds) => {
+      const updatedIds = prevIds.filter((id) => id !== siteId);
+      try {
+        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+      } catch (e) {}
+      return updatedIds;
+    });
 
     setSites((prev) =>
       prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'connected' } : s))
@@ -622,9 +599,9 @@ export const SiteProvider = ({ children }) => {
 
     const targetSite = sites.find((s) => s.id === siteId);
     showToast(`Reconnected to "${targetSite?.name || 'Site'}"! AI actions restored.`, 'success');
-  };
+  }, [sites, showToast]);
 
-  const deleteSite = async (siteId) => {
+  const deleteSite = useCallback(async (siteId) => {
     if (!siteId) return;
     const targetSite = sites.find((s) => s.id === siteId);
 
@@ -636,11 +613,13 @@ export const SiteProvider = ({ children }) => {
       throw err;
     }
 
-    const updatedIds = disconnectedSiteIds.filter((id) => id !== siteId);
-    setDisconnectedSiteIds(updatedIds);
-    try {
-      localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
-    } catch (e) {}
+    setDisconnectedSiteIds((prevIds) => {
+      const updatedIds = prevIds.filter((id) => id !== siteId);
+      try {
+        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+      } catch (e) {}
+      return updatedIds;
+    });
     try {
       sessionStorage.removeItem('add_site_wizard_draft');
     } catch (e) {}
@@ -655,10 +634,10 @@ export const SiteProvider = ({ children }) => {
     }
 
     showToast(`"${targetSite?.name || 'Site'}" permanently removed.`, 'success');
-  };
+  }, [sites, activeSiteId, showToast]);
 
   // SEND MESSAGE via Agent API
-  const sendMessage = async (text, attachments = []) => {
+  const sendMessage = useCallback(async (text, attachments = []) => {
     if (activeSite?.connection_status === 'disconnected') {
       showToast('This site is disconnected. Reconnect to send messages.', 'error');
       return;
@@ -801,7 +780,7 @@ export const SiteProvider = ({ children }) => {
 
       let errorMsgText = `❌ **Error:** ${err.message}`;
       if (err.message?.includes('429') || err.message?.toLowerCase().includes('rate limit')) {
-        setRateLimitCountdown(15);
+        triggerRateLimitEvent(15);
         errorMsgText = `⚠️ **Groq API Rate Limit Reached.** Please wait 15 seconds before retrying.`;
         showToast('Rate limit reached. Retrying shortly...', 'error');
       } else if (err.message?.includes('500')) {
@@ -830,7 +809,7 @@ export const SiteProvider = ({ children }) => {
       abortControllerRef.current = null;
       setIsGenerating(false);
     }
-  };
+  }, [activeSite?.connection_status, activeSite?.host, activeSiteId, activeChatId, createNewChat, clearChatDraft, showToast]);
 
   // Pause / Stop in-flight AI generation
   const pauseGeneration = useCallback(() => {
@@ -843,7 +822,7 @@ export const SiteProvider = ({ children }) => {
   }, [showToast]);
 
   // APPROVE & DEPLOY staged code
-  const approveStagedCode = async () => {
+  const approveStagedCode = useCallback(async () => {
     if (!activeChatId || !activeSiteId) return;
 
     setIsDeploying(true);
@@ -911,10 +890,10 @@ export const SiteProvider = ({ children }) => {
     } finally {
       setIsDeploying(false);
     }
-  };
+  }, [activeChatId, activeSiteId, threadStates, showToast]);
 
   // Update staged file content (Manual User Edit in Staged Code Preview)
-  const updateStagedFileContent = (fileIndex, newContent) => {
+  const updateStagedFileContent = useCallback((fileIndex, newContent) => {
     if (!activeChatId) return;
 
     // 1. Update in active thread state
@@ -966,10 +945,10 @@ export const SiteProvider = ({ children }) => {
         })
       };
     });
-  };
+  }, [activeChatId]);
 
   // Revert a single staged file back to original AI generated content
-  const revertStagedFileContent = (fileIndex) => {
+  const revertStagedFileContent = useCallback((fileIndex) => {
     if (!activeChatId) return;
 
     setThreadStates((prev) => {
@@ -1017,10 +996,10 @@ export const SiteProvider = ({ children }) => {
     });
 
     showToast('Reverted file to original AI code', 'info');
-  };
+  }, [activeChatId, showToast]);
 
   // SUBMIT REVISION FEEDBACK
-  const submitRevisionFeedback = async (feedbackText) => {
+  const submitRevisionFeedback = useCallback(async (feedbackText) => {
     if (!activeChatId || !activeSiteId || !feedbackText.trim()) return;
 
     // 1. Append user feedback prompt to transcript
@@ -1101,62 +1080,110 @@ export const SiteProvider = ({ children }) => {
     } finally {
       setIsRevising(false);
     }
-  };
+  }, [activeChatId, activeSiteId, showToast]);
+
+  const contextValue = useMemo(() => ({
+    activeView,
+    setActiveView,
+    navigateTo,
+    sites,
+    activeSite,
+    activeSiteId,
+    chats,
+    siteChats,
+    activeChat,
+    activeChatId,
+    activeMessages,
+    activeThreadState,
+    threadStates,
+    isGenerating,
+    isDeploying,
+    isRevising,
+    isLoadingThreads,
+    isLoadingThreadHistory,
+    rateLimitCountdown: null,
+    isAddSiteModalOpen,
+    setIsAddSiteModalOpen,
+    isSiteManagementOpen,
+    setIsSiteManagementOpen,
+    isSidebarOpen,
+    setIsSidebarOpen,
+    selectChat,
+    createNewChat,
+    deleteChat,
+    addSite,
+    selectSite,
+    disconnectSite,
+    reconnectSite,
+    deleteSite,
+    updateSite,
+    updateTargetTheme,
+    testSiteConnection,
+    sendMessage,
+    pauseGeneration,
+    approveStagedCode,
+    updateStagedFileContent,
+    revertStagedFileContent,
+    hasUnsavedEdits,
+    unsavedEditsCount,
+    submitRevisionFeedback,
+    showToast,
+    chatDrafts: chatDraftsRef.current,
+    updateChatDraft,
+    getChatDraft,
+    clearChatDraft
+  }), [
+    activeView,
+    setActiveView,
+    navigateTo,
+    sites,
+    activeSite,
+    activeSiteId,
+    chats,
+    siteChats,
+    activeChat,
+    activeChatId,
+    activeMessages,
+    activeThreadState,
+    threadStates,
+    isGenerating,
+    isDeploying,
+    isRevising,
+    isLoadingThreads,
+    isLoadingThreadHistory,
+    isAddSiteModalOpen,
+    setIsAddSiteModalOpen,
+    isSiteManagementOpen,
+    setIsSiteManagementOpen,
+    isSidebarOpen,
+    setIsSidebarOpen,
+    selectChat,
+    createNewChat,
+    deleteChat,
+    addSite,
+    selectSite,
+    disconnectSite,
+    reconnectSite,
+    deleteSite,
+    updateSite,
+    updateTargetTheme,
+    testSiteConnection,
+    sendMessage,
+    pauseGeneration,
+    approveStagedCode,
+    updateStagedFileContent,
+    revertStagedFileContent,
+    hasUnsavedEdits,
+    unsavedEditsCount,
+    submitRevisionFeedback,
+    showToast,
+    updateChatDraft,
+    getChatDraft,
+    clearChatDraft
+  ]);
 
   return (
-    <SiteContext.Provider
-      value={{
-        activeView,
-        setActiveView,
-        navigateTo,
-        sites,
-        activeSite,
-        activeSiteId,
-        chats,
-        siteChats,
-        activeChat,
-        activeChatId,
-        activeMessages,
-        activeThreadState,
-        threadStates,
-        isGenerating,
-        isDeploying,
-        isRevising,
-        isLoadingThreads,
-        isLoadingThreadHistory,
-        rateLimitCountdown,
-        isAddSiteModalOpen,
-        setIsAddSiteModalOpen,
-        isSiteManagementOpen,
-        setIsSiteManagementOpen,
-        isSidebarOpen,
-        setIsSidebarOpen,
-        selectChat,
-        createNewChat,
-        deleteChat,
-        addSite,
-        selectSite,
-        disconnectSite,
-        reconnectSite,
-        deleteSite,
-        updateSite,
-        updateTargetTheme,
-        testSiteConnection,
-        sendMessage,
-        pauseGeneration,
-        approveStagedCode,
-        updateStagedFileContent,
-        revertStagedFileContent,
-        hasUnsavedEdits,
-        unsavedEditsCount,
-        submitRevisionFeedback,
-        showToast,
-        chatDrafts,
-        updateChatDraft,
-        getChatDraft,
-        clearChatDraft
-      }}
-    >
+    <SiteContext.Provider value={contextValue}>
       {children}
     </SiteContext.Provider>
   );

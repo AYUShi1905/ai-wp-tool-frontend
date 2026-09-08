@@ -6,21 +6,54 @@ import { UIBlueprintCard } from './UIBlueprintCard';
 import { StagedCodePreview } from './StagedCodePreview';
 import { ActionGate } from './ActionGate';
 import { ImageLightboxModal } from './ImageLightboxModal';
-
 import { MarkdownRenderer } from '../common/MarkdownRenderer';
+
+/**
+ * Isolated active assistant controls subcomponent.
+ * Only subscribes to deployment/revision/staged-edit state when active on the latest assistant turn.
+ */
+const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
+  const {
+    approveStagedCode,
+    updateStagedFileContent,
+    revertStagedFileContent,
+    hasUnsavedEdits,
+    submitRevisionFeedback,
+    isDeploying,
+    isRevising
+  } = useSite();
+
+  return (
+    <>
+      {stagedFiles && stagedFiles.length > 0 && (
+        <StagedCodePreview 
+          stagedFiles={stagedFiles}
+          isEditable={status === 'interrupted'}
+          onUpdateFileContent={updateStagedFileContent}
+          onRevertFileContent={revertStagedFileContent}
+        />
+      )}
+
+      {status === 'interrupted' && (
+        <ActionGate
+          status="interrupted"
+          onApprove={approveStagedCode}
+          onRequestRevision={submitRevisionFeedback}
+          isDeploying={isDeploying}
+          isRevising={isRevising}
+          hasUnsavedEdits={hasUnsavedEdits}
+          unsavedFiles={stagedFiles.filter((f) => f.is_user_modified)}
+        />
+      )}
+    </>
+  );
+});
 
 export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
   const { user } = useAuth();
   const { 
     sendMessage,
-    approveStagedCode, 
-    updateStagedFileContent,
-    revertStagedFileContent,
-    hasUnsavedEdits,
-    submitRevisionFeedback, 
     isGenerating,
-    isDeploying, 
-    isRevising,
     activeThreadState 
   } = useSite();
 
@@ -87,7 +120,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
               <button
                 type="button"
                 onClick={() => sendMessage(message.retry_prompt, message.retry_attachments || [])}
-                disabled={isGenerating || isDeploying || isRevising}
+                disabled={isGenerating}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer"
                 title="Retry sending this prompt"
               >
@@ -155,27 +188,19 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
             <UIBlueprintCard blueprint={uiBlueprint} />
           )}
 
-          {/* Render Staged Code Tabs */}
-          {stagedFiles && stagedFiles.length > 0 && (
-            <StagedCodePreview 
+          {/* Render Staged Code Tabs & HITL Controls: interactive for latest assistant turn; static for history */}
+          {isLatestAssistant ? (
+            <ActiveAssistantControls 
               stagedFiles={stagedFiles}
-              isEditable={isLatestAssistant && status === 'interrupted'}
-              onUpdateFileContent={updateStagedFileContent}
-              onRevertFileContent={revertStagedFileContent}
+              status={status}
             />
-          )}
-
-          {/* HITL Approval Gate (inside bubble) */}
-          {isLatestAssistant && status === 'interrupted' && (
-            <ActionGate
-              status="interrupted"
-              onApprove={approveStagedCode}
-              onRequestRevision={submitRevisionFeedback}
-              isDeploying={isDeploying}
-              isRevising={isRevising}
-              hasUnsavedEdits={hasUnsavedEdits}
-              unsavedFiles={stagedFiles.filter(f => f.is_user_modified)}
-            />
+          ) : (
+            stagedFiles && stagedFiles.length > 0 && (
+              <StagedCodePreview 
+                stagedFiles={stagedFiles}
+                isEditable={false}
+              />
+            )
           )}
         </div>
       </div>
@@ -190,4 +215,13 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
       />
     </div>
   );
+}, (prevProps, nextProps) => {
+  // Always re-render if role or latest assistant status changed
+  if (prevProps.isLatestAssistant !== nextProps.isLatestAssistant) return false;
+  // Always re-render if message object changed
+  if (prevProps.message !== nextProps.message) return false;
+  // Latest assistant turn stays dynamic to follow active streaming & staging updates
+  if (nextProps.isLatestAssistant) return false;
+  // All historical messages are purely static: skip re-rendering
+  return true;
 });

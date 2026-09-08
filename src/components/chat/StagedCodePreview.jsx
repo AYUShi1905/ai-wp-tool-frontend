@@ -66,21 +66,104 @@ export const StagedCodePreview = memo(({
 
   const currentFile = stagedFiles[activeTab] || stagedFiles[0];
   const fileMeta = useMemo(() => getFileMeta(currentFile?.path), [currentFile?.path]);
-  const lines = useMemo(() => (currentFile?.content || '').split('\n'), [currentFile?.content]);
+
+  // Local edit buffer so keystrokes don't thrash parent SiteContext state
+  const [localContent, setLocalContent] = useState(currentFile?.content || '');
+  const debounceTimerRef = useRef(null);
+  const pendingContentRef = useRef(null);
+  const activeTabRef = useRef(activeTab);
+
+  activeTabRef.current = activeTab;
+
+  // Flush any pending debounced edits to parent SiteContext
+  const flushPendingContent = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (pendingContentRef.current !== null && onUpdateFileContent) {
+      onUpdateFileContent(activeTabRef.current, pendingContentRef.current);
+      pendingContentRef.current = null;
+    }
+  }, [onUpdateFileContent]);
+
+  // Keep localContent in sync when activeTab or currentFile changes
+  useEffect(() => {
+    flushPendingContent();
+    setLocalContent(currentFile?.content || '');
+  }, [activeTab, currentFile?.path]);
+
+  // If external file content changed (e.g. AI revised or reset), update local buffer if not in middle of dirty edit
+  useEffect(() => {
+    if (pendingContentRef.current === null) {
+      setLocalContent(currentFile?.content || '');
+    }
+  }, [currentFile?.content]);
+
+  // Cleanup: flush on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      if (pendingContentRef.current !== null && onUpdateFileContent) {
+        onUpdateFileContent(activeTabRef.current, pendingContentRef.current);
+      }
+    };
+  }, [onUpdateFileContent]);
+
+  const lines = useMemo(() => {
+    const textToSplit = isEditMode ? localContent : (currentFile?.content || '');
+    return textToSplit.split('\n');
+  }, [isEditMode, localContent, currentFile?.content]);
 
   if (!stagedFiles || stagedFiles.length === 0) return null;
 
   const handleCopy = () => {
-    if (!currentFile?.content) return;
-    navigator.clipboard.writeText(currentFile.content);
+    const textToCopy = isEditMode ? localContent : (currentFile?.content || '');
+    if (!textToCopy) return;
+    navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCodeChange = (newCode) => {
-    if (onUpdateFileContent) {
-      onUpdateFileContent(activeTab, newCode);
+    setLocalContent(newCode);
+    pendingContentRef.current = newCode;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
     }
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      if (onUpdateFileContent) {
+        onUpdateFileContent(activeTabRef.current, newCode);
+      }
+      pendingContentRef.current = null;
+    }, 300);
+  };
+
+  const handleToggleEditMode = () => {
+    if (isEditMode) {
+      flushPendingContent();
+    }
+    setIsEditMode((prev) => !prev);
+  };
+
+  const handleRevert = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    pendingContentRef.current = null;
+    if (onRevertFileContent) {
+      onRevertFileContent(activeTab);
+    }
+  };
+
+  const handleSelectTab = (idx) => {
+    flushPendingContent();
+    setActiveTab(idx);
+    setIsDropdownOpen(false);
   };
 
   const handleScroll = (e) => {
@@ -160,10 +243,7 @@ export const StagedCodePreview = memo(({
                   <button
                     key={file.path || idx}
                     type="button"
-                    onClick={() => {
-                      setActiveTab(idx);
-                      setIsDropdownOpen(false);
-                    }}
+                    onClick={() => handleSelectTab(idx)}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-slate-800 text-white font-medium border border-slate-600'
@@ -201,7 +281,7 @@ export const StagedCodePreview = memo(({
           {isEditable && currentFile.is_user_modified && onRevertFileContent && (
             <button
               type="button"
-              onClick={() => onRevertFileContent(activeTab)}
+              onClick={handleRevert}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-500/40 transition-all shadow-2xs cursor-pointer"
               title="Discard custom modifications to this file and restore original code"
             >
@@ -214,7 +294,7 @@ export const StagedCodePreview = memo(({
           {isEditable && (
             <button
               type="button"
-              onClick={() => setIsEditMode(prev => !prev)}
+              onClick={handleToggleEditMode}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all shadow-2xs cursor-pointer ${
                 isEditMode
                   ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-500 ring-1 ring-brand-400/40'
@@ -295,8 +375,9 @@ export const StagedCodePreview = memo(({
           <div className="flex-1 h-full overflow-hidden relative">
             <textarea
               ref={textareaRef}
-              value={currentFile?.content || ''}
+              value={localContent}
               onChange={(e) => handleCodeChange(e.target.value)}
+              onBlur={flushPendingContent}
               onKeyDown={handleKeyDown}
               onScroll={handleScroll}
               placeholder="Edit code here..."

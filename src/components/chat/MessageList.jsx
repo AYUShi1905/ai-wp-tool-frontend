@@ -14,6 +14,7 @@ import {
   ArrowDown
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { useRateLimit } from '../../utils/useRateLimit';
 import { MessageItem } from './MessageItem';
 
 export const MessageList = () => {
@@ -23,9 +24,9 @@ export const MessageList = () => {
     setIsAddSiteModalOpen, 
     sendMessage,
     isGenerating,
-    isLoadingThreadHistory,
-    rateLimitCountdown
+    isLoadingThreadHistory
   } = useSite();
+  const rateLimitCountdown = useRateLimit();
   const bottomRef = useRef(null);
   const containerRef = useRef(null);
   const isNearBottomRef = useRef(true);
