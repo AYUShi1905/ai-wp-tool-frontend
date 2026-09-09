@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { authService } from '../services/authService';
 import { Toast } from '../components/common/Toast';
 
@@ -10,7 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState([]);
 
-  const showToast = (message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success') => {
     if (!message) return;
     const toastId = Date.now() + Math.random().toString(36).substring(2, 6);
     const newToast = { id: toastId, message, type };
@@ -20,11 +20,11 @@ export const AuthProvider = ({ children }) => {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== toastId));
     }, 3500);
-  };
+  }, []);
 
-  const removeToast = (id) => {
+  const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
   // Handle session expiry globally
   useEffect(() => {
@@ -37,7 +37,7 @@ export const AuthProvider = ({ children }) => {
 
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
-  }, []);
+  }, [showToast]);
 
   // Check token in localStorage on mount. ZERO API calls made if no token exists!
   useEffect(() => {
@@ -68,13 +68,12 @@ export const AuthProvider = ({ children }) => {
       } finally {
         setLoading(false);
       }
-
     };
 
     initAuth();
   }, []);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     try {
       const res = await authService.login({ email, password });
       if (res?.user) {
@@ -89,9 +88,9 @@ export const AuthProvider = ({ children }) => {
       showToast(err.message || 'Login failed. Please check your credentials.', 'error');
       throw err;
     }
-  };
+  }, [showToast]);
 
-  const signup = async (full_name, email, password, company_name, phone_number) => {
+  const signup = useCallback(async (full_name, email, password, company_name, phone_number) => {
     try {
       await authService.register({ full_name, email, password, company_name, phone_number });
       await login(email, password);
@@ -100,16 +99,16 @@ export const AuthProvider = ({ children }) => {
       showToast(err.message || 'Account registration failed.', 'error');
       throw err;
     }
-  };
+  }, [login, showToast]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     authService.logout();
     setIsAuthenticated(false);
     setUser(null);
     showToast('Signed out successfully.', 'info');
-  };
+  }, [showToast]);
 
-  const updateProfile = async (profileData) => {
+  const updateProfile = useCallback(async (profileData) => {
     try {
       const updatedUser = await authService.updateProfile(profileData);
       setUser(prev => ({ ...prev, ...(updatedUser || profileData) }));
@@ -119,7 +118,17 @@ export const AuthProvider = ({ children }) => {
       showToast(err.message || 'Failed to update profile details.', 'error');
       throw err;
     }
-  };
+  }, [showToast]);
+
+  const contextValue = useMemo(() => ({
+    isAuthenticated,
+    user,
+    login,
+    signup,
+    logout,
+    updateProfile,
+    showToast
+  }), [isAuthenticated, user, login, signup, logout, updateProfile, showToast]);
 
   if (loading) {
     return (
@@ -133,12 +142,11 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, updateProfile, showToast }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
       <Toast toasts={toasts} onClose={removeToast} />
     </AuthContext.Provider>
   );
-
 };
 
 
