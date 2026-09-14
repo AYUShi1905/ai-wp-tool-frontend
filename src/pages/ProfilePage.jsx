@@ -19,6 +19,8 @@ export const ProfilePage = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -34,6 +36,7 @@ export const ProfilePage = () => {
       setCompanyName(user.company_name || '');
       setPhoneNumber(user.phone_number || '');
       setPassword('');
+      setConfirmPassword('');
       setError('');
       setFormErrors({});
       setIsEditing(false);
@@ -76,6 +79,14 @@ export const ProfilePage = () => {
       } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
         errors.password = 'New password must contain at least 1 special character (e.g. !, @, #, $).';
       }
+
+      if (!confirmPassword || !confirmPassword.trim()) {
+        errors.confirmPassword = 'Confirm your new password.';
+      } else if (password !== confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match.';
+      }
+    } else if (confirmPassword && confirmPassword.trim()) {
+      errors.password = 'Please enter a new password first.';
     }
 
     return errors;
@@ -119,6 +130,7 @@ export const ProfilePage = () => {
       setIsConfirmModalOpen(false);
       setIsEditing(false);
       setPassword('');
+      setConfirmPassword('');
       setFormErrors({});
     } catch (err) {
       setError(err.message || 'Failed to update profile details.');
@@ -412,6 +424,9 @@ export const ProfilePage = () => {
                     onChange={(e) => {
                       setPassword(e.target.value);
                       if (formErrors.password) setFormErrors(prev => ({ ...prev, password: null }));
+                      if (formErrors.confirmPassword && confirmPassword && e.target.value === confirmPassword) {
+                        setFormErrors(prev => ({ ...prev, confirmPassword: null }));
+                      }
                     }}
                     placeholder="••••••••••••••••"
                     className={`w-full bg-slate-50 dark:bg-dark-bg border ${
@@ -430,6 +445,43 @@ export const ProfilePage = () => {
                   <p className="text-[11px] text-red-500 mt-1">{formErrors.password}</p>
                 )}
               </div>
+
+              {/* Confirm New Password */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  Confirm New Password {password ? <span className="text-red-500">*</span> : <span className="text-slate-400 dark:text-slate-500">(Required if changing password)</span>}
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (formErrors.confirmPassword) setFormErrors(prev => ({ ...prev, confirmPassword: null }));
+                    }}
+                    placeholder="••••••••••••••••"
+                    disabled={!password}
+                    className={`w-full bg-slate-50 dark:bg-dark-bg border ${
+                      formErrors.confirmPassword ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
+                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs disabled:opacity-50 disabled:cursor-not-allowed`}
+                  />
+                  <button
+                    type="button"
+                    disabled={!password}
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors disabled:opacity-30"
+                    title={showConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {formErrors.confirmPassword && (
+                  <p className="text-[11px] text-red-500 mt-1">{formErrors.confirmPassword}</p>
+                )}
+              </div>
             </div>
 
             {/* Actions Bar */}
@@ -440,6 +492,8 @@ export const ProfilePage = () => {
                   setIsEditing(false);
                   setFormErrors({});
                   setError('');
+                  setPassword('');
+                  setConfirmPassword('');
                 }}
                 className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
               >
@@ -454,6 +508,8 @@ export const ProfilePage = () => {
                     setIsEditing(false);
                     setFormErrors({});
                     setError('');
+                    setPassword('');
+                    setConfirmPassword('');
                   }}
                   className="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                 >
