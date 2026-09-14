@@ -3,6 +3,7 @@ import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, Ar
 import { Modal } from '../common/Modal';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
+import { isValidSiteUrl } from '../../utils/validationHelper';
 
 const DRAFT_STORAGE_KEY = 'add_site_wizard_draft';
 
@@ -209,8 +210,7 @@ export const AddSiteModal = () => {
       setError('Public Website URL is required (e.g. https://example.com)');
       return;
     }
-    const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
-    if (!urlPattern.test(siteUrl.trim()) && !siteUrl.includes('localhost') && !siteUrl.includes('127.0.0.1')) {
+    if (!isValidSiteUrl(siteUrl)) {
       setError('Please enter a valid website URL (e.g. https://example.com or localhost).');
       return;
     }

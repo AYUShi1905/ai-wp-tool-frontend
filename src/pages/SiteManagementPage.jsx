@@ -10,6 +10,7 @@ import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
 import { ThemeMismatchModal } from '../components/chat/ThemeMismatchModal';
+import { isValidSiteUrl } from '../utils/validationHelper';
 
 export const SiteManagementPage = () => {
   const navigate = useNavigate();
@@ -169,8 +170,7 @@ export const SiteManagementPage = () => {
 
     // Public URL
     if (siteUrl && siteUrl.trim()) {
-      const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
-      if (!urlPattern.test(siteUrl.trim()) && !siteUrl.includes('localhost') && !siteUrl.includes('127.0.0.1')) {
+      if (!isValidSiteUrl(siteUrl)) {
         errors.siteUrl = 'Enter a valid URL (e.g. https://mysite.com or localhost).';
       }
     }
