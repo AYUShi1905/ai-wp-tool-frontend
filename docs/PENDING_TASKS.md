@@ -12,6 +12,22 @@ This document tracks pending bugs, UI/UX improvements, and optimization tasks to
 
 ## ✅ Completed Tasks
 
+- [x] **Content Security Policy (CSP) & Defense-in-Depth Protocol Sanitization (Fix 1.2)**
+  - **Files:** [`index.html`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/index.html), [`src/components/common/MarkdownRenderer.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/common/MarkdownRenderer.jsx)
+  - **Summary:** Added Content Security Policy `<meta>` tag to `index.html` restricting object execution, base URIs, and unapproved script sources. Added protocol whitelist sanitization (`http://`, `https://`, `mailto:`) in `MarkdownRenderer.jsx` to block `javascript:` or `data:` URI execution via rendered markdown links.
+
+- [x] **Abort In-Flight AI Generation on Chat Deletion & Clean Attachment Previews (Fix 2.1)**
+  - **File:** [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx)
+  - **Summary:** Added thread tracking via `generatingThreadIdRef`. On `deleteChat`, in-flight requests for that chat are immediately aborted, and completed promises check whether the thread was deleted before populating messages or state. Also revokes blob preview URLs to release memory.
+
+- [x] **Cross-User State Isolation in localStorage on Shared Workstations (Fix 2.2)**
+  - **Files:** [`src/services/authService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/authService.js), [`src/context/SiteContext.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/context/SiteContext.jsx), [`src/components/layout/ChatLayout.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/layout/ChatLayout.jsx), [`src/pages/SiteManagementPage.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/pages/SiteManagementPage.jsx)
+  - **Summary:** Namespaced `disconnected_site_ids` and `theme_warning_ack` by user ID (`user.id`). Added re-sync upon user account changes and automated cleanup of site/user-scoped keys in `localStorage` upon logout.
+
+- [x] **Lazy Loading & Payload Optimization for Site Backups Diff History (Fix 3.2)**
+  - **Files:** [`src/services/siteService.js`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/services/siteService.js), [`src/pages/SiteBackupsPage.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/pages/SiteBackupsPage.jsx), [`src/components/site/FileDiffModal.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/site/FileDiffModal.jsx)
+  - **Summary:** Reduced initial backup fetch limit from 100 to 50, added `getBatchBackupDiff` helper, passed `siteId` to `FileDiffModal`, and implemented on-demand diff fetching with visual loading/error states in `FileDiffModal`.
+
 - [x] **Git-Style Diff & Delta Engine Visualizer & Line-Change Badges**
   - **Files:** [`src/components/site/FileDiffModal.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/site/FileDiffModal.jsx), [`src/pages/SiteBackupsPage.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/pages/SiteBackupsPage.jsx), [`src/components/site/RollbackConfirmModal.jsx`](file:///home/ubuntu/AYUSHI/ai-wp-tool-frontend/src/components/site/RollbackConfirmModal.jsx)
   - **Summary:** Upgraded the backup and rollback UI to support the new Git-style Diff & Delta engine. Built a full GitHub-style Split (Side-by-Side) Diff Viewer in `FileDiffModal` featuring two-column comparison (Original Before vs Modified After), dynamic programming LCS word-level token diffing, dual line numbers, a mode switcher (Split / Unified / Raw), and fullscreen expansion. Added GitHub-style line-change badges (`+3` / `-0`), batch-level aggregate stats, and updated rollback copy for database-backed non-destructive multi-turn rollbacks.

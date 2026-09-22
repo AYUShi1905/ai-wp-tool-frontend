@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
 import { triggerRateLimitEvent } from '../utils/useRateLimit';
+import { revokeAttachmentPreview } from '../utils/imageAttachmentHelper';
 
 const SiteContext = createContext();
 
@@ -19,8 +20,9 @@ export const generateUUID = () => {
 };
 
 export const SiteProvider = ({ children }) => {
-  const { isAuthenticated, showToast: authShowToast } = useAuth();
+  const { isAuthenticated, user, showToast: authShowToast } = useAuth();
   const abortControllerRef = useRef(null);
+  const generatingThreadIdRef = useRef(null);
   const [activeView, setActiveView] = useState('chat'); // 'chat' | 'sites' | 'profile'
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
@@ -74,14 +76,30 @@ export const SiteProvider = ({ children }) => {
     }
   }, [authShowToast]);
 
+  const getDisconnectedStorageKey = useCallback((userId) => {
+    return userId ? `disconnected_site_ids_${userId}` : 'disconnected_site_ids';
+  }, []);
+
   const [disconnectedSiteIds, setDisconnectedSiteIds] = useState(() => {
     try {
-      const saved = localStorage.getItem('disconnected_site_ids');
+      const key = user?.id ? `disconnected_site_ids_${user.id}` : 'disconnected_site_ids';
+      const saved = localStorage.getItem(key);
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
     }
   });
+
+  // Re-sync disconnected site IDs when authenticated user changes
+  useEffect(() => {
+    try {
+      const key = getDisconnectedStorageKey(user?.id);
+      const saved = localStorage.getItem(key);
+      setDisconnectedSiteIds(saved ? JSON.parse(saved) : []);
+    } catch (e) {
+      setDisconnectedSiteIds([]);
+    }
+  }, [user?.id, getDisconnectedStorageKey]);
 
   // Sync sites from API when user is signed in
   useEffect(() => {
@@ -457,6 +475,30 @@ export const SiteProvider = ({ children }) => {
     const chatToDelete = chats.find((c) => c.id === chatId);
     const targetSiteId = chatToDelete?.siteId || activeSiteId;
 
+    // Abort in-flight AI generation if this thread is currently generating
+    if (generatingThreadIdRef.current === chatId || (activeChatId === chatId && isGenerating)) {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+      generatingThreadIdRef.current = null;
+      setIsGenerating(false);
+    }
+
+    // Clean up any blob attachment previews for this chat to free memory
+    try {
+      const chatMsgs = messages[chatId] || [];
+      chatMsgs.forEach((msg) => {
+        if (Array.isArray(msg.attachments)) {
+          msg.attachments.forEach(revokeAttachmentPreview);
+        }
+      });
+      const draft = chatDraftsRef.current[chatId];
+      if (draft && Array.isArray(draft.attachments)) {
+        draft.attachments.forEach(revokeAttachmentPreview);
+      }
+    } catch (e) {}
+
     loadedThreadIdsRef.current.delete(chatId);
 
     // Delete on backend
@@ -490,7 +532,7 @@ export const SiteProvider = ({ children }) => {
       }
     }
     return nextChatId;
-  }, [chats, activeSiteId, activeChatId, createNewChat]);
+  }, [chats, activeSiteId, activeChatId, isGenerating, messages, createNewChat]);
 
   const addSite = useCallback((newSite) => {
     setSites((prev) => [newSite, ...prev]);
@@ -572,7 +614,8 @@ export const SiteProvider = ({ children }) => {
     setDisconnectedSiteIds((prevIds) => {
       const updatedIds = prevIds.includes(siteId) ? prevIds : [...prevIds, siteId];
       try {
-        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+        const storageKey = getDisconnectedStorageKey(user?.id);
+        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
       } catch (e) {}
       return updatedIds;
     });
@@ -582,13 +625,14 @@ export const SiteProvider = ({ children }) => {
     );
 
     showToast(`"${targetSite?.name || 'Site'}" disconnected (read-only mode).`, 'info');
-  }, [sites, showToast]);
+  }, [sites, user?.id, getDisconnectedStorageKey, showToast]);
 
   const reconnectSite = useCallback(async (siteId) => {
     setDisconnectedSiteIds((prevIds) => {
       const updatedIds = prevIds.filter((id) => id !== siteId);
       try {
-        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+        const storageKey = getDisconnectedStorageKey(user?.id);
+        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
       } catch (e) {}
       return updatedIds;
     });
@@ -599,7 +643,7 @@ export const SiteProvider = ({ children }) => {
 
     const targetSite = sites.find((s) => s.id === siteId);
     showToast(`Reconnected to "${targetSite?.name || 'Site'}"! AI actions restored.`, 'success');
-  }, [sites, showToast]);
+  }, [sites, user?.id, getDisconnectedStorageKey, showToast]);
 
   const deleteSite = useCallback(async (siteId) => {
     if (!siteId) return;
@@ -616,7 +660,8 @@ export const SiteProvider = ({ children }) => {
     setDisconnectedSiteIds((prevIds) => {
       const updatedIds = prevIds.filter((id) => id !== siteId);
       try {
-        localStorage.setItem('disconnected_site_ids', JSON.stringify(updatedIds));
+        const storageKey = getDisconnectedStorageKey(user?.id);
+        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
       } catch (e) {}
       return updatedIds;
     });
@@ -696,6 +741,7 @@ export const SiteProvider = ({ children }) => {
     );
 
     abortControllerRef.current = new AbortController();
+    generatingThreadIdRef.current = targetThreadId;
     setIsGenerating(true);
 
     try {
@@ -707,6 +753,11 @@ export const SiteProvider = ({ children }) => {
         imageUrl: imageUrl,
         signal: abortControllerRef.current?.signal
       });
+
+      // If thread was deleted while generation was in flight, exit cleanly without recreating state
+      if (!loadedThreadIdsRef.current.has(targetThreadId)) {
+        return;
+      }
 
       const rawStatus = response?.status;
       const latest_message = response?.latest_message || response?.message || '';
@@ -778,6 +829,11 @@ export const SiteProvider = ({ children }) => {
 
       console.error('[Agent API Error]:', err);
 
+      // If thread was deleted while generation was in flight, do not append error message
+      if (!loadedThreadIdsRef.current.has(targetThreadId)) {
+        return;
+      }
+
       let errorMsgText = `❌ **Error:** ${err.message}`;
       if (err.message?.includes('429') || err.message?.toLowerCase().includes('rate limit')) {
         triggerRateLimitEvent(15);
@@ -807,6 +863,7 @@ export const SiteProvider = ({ children }) => {
       }));
     } finally {
       abortControllerRef.current = null;
+      generatingThreadIdRef.current = null;
       setIsGenerating(false);
     }
   }, [activeSite?.connection_status, activeSite?.host, activeSiteId, activeChatId, createNewChat, clearChatDraft, showToast]);
@@ -817,6 +874,7 @@ export const SiteProvider = ({ children }) => {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    generatingThreadIdRef.current = null;
     setIsGenerating(false);
     showToast('AI generation stopped.', 'info');
   }, [showToast]);

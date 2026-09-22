@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 import { ChatHeader } from '../chat/ChatHeader';
 import { SidebarLayout } from '../sidebar/SidebarLayout';
@@ -7,6 +8,7 @@ import { AddSiteModal } from '../site/AddSiteModal';
 import { ThemeMismatchModal } from '../chat/ThemeMismatchModal';
 
 export const ChatLayout = () => {
+  const { user } = useAuth();
   const { activeSite } = useSite();
   const [sessionDismissedKey, setSessionDismissedKey] = useState(null);
 
@@ -21,11 +23,16 @@ export const ChatLayout = () => {
     ? `${activeSite.id}_target_${activeSite.target_theme}_active_${activeSite.active_theme}`
     : null;
 
+  const getThemeAckKey = (siteId) => {
+    return user?.id ? `theme_warning_ack_${user.id}_${siteId}` : `theme_warning_ack_${siteId}`;
+  };
+
   // Determine if modal should be shown
   let isModalVisible = false;
   if (isMismatch && currentPairKey) {
     try {
-      const stored = localStorage.getItem(`theme_warning_ack_${activeSite.id}`);
+      const ackKey = getThemeAckKey(activeSite.id);
+      const stored = localStorage.getItem(ackKey) || localStorage.getItem(`theme_warning_ack_${activeSite.id}`);
       if (stored) {
         const parsed = JSON.parse(stored);
         // Only valid if BOTH target_theme AND active_theme match EXACTLY
@@ -36,6 +43,7 @@ export const ChatLayout = () => {
           isModalVisible = false;
         } else {
           // ANY change occurred (server theme or target theme)! Wipe old stored pair immediately
+          localStorage.removeItem(ackKey);
           localStorage.removeItem(`theme_warning_ack_${activeSite.id}`);
           isModalVisible = sessionDismissedKey !== currentPairKey;
         }
@@ -52,8 +60,9 @@ export const ChatLayout = () => {
 
     if (dontAskAgain) {
       try {
+        const ackKey = getThemeAckKey(activeSite.id);
         localStorage.setItem(
-          `theme_warning_ack_${activeSite.id}`,
+          ackKey,
           JSON.stringify({
             target_theme: activeSite.target_theme,
             active_theme: activeSite.active_theme

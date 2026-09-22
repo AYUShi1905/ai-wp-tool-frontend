@@ -232,7 +232,7 @@ export const SiteBackupsPage = () => {
     setError('');
 
     try {
-      const data = await siteService.getSiteBackups(siteId);
+      const data = await siteService.getSiteBackups(siteId, { limit: 50 });
       setRawLogs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Error fetching backups:', err);
@@ -858,6 +858,7 @@ export const SiteBackupsPage = () => {
         onClose={() => setSelectedFileForDiff(null)}
         file={selectedFileForDiff}
         jobId={selectedFileForDiff?.jobId}
+        siteId={currentSiteId}
       />
 
     </div>

@@ -5,6 +5,7 @@ import {
   Plus, Loader2, AlertCircle, AlertTriangle, HardDrive, Folder, Key, Save, 
   Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
@@ -16,6 +17,7 @@ export const SiteManagementPage = () => {
   const navigate = useNavigate();
   const { siteId: routeSiteId } = useParams();
   const { isDark, toggleTheme } = useTheme();
+  const { user } = useAuth();
 
   const { 
     sites, 
@@ -279,8 +281,9 @@ export const SiteManagementPage = () => {
 
     if (dontAskAgain) {
       try {
+        const ackKey = user?.id ? `theme_warning_ack_${user.id}_${mismatchSite.id}` : `theme_warning_ack_${mismatchSite.id}`;
         localStorage.setItem(
-          `theme_warning_ack_${mismatchSite.id}`,
+          ackKey,
           JSON.stringify({
             target_theme: mismatchSite.target_theme,
             active_theme: mismatchSite.active_theme

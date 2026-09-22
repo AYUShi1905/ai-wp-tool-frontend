@@ -155,14 +155,21 @@ export const siteService = {
   },
 
   // GET /api/v1/sites/{site_id}/backups
-  getSiteBackups: async (siteId, { jobId, limit = 100 } = {}) => {
+  getSiteBackups: async (siteId, { jobId, limit = 50, includeDiff = true } = {}) => {
     if (!siteId) return [];
     const params = new URLSearchParams();
     if (jobId) params.append('job_id', jobId);
     if (limit) params.append('limit', limit);
+    if (includeDiff === false) params.append('include_diff', 'false');
     const queryString = params.toString();
     const endpoint = `/sites/${siteId}/backups${queryString ? `?${queryString}` : ''}`;
     return await request(endpoint, { method: 'GET' });
+  },
+
+  // GET /api/v1/sites/{site_id}/backups?job_id={job_id} to fetch specific batch diffs on demand
+  getBatchBackupDiff: async (siteId, jobId) => {
+    if (!siteId || !jobId) return [];
+    return await siteService.getSiteBackups(siteId, { jobId, limit: 50, includeDiff: true });
   },
 
   // POST /api/v1/sites/{site_id}/backups/{job_id}/rollback

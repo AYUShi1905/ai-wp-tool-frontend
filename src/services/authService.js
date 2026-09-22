@@ -51,6 +51,16 @@ export const authService = {
 
   logout: () => {
     localStorage.removeItem('access_token');
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('disconnected_site_ids') || key.startsWith('theme_warning_ack_'))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
   }
 };
 

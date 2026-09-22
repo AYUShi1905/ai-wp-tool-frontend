@@ -69,17 +69,29 @@ export function renderInlineMarkdown(text = '') {
     // Link: [label](url)
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
+      const rawUrl = (linkMatch[2] || '').trim();
+      const isSafeProtocol = /^(https?:\/\/|mailto:)/i.test(rawUrl);
+
+      if (isSafeProtocol) {
+        return (
+          <a
+            key={index}
+            href={rawUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 text-brand-600 dark:text-brand-400 hover:underline font-medium"
+          >
+            <span>{linkMatch[1]}</span>
+            <ExternalLink className="w-3 h-3 opacity-70" />
+          </a>
+        );
+      }
+
+      // If unsafe protocol (e.g. javascript:, data:), render label safely without anchor
       return (
-        <a
-          key={index}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-0.5 text-brand-600 dark:text-brand-400 hover:underline font-medium"
-        >
-          <span>{linkMatch[1]}</span>
-          <ExternalLink className="w-3 h-3 opacity-70" />
-        </a>
+        <span key={index} className="text-slate-700 dark:text-slate-300 font-medium">
+          {linkMatch[1]}
+        </span>
       );
     }
 

@@ -14,8 +14,11 @@ import {
   CheckCircle2, 
   Maximize2,
   Minimize2,
-  Code2
+  Code2,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
+import { siteService } from '../../services/siteService';
 
 /**
  * Fast Longest-Common-Subsequence word/token diffing for modified lines.
@@ -300,11 +303,15 @@ export const FileDiffModal = ({
   isOpen,
   onClose,
   file,
-  jobId = ''
+  jobId = '',
+  siteId = null
 }) => {
   const [copied, setCopied] = useState(false);
   const [diffViewMode, setDiffViewMode] = useState('split'); // 'split' | 'unified' | 'raw'
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [loadedDiff, setLoadedDiff] = useState(file?.diff ?? null);
+  const [isLoadingDiff, setIsLoadingDiff] = useState(false);
+  const [diffFetchError, setDiffFetchError] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -322,12 +329,63 @@ export const FileDiffModal = ({
     };
   }, [isOpen, onClose]);
 
+  // On-demand diff loading if diff payload was omitted or fetched eagerly without diff
+  useEffect(() => {
+    setLoadedDiff(file?.diff ?? null);
+    setDiffFetchError('');
+
+    const targetJobId = jobId || file?.jobId;
+    const isDiffMissing = file?.diff === null || file?.diff === undefined;
+
+    if (isOpen && file && isDiffMissing && targetJobId && siteId) {
+      let isMounted = true;
+      setIsLoadingDiff(true);
+
+      const fetchOnDemand = async () => {
+        try {
+          const batchLogs = await siteService.getBatchBackupDiff(siteId, targetJobId);
+          if (!isMounted) return;
+
+          const matchedLog = Array.isArray(batchLogs)
+            ? batchLogs.find(
+                (l) =>
+                  l.id === file.id ||
+                  (l.relative_path && l.relative_path === (file.relativePath || file.relative_path)) ||
+                  (l.remote_path && l.remote_path === (file.remotePath || file.remote_path))
+              )
+            : null;
+
+          if (matchedLog && matchedLog.diff !== undefined && matchedLog.diff !== null) {
+            setLoadedDiff(matchedLog.diff);
+          } else {
+            setDiffFetchError('Detailed diff text not available for this record.');
+          }
+        } catch (err) {
+          if (!isMounted) return;
+          console.warn('Failed to load on-demand diff:', err.message);
+          setDiffFetchError('Failed to load file diff details.');
+        } finally {
+          if (isMounted) {
+            setIsLoadingDiff(false);
+          }
+        }
+      };
+
+      fetchOnDemand();
+      return () => {
+        isMounted = false;
+      };
+    }
+  }, [isOpen, file?.id, file?.diff, file?.relativePath, file?.relative_path, file?.remotePath, file?.remote_path, jobId, file?.jobId, siteId]);
+
+  const diffPayload = (loadedDiff !== null && loadedDiff !== undefined) ? loadedDiff : file?.diff;
+
   const { splitRows, unifiedRows } = useMemo(() => {
     if (file?.patchType === 'text_unified_diff' || file?.patch_type === 'text_unified_diff') {
-      return parseDiffPayload(typeof file.diff === 'string' ? file.diff : '');
+      return parseDiffPayload(typeof diffPayload === 'string' ? diffPayload : '');
     }
     return { splitRows: [], unifiedRows: [] };
-  }, [file?.diff, file?.patchType, file?.patch_type]);
+  }, [diffPayload, file?.patchType, file?.patch_type]);
 
   if (!isOpen || !file) return null;
 
@@ -335,7 +393,6 @@ export const FileDiffModal = ({
   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
   const linesAdded = file.linesAdded ?? file.lines_added ?? 0;
   const linesRemoved = file.linesRemoved ?? file.lines_removed ?? 0;
-  const diffPayload = file.diff;
 
   const handleCopyRaw = () => {
     const textToCopy = typeof diffPayload === 'object' && diffPayload !== null
@@ -535,14 +592,25 @@ export const FileDiffModal = ({
 
         {/* Modal Body: Scrollable Diff Area */}
         <div className="flex-1 overflow-auto bg-[#070a10]">
-          
-          {/* CASE 1: Text Unified Diff */}
-          {patchType === 'text_unified_diff' && (
-            diffViewMode === 'raw' ? (
-              <pre className="p-4 text-slate-200 font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre selection:bg-brand-500/30">
-                <code>{typeof diffPayload === 'string' ? diffPayload : JSON.stringify(diffPayload, null, 2)}</code>
-              </pre>
-            ) : diffViewMode === 'split' ? (
+          {isLoadingDiff ? (
+            <div className="flex flex-col items-center justify-center p-16 space-y-3">
+              <Loader2 className="w-7 h-7 text-brand-400 animate-spin" />
+              <span className="text-xs text-slate-300 font-medium">Loading diff payload on demand...</span>
+            </div>
+          ) : diffFetchError ? (
+            <div className="flex flex-col items-center justify-center p-16 space-y-2 text-center">
+              <AlertCircle className="w-7 h-7 text-amber-400" />
+              <span className="text-xs text-slate-300 font-medium">{diffFetchError}</span>
+            </div>
+          ) : (
+            <>
+              {/* CASE 1: Text Unified Diff */}
+              {patchType === 'text_unified_diff' && (
+                diffViewMode === 'raw' ? (
+                  <pre className="p-4 text-slate-200 font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre selection:bg-brand-500/30">
+                    <code>{typeof diffPayload === 'string' ? diffPayload : JSON.stringify(diffPayload, null, 2)}</code>
+                  </pre>
+                ) : diffViewMode === 'split' ? (
               /* SIDE-BY-SIDE (SPLIT) DIFF VIEWER */
               <div className="font-mono text-xs select-text">
                 {splitRows.length === 0 ? (
@@ -839,6 +907,8 @@ export const FileDiffModal = ({
                 <span>Non-destructive rollback will delete this file without modifying other theme files.</span>
               </div>
             </div>
+          )}
+            </>
           )}
 
         </div>
