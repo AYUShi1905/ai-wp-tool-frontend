@@ -40,6 +40,10 @@ const PublicRoute = ({ children }) => {
 const AppRoutes = () => {
   return (
     <Routes>
+      {/* Public Health Check Routes (Prevents SPA redirect to /login) */}
+      <Route path="/health" element={<div style={{ padding: 12, fontFamily: 'monospace' }}>OK</div>} />
+      <Route path="/health.html" element={<div style={{ padding: 12, fontFamily: 'monospace' }}>OK</div>} />
+
       {/* Public Authentication Routes */}
       <Route
         path="/login"
