@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Globe, User, Lock, Plus, ShieldCheck, Sparkles, Folder, CheckCircle, ArrowRight, ArrowLeft, Loader2, Palette, Hash, Search, Eye, EyeOff, RefreshCw, AlertTriangle, Key, RotateCcw } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 import { siteService } from '../../services/siteService';
 import { isValidSiteUrl } from '../../utils/validationHelper';
@@ -13,6 +14,15 @@ const inMemoryCredentials = {
   password: '',
   sshKey: '',
   acfLicenseKey: ''
+};
+
+export const clearInMemoryCredentials = () => {
+  inMemoryCredentials.password = '';
+  inMemoryCredentials.sshKey = '';
+  inMemoryCredentials.acfLicenseKey = '';
+  try {
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch (e) {}
 };
 
 const loadSavedDraft = () => {
@@ -40,6 +50,8 @@ const loadSavedDraft = () => {
 
 export const AddSiteModal = () => {
   const { isAddSiteModalOpen, setIsAddSiteModalOpen, addSite } = useSite();
+  const { user } = useAuth();
+  const currentUserIdRef = useRef(user?.id);
 
   const savedDraft = loadSavedDraft();
   const hasCredentialsOnMount = Boolean(inMemoryCredentials.password || inMemoryCredentials.sshKey);
@@ -161,6 +173,25 @@ export const AddSiteModal = () => {
     setError('');
     setIsLoading(false);
   };
+
+  // Clear in-memory credentials and reset draft when the authenticated user changes
+  useEffect(() => {
+    if (currentUserIdRef.current && currentUserIdRef.current !== user?.id) {
+      clearInMemoryCredentials();
+      handleReset();
+    }
+    currentUserIdRef.current = user?.id;
+  }, [user?.id]);
+
+  // Listen to global auth logout event to immediately scrub in-memory credentials
+  useEffect(() => {
+    const handleLogout = () => {
+      clearInMemoryCredentials();
+      handleReset();
+    };
+    window.addEventListener('auth:logout', handleLogout);
+    return () => window.removeEventListener('auth:logout', handleLogout);
+  }, []);
 
   // Sync state from draft or reset when modal opens
   useEffect(() => {

@@ -60,7 +60,11 @@ export const authService = {
         }
       }
       keysToRemove.forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem('add_site_wizard_draft');
     } catch (e) {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('auth:logout'));
+    }
   }
 };
 
