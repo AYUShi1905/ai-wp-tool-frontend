@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, memo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import { 
   FileCode, 
   FileJson, 
