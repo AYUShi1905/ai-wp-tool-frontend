@@ -85,8 +85,8 @@ export const agentService = {
 
     if (imageFile) {
       formData.append('image', imageFile);
-    } else if (imageUrl) {
-      formData.append('image_url', imageUrl);
+    } else if (imageUrl && typeof imageUrl === 'string' && imageUrl.trim()) {
+      formData.append('image_url', imageUrl.trim());
     }
 
     return await request('/agent/chat', {
