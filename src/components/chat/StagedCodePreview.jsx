@@ -53,7 +53,7 @@ const getFileMeta = (filePath = '') => {
 
 export const StagedCodePreview = memo(({ 
   stagedFiles = [], 
-  isEditable = true,
+  isEditable = false,
   onUpdateFileContent,
   onRevertFileContent
 }) => {
@@ -277,6 +277,11 @@ export const StagedCodePreview = memo(({
 
         {/* Action Buttons: Edit Mode Toggle & Copy */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {!isEditable && (
+            <span className="text-[10px] text-slate-400 font-mono hidden sm:inline px-1">
+              Read-only
+            </span>
+          )}
           {/* Reset File Button if modified */}
           {isEditable && currentFile.is_user_modified && onRevertFileContent && (
             <button

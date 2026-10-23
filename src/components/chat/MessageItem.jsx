@@ -15,9 +15,6 @@ import { MarkdownRenderer } from '../common/MarkdownRenderer';
 const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
   const {
     approveStagedCode,
-    updateStagedFileContent,
-    revertStagedFileContent,
-    hasUnsavedEdits,
     submitRevisionFeedback,
     isDeploying,
     isRevising
@@ -28,9 +25,7 @@ const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
       {stagedFiles && stagedFiles.length > 0 && (
         <StagedCodePreview 
           stagedFiles={stagedFiles}
-          isEditable={status === 'interrupted'}
-          onUpdateFileContent={updateStagedFileContent}
-          onRevertFileContent={revertStagedFileContent}
+          isEditable={false}
         />
       )}
 
@@ -41,8 +36,6 @@ const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
           onRequestRevision={submitRevisionFeedback}
           isDeploying={isDeploying}
           isRevising={isRevising}
-          hasUnsavedEdits={hasUnsavedEdits}
-          unsavedFiles={stagedFiles.filter((f) => f.is_user_modified)}
         />
       )}
     </>
