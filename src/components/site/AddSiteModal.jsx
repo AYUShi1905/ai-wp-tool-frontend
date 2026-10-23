@@ -467,7 +467,8 @@ export const AddSiteModal = () => {
         wp_root_path: selectedPath,
         target_theme: targetTheme,
         name: siteName,
-        url: siteUrl
+        url: siteUrl,
+        acf_license_key: acfLicenseKey ? acfLicenseKey.trim() : null
       });
 
       addSite(newSite);

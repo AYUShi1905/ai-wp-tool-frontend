@@ -53,7 +53,7 @@ export const siteService = {
   },
 
   // Step 3: POST /api/v1/sites
-  createSite: async ({ host, username, password, ssh_key, port, wp_root_path, target_theme, name, url }) => {
+  createSite: async ({ host, username, password, ssh_key, port, wp_root_path, target_theme, name, url, acf_license_key }) => {
     return await request('/sites', {
       method: 'POST',
       body: JSON.stringify({
@@ -65,7 +65,8 @@ export const siteService = {
         wp_root_path,
         target_theme: target_theme || null,
         name: name || null,
-        url: url || null
+        url: url || null,
+        acf_license_key: acf_license_key ? acf_license_key.trim() : null
       })
     });
   },
