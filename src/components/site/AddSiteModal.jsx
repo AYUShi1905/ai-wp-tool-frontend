@@ -571,7 +571,7 @@ export const AddSiteModal = () => {
               />
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-              Required for remote site verification and live theme detection
+              Required for remote verification, live theme detection, and 1-click section preview shortcuts (e.g. /preview)
             </p>
           </div>
 

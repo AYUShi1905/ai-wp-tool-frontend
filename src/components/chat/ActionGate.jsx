@@ -14,7 +14,8 @@ import {
   X,
   FolderCheck,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ExternalLink
 } from 'lucide-react';
 import { UnsavedEditsModal } from './UnsavedEditsModal';
 
@@ -26,6 +27,7 @@ export const ActionGate = ({
   isRevising = false,
   filesWritten = [],
   backupJobId = null,
+  previewUrl = null,
   latestMessage = '',
   hasUnsavedEdits = false,
   unsavedFiles = []
@@ -224,6 +226,18 @@ export const ActionGate = ({
               </button>
             )}
           </div>
+          {previewUrl && (
+            <a
+              href={previewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 hover:text-emerald-950 dark:hover:text-white bg-emerald-200/60 hover:bg-emerald-200 dark:bg-emerald-500/25 dark:hover:bg-emerald-500/40 px-2 py-0.5 rounded transition-colors"
+              title="Open live section preview in WordPress"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>Live Preview</span>
+            </a>
+          )}
           {backupJobId && (
             <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
               <span className="text-emerald-800/80 dark:text-emerald-300/70 hidden sm:inline">Backup:</span>
