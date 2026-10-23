@@ -386,8 +386,22 @@ export const SiteManagementPage = () => {
       }
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null });
     } catch (err) {
-      setError(err.message || 'Action failed.');
-      if (showToast) showToast(err.message || 'Action failed.', 'error');
+      let friendlyError = err.message || 'Action failed.';
+      switch (err.code) {
+        case 'PERMISSION_DENIED':
+          friendlyError = 'You do not have permission to modify or manage this site.';
+          break;
+        case 'REMOTE_CONNECTION_ERROR':
+          friendlyError = 'Cannot reach remote WordPress server. Verify host IP, port, and SSH/FTP credentials.';
+          break;
+        case 'SITE_NOT_FOUND':
+          friendlyError = 'Site not found or unlinked from your account.';
+          break;
+        default:
+          break;
+      }
+      setError(friendlyError);
+      if (showToast) showToast(friendlyError, 'error');
     } finally {
       setIsProcessingAction(false);
     }

@@ -805,13 +805,16 @@ export const SiteProvider = ({ children }) => {
       }
 
       let errorMsgText = `❌ **Error:** ${err.message}`;
-      if (err.message?.includes('429') || err.message?.toLowerCase().includes('rate limit')) {
+      if (err.code === 'RATE_LIMIT_EXCEEDED' || err.status === 429 || err.message?.includes('429') || err.message?.toLowerCase().includes('rate limit')) {
         triggerRateLimitEvent(15);
         errorMsgText = `⚠️ **Groq API Rate Limit Reached.** Please wait 15 seconds before retrying.`;
         showToast('Rate limit reached. Retrying shortly...', 'error');
-      } else if (err.message?.includes('500')) {
+      } else if (err.code === 'REMOTE_CONNECTION_ERROR' || err.status === 500 || err.message?.includes('500')) {
         errorMsgText = `⚠️ **Connection Error:** Unable to reach remote WordPress host \`${activeSite?.host}\`. Please verify your server connection and credentials.`;
         showToast('Server connection error. Check credentials.', 'error');
+      } else if (err.code === 'PERMISSION_DENIED') {
+        errorMsgText = `⚠️ **Permission Denied:** You do not have permission to modify this site or generate sections.`;
+        showToast('Permission denied.', 'error');
       } else {
         showToast(err.message || 'Failed to process prompt', 'error');
       }

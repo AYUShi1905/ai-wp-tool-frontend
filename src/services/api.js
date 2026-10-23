@@ -62,13 +62,25 @@ export const request = async (endpoint, options = {}) => {
         errorMessage = `HTTP Error ${response.status}: ${fallbackText}`;
       }
 
+      const error = new Error(errorMessage);
+      error.code = data?.code || (
+        response.status === 401 ? 'UNAUTHORIZED' :
+        response.status === 403 ? 'PERMISSION_DENIED' :
+        response.status === 404 ? 'RESOURCE_NOT_FOUND' :
+        response.status === 405 ? 'METHOD_NOT_ALLOWED' :
+        response.status === 429 ? 'RATE_LIMIT_EXCEEDED' :
+        response.status >= 500 ? 'SERVER_ERROR' : 'UNKNOWN_ERROR'
+      );
+      error.status = response.status;
+      error.data = data;
+
       if (response.status === 401 && !cleanEndpoint.startsWith('/auth/login') && !cleanEndpoint.startsWith('/auth/register')) {
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { message: errorMessage } }));
+          window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { message: errorMessage, code: error.code } }));
         }
       }
 
-      throw new Error(errorMessage);
+      throw error;
     }
 
     return data;
