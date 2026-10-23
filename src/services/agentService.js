@@ -125,7 +125,7 @@ export const agentService = {
       body.staged_files = stagedFiles.map((f) => ({
         path: f.path,
         action: f.action || 'create',
-        content: f.content
+        content: typeof f.content === 'string' ? f.content : (f.content || '')
       }));
     }
 

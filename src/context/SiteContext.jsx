@@ -855,7 +855,9 @@ export const SiteProvider = ({ children }) => {
 
     setIsDeploying(true);
     try {
-      const currentStagedFiles = threadStates[activeChatId]?.stagedFiles || [];
+      const currentStagedFiles = (threadStates[activeChatId]?.stagedFiles && threadStates[activeChatId].stagedFiles.length > 0)
+        ? threadStates[activeChatId].stagedFiles
+        : (messages[activeChatId]?.slice().reverse().find((m) => m.staged_files?.length > 0)?.staged_files || []);
       const response = await agentService.approveAndDeploy(activeChatId, activeSiteId, currentStagedFiles);
       const {
         status = 'conversational',
@@ -918,7 +920,7 @@ export const SiteProvider = ({ children }) => {
     } finally {
       setIsDeploying(false);
     }
-  }, [activeChatId, activeSiteId, threadStates, showToast]);
+  }, [activeChatId, activeSiteId, threadStates, messages, showToast]);
 
   // Update staged file content (Manual User Edit in Staged Code Preview)
   const updateStagedFileContent = useCallback((fileIndex, newContent) => {
