@@ -85,23 +85,10 @@ export const siteService = {
   // PUT /api/v1/sites/{site_id}
   updateSite: async (siteId, siteData) => {
     if (!siteId) throw new Error("Site ID is required for update");
-    try {
-      const res = await request(`/sites/${siteId}`, {
-        method: 'PUT',
-        body: JSON.stringify(siteData)
-      });
-      return res;
-    } catch (err) {
-      console.warn(`[API Warning] PUT /sites/${siteId} error:`, err.message);
-      // If 405 Method Not Allowed occurs on PUT /sites/{site_id}, fallback to target-theme endpoint if updating target theme
-      if (err.message?.includes('405') || err.message?.includes('Method Not Allowed')) {
-        if (siteData.target_theme) {
-          const themeRes = await siteService.setTargetTheme(siteId, siteData.target_theme);
-          return { ...siteData, ...themeRes };
-        }
-      }
-      throw err;
-    }
+    return await request(`/sites/${siteId}`, {
+      method: 'PUT',
+      body: JSON.stringify(siteData)
+    });
   },
 
   // GET /api/v1/sites/{site_id}/discover-projects

@@ -540,30 +540,37 @@ export const SiteProvider = ({ children }) => {
   }, []);
 
   const updateSite = useCallback(async (siteId, siteData) => {
-    let updated = siteData;
-    try {
-      const res = await siteService.updateSite(siteId, siteData);
-      updated = { ...siteData, ...(res || {}) };
-    } catch (err) {
-      console.warn('Backend update failed, saved locally:', err.message);
-      showToast(err.message || 'Failed to sync site updates to backend', 'error');
+    const existingSite = sites.find((s) => s.id === siteId);
+    const { target_theme, ...editableDetails } = siteData;
+    let updated = { ...siteData };
+
+    if (Object.keys(editableDetails).length > 0) {
+      try {
+        const res = await siteService.updateSite(siteId, editableDetails);
+        updated = { ...updated, ...(res || {}) };
+      } catch (err) {
+        console.warn('Backend update failed:', err.message);
+        showToast(err.message || 'Failed to sync site updates to backend', 'error');
+        throw err;
+      }
     }
 
-    if (siteData.target_theme) {
+    if (target_theme && target_theme !== existingSite?.target_theme) {
       try {
-        const themeRes = await siteService.setTargetTheme(siteId, siteData.target_theme);
+        const themeRes = await siteService.setTargetTheme(siteId, target_theme);
         if (themeRes && typeof themeRes === 'object') {
-          updated = { ...updated, ...themeRes, target_theme: siteData.target_theme };
+          updated = { ...updated, ...themeRes, target_theme };
         }
       } catch (err) {
         console.warn('Backend theme update failed:', err.message);
         showToast(err.message || 'Failed to sync target theme to backend', 'error');
+        throw err;
       }
     }
 
     setSites((prev) => prev.map((s) => (s.id === siteId ? { ...s, ...updated } : s)));
     return updated;
-  }, [showToast]);
+  }, [sites, showToast]);
 
   const updateTargetTheme = useCallback(async (siteId, targetTheme) => {
     try {
