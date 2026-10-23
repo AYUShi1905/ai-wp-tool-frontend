@@ -108,7 +108,7 @@ export const agentService = {
    * @param {StagedFile[]} [payload.stagedFiles]
    * @returns {Promise<ResumeResponse>}
    */
-  resumeThread: async (threadId, { siteId, action, feedback = null, stagedFiles = null }) => {
+  resumeThread: async (threadId, { siteId, action, feedback = null }) => {
     if (!threadId) throw new Error('Thread ID is required');
     if (!siteId) throw new Error('Site ID is required');
     if (!['approve', 'feedback'].includes(action)) {
@@ -121,14 +121,6 @@ export const agentService = {
       feedback: action === 'feedback' ? (feedback || '') : null
     };
 
-    if (Array.isArray(stagedFiles) && stagedFiles.length > 0) {
-      body.staged_files = stagedFiles.map((f) => ({
-        path: f.path,
-        action: f.action || 'create',
-        content: typeof f.content === 'string' ? f.content : (f.content || '')
-      }));
-    }
-
     return await request(`/agent/threads/${threadId}/resume`, {
       method: 'POST',
       body: JSON.stringify(body)
@@ -140,14 +132,12 @@ export const agentService = {
    *
    * @param {string} threadId
    * @param {string} siteId
-   * @param {StagedFile[]} [stagedFiles]
    * @returns {Promise<ResumeResponse>}
    */
-  approveAndDeploy: async (threadId, siteId, stagedFiles = null) => {
+  approveAndDeploy: async (threadId, siteId) => {
     return await agentService.resumeThread(threadId, {
       siteId,
-      action: 'approve',
-      stagedFiles
+      action: 'approve'
     });
   },
 

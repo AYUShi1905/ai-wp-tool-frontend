@@ -858,10 +858,7 @@ export const SiteProvider = ({ children }) => {
 
     setIsDeploying(true);
     try {
-      const currentStagedFiles = (threadStates[activeChatId]?.stagedFiles && threadStates[activeChatId].stagedFiles.length > 0)
-        ? threadStates[activeChatId].stagedFiles
-        : (messages[activeChatId]?.slice().reverse().find((m) => m.staged_files?.length > 0)?.staged_files || []);
-      const response = await agentService.approveAndDeploy(activeChatId, activeSiteId, currentStagedFiles);
+      const response = await agentService.approveAndDeploy(activeChatId, activeSiteId);
       const {
         status = 'conversational',
         latest_message = '',

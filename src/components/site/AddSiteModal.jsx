@@ -346,8 +346,12 @@ export const AddSiteModal = () => {
   // STEP 2.5: Install & Activate ACF Pro
   const handleSetupAcfPro = async (e) => {
     e?.preventDefault();
-    if (!acfLicenseKey || !acfLicenseKey.trim()) {
-      setAcfSetupError('ACF Pro License Key is required');
+    if (!siteUrl || !siteUrl.trim()) {
+      setAcfSetupError('A public website URL is required to set up ACF Pro. Please enter a URL in Step 1.');
+      return;
+    }
+    if (!acfLicenseKey || !acfLicenseKey.trim() || acfLicenseKey.trim().length < 10) {
+      setAcfSetupError('A valid ACF Pro License Key is required (minimum 10 characters)');
       return;
     }
 

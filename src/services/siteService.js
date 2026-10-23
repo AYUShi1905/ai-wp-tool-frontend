@@ -34,8 +34,11 @@ export const siteService = {
 
   // Step 2.5: POST /api/v1/sites/setup-acf-pro
   setupAcfPro: async ({ host, username, password, ssh_key, port, wp_root_path, url, license_key }) => {
-    if (!license_key || !license_key.trim()) {
-      throw new Error("License key is required to install and activate ACF Pro");
+    if (!url || !url.trim() || url.trim().length < 4) {
+      throw new Error('A valid public site URL (e.g. https://example.com) is required to activate ACF Pro.');
+    }
+    if (!license_key || !license_key.trim() || license_key.trim().length < 10) {
+      throw new Error("A valid ACF Pro license key (min 10 characters) is required to install and activate ACF Pro.");
     }
     return await request('/sites/setup-acf-pro', {
       method: 'POST',
@@ -46,7 +49,7 @@ export const siteService = {
         ssh_key: ssh_key || null,
         port: port ? Number(port) : null,
         wp_root_path,
-        url: url || null,
+        url: url.trim(),
         license_key: license_key.trim()
       })
     });
