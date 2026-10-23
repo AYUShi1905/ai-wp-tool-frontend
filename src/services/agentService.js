@@ -1,19 +1,56 @@
 import { request } from './api';
 
 /**
+ * @typedef {Object} CardLayoutSpec
+ * @property {number} [columns]
+ * @property {string} [gap]
+ * @property {string} [card_border_radius]
+ * @property {string} [card_padding]
+ */
+
+/**
+ * @typedef {Object} ShapeDividerSpec
+ * @property {'top' | 'bottom'} [position]
+ * @property {'curve' | 'wave' | 'slant'} [type]
+ * @property {string} [fill_color]
+ * @property {string} [height]
+ */
+
+/**
+ * @typedef {Object} SliderSpec
+ * @property {string} [library]
+ * @property {number} [slides_per_view]
+ * @property {boolean} [arrows]
+ * @property {boolean} [dots]
+ * @property {boolean} [loop]
+ * @property {boolean} [autoplay]
+ */
+
+/**
  * @typedef {Object} ACFFieldSpec
  * @property {string} name
  * @property {string} label
  * @property {string} type
+ * @property {*} [default_value]
+ * @property {string|null} [alignment]
+ * @property {string} [visual_description]
  * @property {string} [instructions]
- * @property {ACFFieldSpec[]} [sub_fields]
+ * @property {ACFFieldSpec[]|null} [sub_fields]
  */
 
 /**
  * @typedef {Object} UIBlueprint
  * @property {string} section_name
  * @property {string} section_title
+ * @property {'left' | 'center' | 'right'} [alignment]
+ * @property {string} [spatial_layout]
  * @property {string} layout_type
+ * @property {string} [container_width]
+ * @property {Record<string, string>} [section_spacing]
+ * @property {Record<string, string>} [border_radius]
+ * @property {CardLayoutSpec|null} [card_layout]
+ * @property {ShapeDividerSpec|null} [shape_divider]
+ * @property {SliderSpec|null} [slider_spec]
  * @property {Record<string, string>} color_tokens
  * @property {ACFFieldSpec[]} fields
  * @property {string} [responsive_notes]

@@ -10,6 +10,12 @@ export const UIBlueprintCard = ({ blueprint }) => {
     section_name,
     section_title,
     layout_type,
+    spatial_layout,
+    alignment,
+    container_width,
+    card_layout,
+    shape_divider,
+    slider_spec,
     color_tokens = {},
     fields = [],
     responsive_notes
@@ -39,6 +45,16 @@ export const UIBlueprintCard = ({ blueprint }) => {
                   {layout_type}
                 </span>
               )}
+              {spatial_layout && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/25">
+                  {spatial_layout}
+                </span>
+              )}
+              {alignment && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-dark-card dark:text-slate-400 border border-slate-200 dark:border-dark-border">
+                  {alignment}
+                </span>
+              )}
             </div>
             {section_name && (
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
@@ -66,6 +82,37 @@ export const UIBlueprintCard = ({ blueprint }) => {
       {isExpanded && (
         <div className="p-4 space-y-4 text-xs">
           
+          {/* Visual Component & Layout Specs */}
+          {(card_layout || slider_spec || shape_divider || container_width) && (
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Visual Layout Specs
+              </span>
+              <div className="flex flex-wrap gap-2 text-[11px] font-mono text-slate-700 dark:text-slate-300">
+                {container_width && (
+                  <span className="px-2 py-0.5 rounded bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+                    Width: {container_width}
+                  </span>
+                )}
+                {card_layout && (
+                  <span className="px-2 py-0.5 rounded bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+                    Cards: {card_layout.columns ? `${card_layout.columns} cols` : 'Layout'} {card_layout.gap ? `(gap: ${card_layout.gap})` : ''}
+                  </span>
+                )}
+                {slider_spec && (
+                  <span className="px-2 py-0.5 rounded bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+                    Slider: {slider_spec.slides_per_view ? `${slider_spec.slides_per_view} views` : 'Carousel'} {slider_spec.loop ? '• Loop' : ''}
+                  </span>
+                )}
+                {shape_divider && (
+                  <span className="px-2 py-0.5 rounded bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border">
+                    Divider: {shape_divider.type} ({shape_divider.position || 'bottom'})
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Color Tokens Swatches */}
           {colorEntries.length > 0 && (
             <div>
@@ -128,6 +175,12 @@ export const UIBlueprintCard = ({ blueprint }) => {
                     {field.instructions && (
                       <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 italic">
                         "{field.instructions}"
+                      </p>
+                    )}
+
+                    {field.visual_description && (
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                        {field.visual_description}
                       </p>
                     )}
 
