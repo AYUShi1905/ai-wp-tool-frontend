@@ -377,6 +377,12 @@ export const SiteManagementPage = () => {
       } else if (actionModal.actionType === 'disconnect') {
         const targetId = actionModal.targetSite.id;
         await disconnectSite(targetId);
+        const remaining = sites.filter(s => s.id !== targetId);
+        if (remaining.length > 0) {
+          handleSelectSite(remaining[0].id);
+        } else {
+          navigate('/sites');
+        }
       }
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null });
     } catch (err) {

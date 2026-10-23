@@ -76,31 +76,6 @@ export const SiteProvider = ({ children }) => {
     }
   }, [authShowToast]);
 
-  const getDisconnectedStorageKey = useCallback((userId) => {
-    return userId ? `disconnected_site_ids_${userId}` : 'disconnected_site_ids';
-  }, []);
-
-  const [disconnectedSiteIds, setDisconnectedSiteIds] = useState(() => {
-    try {
-      const key = user?.id ? `disconnected_site_ids_${user.id}` : 'disconnected_site_ids';
-      const saved = localStorage.getItem(key);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  // Re-sync disconnected site IDs when authenticated user changes
-  useEffect(() => {
-    try {
-      const key = getDisconnectedStorageKey(user?.id);
-      const saved = localStorage.getItem(key);
-      setDisconnectedSiteIds(saved ? JSON.parse(saved) : []);
-    } catch (e) {
-      setDisconnectedSiteIds([]);
-    }
-  }, [user?.id, getDisconnectedStorageKey]);
-
   // Sync sites from API when user is signed in
   useEffect(() => {
     const fetchSites = async () => {
@@ -118,7 +93,7 @@ export const SiteProvider = ({ children }) => {
         if (Array.isArray(liveSites) && liveSites.length > 0) {
           const sitesWithStatus = liveSites.map(site => ({
             ...site,
-            connection_status: disconnectedSiteIds.includes(site.id) ? 'disconnected' : (site.connection_status || 'connected')
+            connection_status: site.connection_status || 'connected'
           }));
 
           setSites(sitesWithStatus);
@@ -608,49 +583,43 @@ export const SiteProvider = ({ children }) => {
 
   const disconnectSite = useCallback(async (siteId) => {
     if (!siteId) return;
-    const targetSite = sites.find((s) => s.id === siteId);
-
     try {
       await siteService.disconnectSite(siteId);
+
+      // Clean up legacy localStorage if present
+      try {
+        const storageKey = user?.id ? `disconnected_site_ids_${user.id}` : 'disconnected_site_ids';
+        localStorage.removeItem(storageKey);
+      } catch (e) {}
+
+      // Remove site from in-memory state
+      setSites((prev) => prev.filter((s) => s.id !== siteId));
+      setChats((prev) => prev.filter((c) => c.siteId !== siteId));
+
+      if (activeSiteId === siteId) {
+        const remaining = sites.filter((s) => s.id !== siteId);
+        setActiveSiteId(remaining[0]?.id || null);
+      }
+
+      showToast('Site disconnected from your workspace.', 'info');
     } catch (err) {
       console.error('Failed to disconnect site on backend:', err.message);
-      showToast(err.message || 'Failed to disconnect site from dashboard.', 'error');
+      showToast(err.message || 'Failed to disconnect site.', 'error');
       throw err;
     }
-
-    setDisconnectedSiteIds((prevIds) => {
-      const updatedIds = prevIds.includes(siteId) ? prevIds : [...prevIds, siteId];
-      try {
-        const storageKey = getDisconnectedStorageKey(user?.id);
-        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
-      } catch (e) {}
-      return updatedIds;
-    });
-
-    setSites((prev) =>
-      prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'disconnected' } : s))
-    );
-
-    showToast(`"${targetSite?.name || 'Site'}" disconnected (read-only mode).`, 'info');
-  }, [sites, user?.id, getDisconnectedStorageKey, showToast]);
+  }, [sites, activeSiteId, user?.id, showToast]);
 
   const reconnectSite = useCallback(async (siteId) => {
-    setDisconnectedSiteIds((prevIds) => {
-      const updatedIds = prevIds.filter((id) => id !== siteId);
-      try {
-        const storageKey = getDisconnectedStorageKey(user?.id);
-        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
-      } catch (e) {}
-      return updatedIds;
-    });
-
-    setSites((prev) =>
-      prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'connected' } : s))
-    );
-
-    const targetSite = sites.find((s) => s.id === siteId);
-    showToast(`Reconnected to "${targetSite?.name || 'Site'}"! AI actions restored.`, 'success');
-  }, [sites, user?.id, getDisconnectedStorageKey, showToast]);
+    try {
+      await siteService.testConnection(siteId);
+      setSites((prev) =>
+        prev.map((s) => (s.id === siteId ? { ...s, connection_status: 'connected' } : s))
+      );
+      showToast('Site reconnected successfully!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to reconnect site. Please verify credentials.', 'error');
+    }
+  }, [showToast]);
 
   const deleteSite = useCallback(async (siteId) => {
     if (!siteId) return;
@@ -664,15 +633,9 @@ export const SiteProvider = ({ children }) => {
       throw err;
     }
 
-    setDisconnectedSiteIds((prevIds) => {
-      const updatedIds = prevIds.filter((id) => id !== siteId);
-      try {
-        const storageKey = getDisconnectedStorageKey(user?.id);
-        localStorage.setItem(storageKey, JSON.stringify(updatedIds));
-      } catch (e) {}
-      return updatedIds;
-    });
     try {
+      const storageKey = user?.id ? `disconnected_site_ids_${user.id}` : 'disconnected_site_ids';
+      localStorage.removeItem(storageKey);
       sessionStorage.removeItem('add_site_wizard_draft');
     } catch (e) {}
 
@@ -686,7 +649,7 @@ export const SiteProvider = ({ children }) => {
     }
 
     showToast(`"${targetSite?.name || 'Site'}" permanently removed.`, 'success');
-  }, [sites, activeSiteId, showToast]);
+  }, [sites, activeSiteId, user?.id, showToast]);
 
   // SEND MESSAGE via Agent API
   const sendMessage = useCallback(async (text, attachments = []) => {
