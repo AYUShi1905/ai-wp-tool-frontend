@@ -8,12 +8,8 @@ import {
   FileCode, 
   CheckCircle2, 
   AlertCircle, 
-  Plus, 
-  Sparkles,
-  Database,
-  ExternalLink,
   Loader2,
-  FolderOpen
+  LayoutTemplate
 } from 'lucide-react';
 import { fetchSiteSections, deleteSiteSection } from '../../services/sectionsApi';
 import { SectionCodeModal } from './SectionCodeModal';
@@ -226,124 +222,67 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
           </button>
         </div>
       ) : (
-        /* Section Cards Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        /* Section Horizontal File-Manager Tiles */
+        <div className="space-y-2.5">
           {filteredSections.map((section) => {
-            const files = section.files || {};
             const fields = section.fields_summary || [];
+            const fieldCount = section.field_count !== undefined ? section.field_count : fields.length;
 
             return (
               <div
                 key={section.slug}
-                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-2xl shadow-card hover:shadow-elevated transition-all flex flex-col justify-between overflow-hidden group"
+                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-brand-300 dark:hover:border-brand-500/40 rounded-xl p-3.5 sm:p-4 shadow-subtle hover:shadow-card transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 group"
               >
-                <div className="p-5 space-y-3.5">
-                  {/* Card Title & Slug */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
+                {/* Left: Section Identity & Path Info */}
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-100 dark:border-brand-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <LayoutTemplate className="w-5 h-5" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base tracking-tight truncate" title={section.name}>
                         {section.name || section.slug}
                       </h4>
-                      <code className="text-[10px] text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-500/15 border border-brand-200/80 dark:border-brand-500/25 px-1.5 py-0.5 rounded font-mono mt-1 inline-block truncate max-w-full">
+                      <code className="text-[11px] font-mono text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-500/15 border border-brand-200/80 dark:border-brand-500/25 px-1.5 py-0.5 rounded">
                         {section.slug}
                       </code>
                     </div>
 
-                    <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-dark-border px-2 py-0.5 rounded-full shrink-0">
-                      {section.field_count !== undefined ? section.field_count : fields.length} fields
-                    </span>
-                  </div>
-
-                  {/* File Badges Indicator */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span
-                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold border ${
-                        files.acf_json?.exists
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700 opacity-60'
-                      }`}
-                      title={files.acf_json?.exists ? files.acf_json.relative_path : 'Missing ACF JSON'}
-                    >
-                      JSON
-                    </span>
-
-                    <span
-                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold border ${
-                        files.template_php?.exists
-                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700 opacity-60'
-                      }`}
-                      title={files.template_php?.exists ? files.template_php.relative_path : 'Missing PHP Template'}
-                    >
-                      PHP
-                    </span>
-
-                    <span
-                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold border ${
-                        files.css?.exists
-                          ? 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700 opacity-60'
-                      }`}
-                      title={files.css?.exists ? files.css.relative_path : 'Missing Scoped CSS'}
-                    >
-                      CSS
-                    </span>
-
-                    <span
-                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold border ${
-                        files.js?.exists
-                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700 opacity-60'
-                      }`}
-                      title={files.js?.exists ? files.js.relative_path : 'No JavaScript File'}
-                    >
-                      JS
-                    </span>
-                  </div>
-
-                  {/* ACF Fields Breakdown Pill Preview */}
-                  {fields.length > 0 && (
-                    <div className="pt-2 border-t border-slate-100 dark:border-dark-border/60 text-xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                        ACF Fields:
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        {fieldCount} {fieldCount === 1 ? 'ACF field' : 'ACF fields'}
                       </span>
-                      <div className="flex flex-wrap gap-1">
-                        {fields.slice(0, 4).map((f, fIdx) => (
-                          <span
-                            key={f.name || fIdx}
-                            className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300"
-                          >
-                            {f.label || f.name} <span className="text-slate-400 text-[9px]">({f.type})</span>
-                          </span>
-                        ))}
-                        {fields.length > 4 && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 text-slate-400 italic">
-                            +{fields.length - 4} more
-                          </span>
-                        )}
-                      </div>
+                      <span>•</span>
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-md">
+                        template-parts/page-builder-{section.slug}.php
+                      </span>
                     </div>
-                  )}
+                  </div>
                 </div>
 
-                {/* Card Action Footer */}
-                <div className="px-5 py-3 bg-slate-50/70 dark:bg-dark-surface/60 border-t border-slate-100 dark:border-dark-border/80 flex items-center justify-between">
+                {/* Right: High-Focus Action Buttons */}
+                <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-dark-border/60 justify-end">
+                  {/* Primary Action: Inspect Code */}
                   <button
                     type="button"
                     onClick={() => setInspectSection(section)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs hover:shadow-subtle transition-all active:scale-95 cursor-pointer shrink-0"
+                    title="Inspect 4-file code bundle"
                   >
                     <Code2 className="w-3.5 h-3.5" />
-                    <span>Inspect Code &rarr;</span>
+                    <span>Inspect Code</span>
                   </button>
 
+                  {/* Danger Action: Delete */}
                   <button
                     type="button"
                     onClick={() => {
                       setDeletingSection(section);
                       setDeleteError('');
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:underline transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 bg-red-50/60 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 border border-red-200/80 dark:border-red-500/30 transition-all active:scale-95 cursor-pointer shrink-0"
+                    title="Delete section from theme"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
