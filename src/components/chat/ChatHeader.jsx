@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Plus, Bot, Sun, Moon, History } from 'lucide-react';
+import { Menu, Plus, Bot, Sun, Moon, History, Eye } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -57,6 +57,21 @@ export const ChatHeader = () => {
           )}
         </button>
 
+
+        {/* Preview Installed Theme Sections Navigation */}
+        <button
+          onClick={() => {
+            if (activeSite?.id) {
+              navigate(`/sites/${activeSite.id}/sections`);
+            } else {
+              navigate('/sections');
+            }
+          }}
+          className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card rounded-xl border border-slate-200 dark:border-dark-border transition-all cursor-pointer"
+          title="Preview installed theme sections"
+        >
+          <Eye className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+        </button>
 
         {/* Backups / Version History Navigation (Icon-Only, Between Darkmode & Active Site Menu) */}
         <button
