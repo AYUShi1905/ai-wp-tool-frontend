@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe, ChevronDown, Plus, Check, Trash2, Unlink, RefreshCw, Folder, Terminal, Settings, Lock } from 'lucide-react';
+import { Globe, ChevronDown, Plus, Check, Trash2, Unlink, RefreshCw, Folder, Terminal, Settings, Lock, Layers } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { SiteActionConfirmModal } from './SiteActionConfirmModal';
 
@@ -188,6 +188,21 @@ export const SiteSelectorDropdown = () => {
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add New Remote Site</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  if (activeSite?.id) {
+                    navigate(`/sites/${activeSite.id}/sections`);
+                  } else {
+                    navigate('/sections');
+                  }
+                }}
+                className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-medium transition-all cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5 text-slate-400" />
+                <span>View Installed Theme Sections</span>
               </button>
 
               <button

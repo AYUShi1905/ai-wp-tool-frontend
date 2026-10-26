@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, AlertTriangle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon, Layers
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
@@ -11,13 +11,26 @@ import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
 import { ThemeMismatchModal } from '../components/chat/ThemeMismatchModal';
+import { SectionGallery } from '../components/site/SectionGallery';
 import { isValidSiteUrl } from '../utils/validationHelper';
 
-export const SiteManagementPage = () => {
+export const SiteManagementPage = ({ defaultTab = null }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { siteId: routeSiteId } = useParams();
   const { isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
+
+  const isSectionsRoute = location.pathname.includes('/sections') || defaultTab === 'sections';
+  const [activeTab, setActiveTab] = useState(isSectionsRoute ? 'sections' : 'config');
+
+  useEffect(() => {
+    if (location.pathname.includes('/sections') || defaultTab === 'sections') {
+      setActiveTab('sections');
+    } else {
+      setActiveTab('config');
+    }
+  }, [location.pathname, defaultTab]);
 
   const { 
     sites, 
@@ -157,7 +170,23 @@ export const SiteManagementPage = () => {
   const handleSelectSite = (siteId) => {
     setSelectedSiteId(siteId);
     selectSite(siteId);
-    navigate(`/sites/${siteId}`);
+    if (activeTab === 'sections') {
+      navigate(`/sites/${siteId}/sections`);
+    } else {
+      navigate(`/sites/${siteId}`);
+    }
+  };
+
+  const handleSwitchTab = (tab) => {
+    setActiveTab(tab);
+    const targetId = site?.id || selectedSiteId;
+    if (targetId) {
+      if (tab === 'sections') {
+        navigate(`/sites/${targetId}/sections`);
+      } else {
+        navigate(`/sites/${targetId}`);
+      }
+    }
   };
 
   const validateForm = () => {
@@ -647,8 +676,42 @@ export const SiteManagementPage = () => {
                 </div>
               )}
 
+              {/* Navigation Tabs: Server Config vs Theme Sections */}
+              {!isEditingSite && (
+                <div className="flex items-center gap-2 border-b border-slate-200 dark:border-dark-border pb-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab('config')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      activeTab === 'config'
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card border border-transparent'
+                    }`}
+                  >
+                    <Server className="w-4 h-4" />
+                    <span>Server & Configuration</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab('sections')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      activeTab === 'sections'
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-card border border-transparent'
+                    }`}
+                  >
+                    <Layers className="w-4 h-4" />
+                    <span>Installed Theme Sections</span>
+                  </button>
+                </div>
+              )}
+
               {/* MODE 1: READ-ONLY VIEW (DEFAULT) */}
               {!isEditingSite ? (
+                activeTab === 'sections' ? (
+                  <SectionGallery siteId={site.id} activeTheme={site.target_theme || site.active_theme} />
+                ) : (
                 <div className="space-y-5">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Server & Installation Specifications
@@ -757,6 +820,7 @@ export const SiteManagementPage = () => {
                     </button>
                   </div>
                 </div>
+                )
               ) : (
                 /* MODE 2: EDITABLE FORM */
                 <form onSubmit={handleSaveChanges} className="space-y-6">

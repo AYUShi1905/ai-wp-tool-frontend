@@ -86,6 +86,8 @@ const AppRoutes = () => {
         {/* Dedicated Site Operations & Management Routes */}
         <Route path="/sites" element={<SiteManagementPage />} />
         <Route path="/sites/:siteId" element={<SiteManagementPage />} />
+        <Route path="/sites/:siteId/sections" element={<SiteManagementPage defaultTab="sections" />} />
+        <Route path="/sections" element={<SiteManagementPage defaultTab="sections" />} />
         <Route path="/sites/:siteId/backups" element={<SiteBackupsPage />} />
         <Route path="/backups" element={<SiteBackupsPage />} />
 
