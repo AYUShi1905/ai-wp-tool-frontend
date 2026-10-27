@@ -4,10 +4,10 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteProvider } from './context/SiteContext';
 import { ChatLayout } from './components/layout/ChatLayout';
-import { PageLayout } from './components/layout/PageLayout';
 import { AuthPage } from './pages/AuthPage';
 import { ChatPage } from './pages/ChatPage';
 import { SiteManagementPage } from './pages/SiteManagementPage';
+import { SiteSectionsPage } from './pages/SiteSectionsPage';
 import { SiteBackupsPage } from './pages/SiteBackupsPage';
 import { ProfilePage } from './pages/ProfilePage';
 
@@ -62,7 +62,7 @@ const AppRoutes = () => {
         }
       />
 
-      {/* Protected Chat Workspace Routes (With Left Chat Sidebar & Chat Header) */}
+      {/* Protected Application Workspace Routes (Unified App Shell with ChatHeader & SidebarLayout) */}
       <Route
         element={
           <ProtectedRoute>
@@ -73,21 +73,12 @@ const AppRoutes = () => {
         <Route index element={<Navigate to="/chat" replace />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/:chatId" element={<ChatPage />} />
-      </Route>
 
-      {/* Protected Standalone Management & Profile Routes (Full-page standalone layout without Chat sidebar) */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <PageLayout />
-          </ProtectedRoute>
-        }
-      >
         {/* Dedicated Site Operations & Management Routes */}
         <Route path="/sites" element={<SiteManagementPage />} />
         <Route path="/sites/:siteId" element={<SiteManagementPage />} />
-        <Route path="/sites/:siteId/sections" element={<SiteManagementPage defaultTab="sections" />} />
-        <Route path="/sections" element={<SiteManagementPage defaultTab="sections" />} />
+        <Route path="/sites/:siteId/sections" element={<SiteSectionsPage />} />
+        <Route path="/sections" element={<SiteSectionsPage />} />
         <Route path="/sites/:siteId/backups" element={<SiteBackupsPage />} />
         <Route path="/backups" element={<SiteBackupsPage />} />
 
