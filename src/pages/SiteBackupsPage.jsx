@@ -117,9 +117,15 @@ export const SiteBackupsPage = () => {
       }
     }
 
-    // Pattern 4: Check if jobId contains section hints
-    if (jobId.toLowerCase().includes('themeinit') || jobId.toLowerCase().includes('init')) {
-      return 'Theme Initialization Batch';
+    // Pattern 4: Check if jobId contains section deletion or init hints
+    if (jobId && typeof jobId === 'string') {
+      const delMatch = jobId.match(/_del_([a-z0-9_-]+)/i);
+      if (delMatch && delMatch[1]) {
+        return formatSectionTitle(delMatch[1]);
+      }
+      if (jobId.toLowerCase().includes('themeinit') || jobId.toLowerCase().includes('init')) {
+        return 'Theme Initialization Batch';
+      }
     }
 
     return 'Theme Section Deployment';
@@ -166,7 +172,8 @@ export const SiteBackupsPage = () => {
         diff: log.diff ?? null,
         linesAdded: typeof log.lines_added === 'number' ? log.lines_added : 0,
         linesRemoved: typeof log.lines_removed === 'number' ? log.lines_removed : 0,
-        changeType: log.change_type,
+        changeType: log.change_type || (log.tag ? log.tag.toLowerCase() : null),
+        tag: log.tag || null,
         status: log.status,
         createdAt: log.created_at,
         rolledBackAt: log.rolled_back_at
@@ -182,10 +189,15 @@ export const SiteBackupsPage = () => {
       .map((batch) => {
         const totalLinesAdded = batch.files.reduce((sum, f) => sum + (f.linesAdded || 0), 0);
         const totalLinesRemoved = batch.files.reduce((sum, f) => sum + (f.linesRemoved || 0), 0);
+        const hasDeletedFile = Boolean(
+          (batch.jobId && batch.jobId.includes('_del_')) ||
+          batch.files.some((f) => (f.changeType || f.change_type) === 'deleted' || f.tag === 'Deleted')
+        );
         return {
           ...batch,
           totalLinesAdded,
           totalLinesRemoved,
+          hasDeletedFile,
           title: extractBatchTitle(batch.files, batch.jobId, batch.title)
         };
       })
@@ -211,9 +223,12 @@ export const SiteBackupsPage = () => {
         const matchesFile = batch.files.some(
           (f) =>
             (f.relativePath && f.relativePath.toLowerCase().includes(q)) ||
-            (f.remotePath && f.remotePath.toLowerCase().includes(q))
+            (f.remotePath && f.remotePath.toLowerCase().includes(q)) ||
+            (f.changeType && f.changeType.toLowerCase().includes(q)) ||
+            (f.tag && f.tag.toLowerCase().includes(q))
         );
-        if (!matchesJobId && !matchesTitle && !matchesUser && !matchesFile) return false;
+        const matchesDeleted = (q.includes('del') || q.includes('deleted')) && Boolean(batch.hasDeletedFile);
+        if (!matchesJobId && !matchesTitle && !matchesUser && !matchesFile && !matchesDeleted) return false;
       }
 
       return true;
@@ -613,6 +628,13 @@ export const SiteBackupsPage = () => {
                           <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                             {batch.title || 'Section Deployment Batch'}
                           </span>
+
+                          {/* Deleted Section Badge */}
+                          {batch.hasDeletedFile && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+                              [Deleted]
+                            </span>
+                          )}
                             
                           {/* Job ID Tag */}
                           <button
@@ -742,14 +764,19 @@ export const SiteBackupsPage = () => {
                               </thead>
                               <tbody className="divide-y divide-slate-100 dark:divide-dark-border/60 font-mono">
                                 {batch.files.map((file, fIdx) => {
-                                  const isCreated = (file.changeType || file.change_type) === 'created';
+                                  const isDeleted = (file.changeType || file.change_type) === 'deleted' || file.tag === 'Deleted';
+                                  const isCreated = !isDeleted && ((file.changeType || file.change_type) === 'created' || file.tag === 'Created');
                                   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
 
                                   return (
-                                    <tr key={fIdx} className="hover:bg-slate-50/50 dark:hover:bg-dark-card/30 transition-colors">
+                                    <tr key={fIdx} className={`hover:bg-slate-50/50 dark:hover:bg-dark-card/30 transition-colors ${isDeleted ? 'hover:bg-rose-50/30 dark:hover:bg-rose-950/10' : ''}`}>
                                       {/* Change Type Badge */}
                                       <td className="py-2.5 px-3">
-                                        {isCreated ? (
+                                        {isDeleted ? (
+                                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-900/50">
+                                            [DELETED]
+                                          </span>
+                                        ) : isCreated ? (
                                           <span className="inline-block px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
                                             [CREATED]
                                           </span>
@@ -763,7 +790,11 @@ export const SiteBackupsPage = () => {
                                       {/* Relative Path & GitHub-Style Line Change Badges */}
                                       <td className="py-2.5 px-3">
                                         <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                          <span className="text-slate-800 dark:text-slate-200 text-[11px] font-mono truncate max-w-[180px] sm:max-w-sm md:max-w-md">
+                                          <span className={`text-[11px] font-mono truncate max-w-[180px] sm:max-w-sm md:max-w-md ${
+                                            isDeleted 
+                                              ? 'text-rose-600 dark:text-rose-400 line-through opacity-80' 
+                                              : 'text-slate-800 dark:text-slate-200'
+                                          }`} title={path}>
                                             {path}
                                           </span>
                                           {(file.linesAdded > 0 || file.linesRemoved > 0) && (
@@ -774,7 +805,11 @@ export const SiteBackupsPage = () => {
                                                 </span>
                                               )}
                                               {file.linesRemoved > 0 && (
-                                                <span className="px-1.5 py-0.2 rounded bg-red-50 text-red-700 dark:bg-red-500/20 dark:text-red-300 border border-red-200 dark:border-red-500/30">
+                                                <span className={`px-1.5 py-0.2 rounded border ${
+                                                  isDeleted 
+                                                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200 dark:border-rose-900/40' 
+                                                    : 'bg-red-50 text-red-700 dark:bg-red-500/20 dark:text-red-300 border-red-200 dark:border-red-500/30'
+                                                }`}>
                                                   -{file.linesRemoved}
                                                 </span>
                                               )}
@@ -804,6 +839,16 @@ export const SiteBackupsPage = () => {
                                           >
                                             <Layers className="w-3 h-3" />
                                             <span>Key Delta</span>
+                                          </button>
+                                        ) : isDeleted ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-400 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            title="Inspect deleted file details & diff"
+                                          >
+                                            <FileDiff className="w-3 h-3" />
+                                            <span>View Diff</span>
                                           </button>
                                         ) : (
                                           <button

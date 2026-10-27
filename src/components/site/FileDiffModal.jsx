@@ -389,6 +389,7 @@ export const FileDiffModal = ({
 
   if (!isOpen || !file) return null;
 
+  const isDeleted = (file.changeType || file.change_type) === 'deleted' || file.tag === 'Deleted';
   const patchType = file.patchType || file.patch_type || (file.changeType === 'created' ? 'file_create' : 'text_unified_diff');
   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
   const linesAdded = file.linesAdded ?? file.lines_added ?? 0;
@@ -437,13 +438,17 @@ export const FileDiffModal = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xs sm:text-sm font-bold font-mono text-white truncate" title={path}>
+                <h3 className={`text-xs sm:text-sm font-bold font-mono truncate ${isDeleted ? 'text-rose-400 line-through opacity-90' : 'text-white'}`} title={path}>
                   {path}
                 </h3>
 
                 {/* Patch Type Badge */}
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold bg-slate-800/80 border border-slate-700 text-slate-300">
-                  {patchType === 'text_unified_diff' ? 'Diff' : patchType === 'json_key_delta' ? 'JSON Delta' : 'New File'}
+                <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-md font-semibold ${
+                  isDeleted 
+                    ? 'bg-rose-950/60 border border-rose-800 text-rose-400' 
+                    : 'bg-slate-800/80 border border-slate-700 text-slate-300'
+                }`}>
+                  {isDeleted ? 'Deleted File' : patchType === 'text_unified_diff' ? 'Diff' : patchType === 'json_key_delta' ? 'JSON Delta' : 'New File'}
                 </span>
 
                 {/* GitHub-style Lines Added/Removed Badges */}

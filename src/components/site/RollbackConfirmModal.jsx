@@ -32,6 +32,9 @@ export const RollbackConfirmModal = ({
   const createdFiles = files.filter(
     (f) => (f.changeType || f.change_type) === 'created'
   );
+  const deletedFiles = files.filter(
+    (f) => (f.changeType || f.change_type) === 'deleted' || f.tag === 'Deleted'
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
@@ -134,6 +137,20 @@ export const RollbackConfirmModal = ({
                   </div>
                 </div>
               )}
+
+              {deletedFiles.length > 0 && (
+                <div className="flex items-start gap-2.5 text-slate-700 dark:text-slate-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      Restore {deletedFiles.length} deleted {deletedFiles.length === 1 ? 'file' : 'files'}
+                    </span>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Pre-deletion file contents from this backup snapshot will be reinstated on the remote WordPress server.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -145,7 +162,8 @@ export const RollbackConfirmModal = ({
               </span>
               <div className="max-h-36 overflow-y-auto space-y-1 p-2 bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl">
                 {files.map((file, idx) => {
-                  const isCreated = (file.changeType || file.change_type) === 'created';
+                  const isDeleted = (file.changeType || file.change_type) === 'deleted' || file.tag === 'Deleted';
+                  const isCreated = !isDeleted && ((file.changeType || file.change_type) === 'created');
                   const path = file.relativePath || file.relative_path || file.remotePath || 'file';
                   const linesAdded = file.linesAdded ?? file.lines_added ?? 0;
                   const linesRemoved = file.linesRemoved ?? file.lines_removed ?? 0;
@@ -153,7 +171,7 @@ export const RollbackConfirmModal = ({
                   return (
                     <div key={idx} className="flex items-center justify-between text-[11px] font-mono py-0.5 px-1.5 rounded hover:bg-slate-50 dark:hover:bg-dark-card/40">
                       <div className="flex items-center gap-1.5 truncate mr-2 min-w-0">
-                        <span className="truncate text-slate-700 dark:text-slate-300">
+                        <span className={`truncate ${isDeleted ? 'text-rose-600 dark:text-rose-400 line-through opacity-80' : 'text-slate-700 dark:text-slate-300'}`}>
                           {path}
                         </span>
                         {(linesAdded > 0 || linesRemoved > 0) && (
@@ -164,11 +182,13 @@ export const RollbackConfirmModal = ({
                         )}
                       </div>
                       <span className={`text-[9px] uppercase font-bold px-1.5 py-0.2 rounded shrink-0 ${
-                        isCreated 
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' 
-                          : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'
+                        isDeleted
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/40'
+                          : isCreated 
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' 
+                            : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20'
                       }`}>
-                        {isCreated ? 'Delete' : 'Revert'}
+                        {isDeleted ? 'Restore' : isCreated ? 'Delete' : 'Revert'}
                       </span>
                     </div>
                   );
