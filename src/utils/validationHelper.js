@@ -43,3 +43,57 @@ export const isValidSiteUrl = (urlString) => {
     return false;
   }
 };
+
+/**
+ * Generates a full /wp-admin dashboard URL from a raw site URL string.
+ * Automatically ensures http/https scheme and trims trailing slashes.
+ *
+ * @param {string} rawUrl
+ * @returns {string|null}
+ */
+export const getWpAdminUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : trimmed.includes('localhost') || trimmed.includes('127.0.0.1')
+        ? `http://${trimmed}`
+        : `https://${trimmed}`;
+
+    const parsed = new URL(withProtocol);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}/wp-admin`;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Generates a full live public site URL from a raw site URL string.
+ * Automatically ensures http/https scheme and trims trailing slashes.
+ *
+ * @param {string} rawUrl
+ * @returns {string|null}
+ */
+export const getLiveSiteUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : trimmed.includes('localhost') || trimmed.includes('127.0.0.1')
+        ? `http://${trimmed}`
+        : `https://${trimmed}`;
+
+    const parsed = new URL(withProtocol);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return null;
+  }
+};

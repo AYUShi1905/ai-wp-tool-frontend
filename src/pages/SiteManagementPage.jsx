@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
   Globe, Server, CheckCircle, Trash2, RefreshCw, Palette, 
   Plus, Loader2, AlertCircle, AlertTriangle, HardDrive, Folder, Key, Save, 
-  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon, Layers, Shield
+  Eye, EyeOff, Edit3, ArrowLeft, Unlink, Lock, Search, Sun, Moon, Layers, Shield, ExternalLink,
+  ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
@@ -11,7 +12,7 @@ import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
 import { SiteActionConfirmModal } from '../components/site/SiteActionConfirmModal';
 import { ThemeMismatchModal } from '../components/chat/ThemeMismatchModal';
-import { isValidSiteUrl } from '../utils/validationHelper';
+import { isValidSiteUrl, getWpAdminUrl } from '../utils/validationHelper';
 
 export const SiteManagementPage = () => {
   const navigate = useNavigate();
@@ -47,6 +48,18 @@ export const SiteManagementPage = () => {
   });
   const [isProcessingAction, setIsProcessingAction] = useState(false);
   const [formErrors, setFormErrors] = useState({});
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const actionsMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(e.target)) {
+        setIsActionsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   
   // Form State
   const [siteName, setSiteName] = useState('');
@@ -77,6 +90,7 @@ export const SiteManagementPage = () => {
 
   // Find currently targeted site
   const site = sites.find(s => s.id === (routeSiteId || selectedSiteId)) || sites[0] || null;
+  const wpAdminUrl = getWpAdminUrl(site?.url);
 
   const checkIsThemeInitialized = (themeSlug) => {
     if (!themeSlug) return true;
@@ -591,61 +605,108 @@ export const SiteManagementPage = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  {!isEditingSite && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/sites/${site.id}/sections`)}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer shadow-xs"
-                        title="View installed theme sections"
-                      >
-                        <Layers className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                        <span className="hidden sm:inline">Theme Sections</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/sites/${site.id}/backups`)}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer shadow-xs"
-                        title="View safety backups & version history"
-                      >
-                        <Shield className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                        <span className="hidden sm:inline">Backups</span>
-                      </button>
-                    </>
-                  )}
-
-                  {site.connection_status === 'disconnected' ? (
-                    <button
-                      type="button"
-                      onClick={() => reconnectSite(site.id)}
-                      className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-xs font-semibold text-white transition-all shadow-xs"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      <span>Reconnect</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleTestConnection}
-                      disabled={isTesting}
-                      className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all disabled:opacity-50"
-                    >
-                      <RefreshCw className={`w-4 h-4 text-brand-600 dark:text-brand-400 ${isTesting ? 'animate-spin' : ''}`} />
-                      <span>{isTesting ? 'Testing...' : 'Test Connection'}</span>
-                    </button>
-                  )}
-
+                <div className="relative" ref={actionsMenuRef}>
                   {!isEditingSite && (
                     <button
                       type="button"
-                      onClick={() => setIsEditingSite(true)}
-                      className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-600/20 dark:hover:bg-brand-600 text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-white border border-brand-200 dark:border-brand-500/30 text-xs font-semibold transition-all shrink-0 cursor-pointer"
+                      onClick={() => setIsActionsOpen(!isActionsOpen)}
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-dark-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border text-xs font-semibold text-slate-800 dark:text-slate-100 transition-all cursor-pointer shadow-xs group"
+                      title="Manage site and launch shortcuts"
                     >
-                      <Edit3 className="w-4 h-4" />
-                      <span>Edit Settings</span>
+                      <SlidersHorizontal className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:rotate-90 transition-transform duration-200" />
+                      <span>Site Actions</span>
+                      <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isActionsOpen ? 'rotate-180' : ''}`} />
                     </button>
+                  )}
+
+                  {isActionsOpen && !isEditingSite && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-elevated overflow-hidden z-40 animate-in fade-in zoom-in-95 duration-150 p-1.5 space-y-0.5">
+                      {/* Edit Settings */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsActionsOpen(false);
+                          setIsEditingSite(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors cursor-pointer text-left"
+                      >
+                        <Edit3 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                        <span>Edit Settings</span>
+                      </button>
+
+                      {/* Test Connection / Reconnect */}
+                      {site.connection_status === 'disconnected' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsActionsOpen(false);
+                            reconnectSite(site.id);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors cursor-pointer text-left"
+                        >
+                          <RefreshCw className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>Reconnect Site</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsActionsOpen(false);
+                            handleTestConnection();
+                          }}
+                          disabled={isTesting}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors cursor-pointer text-left disabled:opacity-50"
+                        >
+                          <RefreshCw className={`w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 ${isTesting ? 'animate-spin' : ''}`} />
+                          <span>{isTesting ? 'Testing Connection...' : 'Test Connection'}</span>
+                        </button>
+                      )}
+
+                      <div className="my-1 border-t border-slate-100 dark:border-dark-border/60" />
+
+                      {/* Theme Sections */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsActionsOpen(false);
+                          navigate(`/sites/${site.id}/sections`);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors cursor-pointer text-left"
+                      >
+                        <Layers className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                        <span>Theme Sections</span>
+                      </button>
+
+                      {/* Backups & Version History */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsActionsOpen(false);
+                          navigate(`/sites/${site.id}/backups`);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors cursor-pointer text-left"
+                      >
+                        <Shield className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                        <span>Backups & History</span>
+                      </button>
+
+                      {/* Remote WP Admin */}
+                      {wpAdminUrl && (
+                        <a
+                          href={wpAdminUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setIsActionsOpen(false)}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-card transition-colors cursor-pointer text-left group/admin"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <ExternalLink className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                            <span>Open WP Admin</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 group-hover/admin:text-brand-500">↗</span>
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -696,9 +757,23 @@ export const SiteManagementPage = () => {
 
                     {/* Public Site URL */}
                     <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
-                      <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                        <Globe className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                        <span>Public Site URL</span>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
+                          <Globe className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                          <span>Public Site URL</span>
+                        </div>
+                        {wpAdminUrl && (
+                          <a
+                            href={wpAdminUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 flex items-center gap-1 hover:underline"
+                            title="Open WordPress Admin dashboard"
+                          >
+                            <span>/wp-admin</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
                       </div>
                       <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{site.url || 'Not configured'}</p>
                     </div>
