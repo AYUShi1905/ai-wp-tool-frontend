@@ -36,6 +36,18 @@ import { siteService } from '../services/siteService';
 import { RollbackConfirmModal } from '../components/site/RollbackConfirmModal';
 import { FileDiffModal } from '../components/site/FileDiffModal';
 
+// In-memory session cache for backups across page transitions
+const backupsSessionCache = new Map(); // siteId -> { data: Array, timestamp: number }
+const BACKUPS_CACHE_TTL = 3 * 60 * 1000; // 3 minutes
+
+export const invalidateBackupsCache = (siteId) => {
+  if (siteId) {
+    backupsSessionCache.delete(siteId);
+  } else {
+    backupsSessionCache.clear();
+  }
+};
+
 export const SiteBackupsPage = () => {
   const { siteId: routeSiteId } = useParams();
   const navigate = useNavigate();
@@ -56,8 +68,19 @@ export const SiteBackupsPage = () => {
     return sites.find((s) => s.id === currentSiteId) || null;
   }, [sites, currentSiteId]);
 
-  const [rawLogs, setRawLogs] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [rawLogs, setRawLogs] = useState(() => {
+    if (!currentSiteId) return [];
+    const cached = backupsSessionCache.get(currentSiteId);
+    if (cached && (Date.now() - cached.timestamp < BACKUPS_CACHE_TTL)) {
+      return cached.data;
+    }
+    return [];
+  });
+  const [isLoading, setIsLoading] = useState(() => {
+    if (!currentSiteId) return false;
+    const cached = backupsSessionCache.get(currentSiteId);
+    return !(cached && (Date.now() - cached.timestamp < BACKUPS_CACHE_TTL));
+  });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState('');
 
@@ -256,7 +279,9 @@ export const SiteBackupsPage = () => {
 
     try {
       const data = await siteService.getSiteBackups(siteId, { limit: 50 });
-      setRawLogs(Array.isArray(data) ? data : []);
+      const logs = Array.isArray(data) ? data : [];
+      setRawLogs(logs);
+      backupsSessionCache.set(siteId, { data: logs, timestamp: Date.now() });
     } catch (err) {
       console.error('Error fetching backups:', err);
       setError(err.message || 'Failed to load theme version history.');
@@ -270,10 +295,21 @@ export const SiteBackupsPage = () => {
   }, [showToast]);
 
   useEffect(() => {
-    if (currentSiteId) {
-      fetchBackups(currentSiteId);
-    } else {
+    if (!currentSiteId) {
       setIsLoading(false);
+      return;
+    }
+
+    const cached = backupsSessionCache.get(currentSiteId);
+    const isValid = cached && (Date.now() - cached.timestamp < BACKUPS_CACHE_TTL);
+
+    if (isValid) {
+      setRawLogs(cached.data);
+      setIsLoading(false);
+      // Silently revalidate in background without blocking UI with spinner
+      fetchBackups(currentSiteId, true);
+    } else {
+      fetchBackups(currentSiteId, false);
     }
   }, [currentSiteId, fetchBackups]);
 
@@ -325,6 +361,7 @@ export const SiteBackupsPage = () => {
       }
 
       setBatchToRollback(null);
+      backupsSessionCache.delete(currentSiteId);
       // Refresh backup list
       await fetchBackups(currentSiteId, true);
     } catch (err) {

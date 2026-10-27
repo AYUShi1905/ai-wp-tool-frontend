@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
@@ -20,6 +21,14 @@ export const generateUUID = () => {
 };
 
 export const SiteProvider = ({ children }) => {
+  let location;
+  try {
+    location = useLocation();
+  } catch (e) {
+    location = { pathname: '/chat' };
+  }
+  const isChatRoute = Boolean(location?.pathname && (location.pathname.startsWith('/chat') || location.pathname === '/'));
+
   const { isAuthenticated, user, showToast: authShowToast } = useAuth();
   const abortControllerRef = useRef(null);
   const generatingThreadIdRef = useRef(null);
@@ -120,7 +129,90 @@ export const SiteProvider = ({ children }) => {
     fetchSites();
   }, [isAuthenticated]);
 
-  // When active site changes, fetch thread list from Agent API
+  // Reusable thread loader for active or specified site
+  const loadSiteThreads = useCallback(async (siteIdOverride) => {
+    const targetSiteId = siteIdOverride || activeSiteId;
+    if (!targetSiteId) {
+      setChats([]);
+      setActiveChatId(null);
+      return;
+    }
+
+    setIsLoadingThreads(true);
+    try {
+      const res = await agentService.getSiteThreads(targetSiteId);
+      const serverThreads = res?.threads || [];
+
+      if (serverThreads.length > 0) {
+        const mappedChats = serverThreads.map((t) => ({
+          id: t.thread_id,
+          title: t.title || t.section_name || 'WordPress Section',
+          section_name: t.section_name,
+          siteId: targetSiteId,
+          status: t.status,
+          lastMessage: t.last_message_preview || 'Ready to assist',
+          timestamp: t.updated_at
+            ? new Date(t.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : 'Recent'
+        }));
+
+        setChats(mappedChats);
+        
+        // Select existing or first thread
+        setActiveChatId((curr) => {
+          const exists = mappedChats.find((c) => c.id === curr);
+          return exists ? curr : mappedChats[0].id;
+        });
+      } else {
+        // Initialize fresh thread UUID for this site
+        const freshId = generateUUID();
+        loadedThreadIdsRef.current.add(freshId);
+        const targetSite = sites.find((s) => s.id === targetSiteId);
+        const initialChat = {
+          id: freshId,
+          title: targetSite?.name ? `${targetSite.name} Section` : 'New Section Chat',
+          siteId: targetSiteId,
+          status: 'conversational',
+          lastMessage: 'Ready to build WordPress sections',
+          timestamp: 'Just now'
+        };
+
+        setChats([initialChat]);
+        setActiveChatId(freshId);
+        setMessages({
+          [freshId]: [
+            {
+              id: `msg_init_${Date.now()}`,
+              sender: 'assistant',
+              text: `🎉 Connected to **${targetSite?.name || 'WordPress Site'}**!\n\n` +
+                    `Upload a screenshot mockup or provide a prompt (e.g. *"Create a modern hero section with CTA buttons"*), and I will generate the complete ACF field group, PHP template, and scoped CSS styles for your theme.`,
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              attachments: []
+            }
+          ]
+        });
+      }
+    } catch (err) {
+      console.warn('[Agent API] Could not fetch site threads:', err.message);
+      // Fallback local initial thread
+      const freshId = generateUUID();
+      loadedThreadIdsRef.current.add(freshId);
+      const initialChat = {
+        id: freshId,
+        title: 'WordPress Chat',
+        siteId: targetSiteId,
+        status: 'conversational',
+        lastMessage: 'Session started',
+        timestamp: 'Just now'
+      };
+      setChats([initialChat]);
+      setActiveChatId(freshId);
+    } finally {
+      setIsLoadingThreads(false);
+    }
+  }, [activeSiteId, sites]);
+
+  // When active site changes or route changes: fetch thread list ONLY when on a chat route (/chat, /chat/:chatId, /)
   useEffect(() => {
     if (!activeSiteId) {
       setChats([]);
@@ -128,111 +220,17 @@ export const SiteProvider = ({ children }) => {
       return;
     }
 
-    const loadSiteThreads = async () => {
-      setIsLoadingThreads(true);
-      try {
-        const res = await agentService.getSiteThreads(activeSiteId);
-        const serverThreads = res?.threads || [];
+    // Skip eager fetching when browsing non-chat pages (/backups, /sites, /profile, /sections)
+    if (!isChatRoute) {
+      return;
+    }
 
-        if (serverThreads.length > 0) {
-          const mappedChats = serverThreads.map((t) => ({
-            id: t.thread_id,
-            title: t.title || t.section_name || 'WordPress Section',
-            section_name: t.section_name,
-            siteId: activeSiteId,
-            status: t.status,
-            lastMessage: t.last_message_preview || 'Ready to assist',
-            timestamp: t.updated_at
-              ? new Date(t.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              : 'Recent'
-          }));
+    loadSiteThreads(activeSiteId);
+  }, [activeSiteId, isChatRoute, loadSiteThreads]);
 
-          setChats(mappedChats);
-          
-          // Select existing or first thread
-          setActiveChatId((curr) => {
-            const exists = mappedChats.find((c) => c.id === curr);
-            return exists ? curr : mappedChats[0].id;
-          });
-        } else {
-          // Initialize fresh thread UUID for this site
-          const freshId = generateUUID();
-          loadedThreadIdsRef.current.add(freshId);
-          const targetSite = sites.find((s) => s.id === activeSiteId);
-          const initialChat = {
-            id: freshId,
-            title: targetSite?.name ? `${targetSite.name} Section` : 'New Section Chat',
-            siteId: activeSiteId,
-            status: 'conversational',
-            lastMessage: 'Ready to build WordPress sections',
-            timestamp: 'Just now'
-          };
-
-          setChats([initialChat]);
-          setActiveChatId(freshId);
-          setMessages({
-            [freshId]: [
-              {
-                id: `msg_init_${Date.now()}`,
-                sender: 'assistant',
-                text: `🎉 Connected to **${targetSite?.name || 'WordPress Site'}**!\n\n` +
-                      `Upload a screenshot mockup or provide a prompt (e.g. *"Create a modern hero section with CTA buttons"*), and I will generate the complete ACF field group, PHP template, and scoped CSS styles for your theme.`,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                attachments: []
-              }
-            ]
-          });
-        }
-      } catch (err) {
-        console.warn('[Agent API] Could not fetch site threads:', err.message);
-        // Fallback local initial thread
-        const freshId = generateUUID();
-        loadedThreadIdsRef.current.add(freshId);
-        const initialChat = {
-          id: freshId,
-          title: 'WordPress Chat',
-          siteId: activeSiteId,
-          status: 'conversational',
-          lastMessage: 'Session started',
-          timestamp: 'Just now'
-        };
-        setChats([initialChat]);
-        setActiveChatId(freshId);
-      } finally {
-        setIsLoadingThreads(false);
-      }
-    };
-
-    loadSiteThreads();
-
-    // Synchronize active_theme in background
-    const syncActiveTheme = async () => {
-      try {
-        const res = await siteService.getSiteThemes(activeSiteId);
-        const activeSlug =
-          res?.active_theme ||
-          res?.themes?.find((t) => t.is_active)?.slug ||
-          null;
-
-        if (activeSlug) {
-          setSites((prev) =>
-            prev.map((s) =>
-              s.id === activeSiteId && s.active_theme !== activeSlug
-                ? { ...s, active_theme: activeSlug }
-                : s
-            )
-          );
-        }
-      } catch (e) {
-        // Silently skip if themes endpoint fails
-      }
-    };
-    syncActiveTheme();
-  }, [activeSiteId]);
-
-  // Load thread history when activeChatId changes
+  // Load thread history when activeChatId changes (ONLY on chat routes)
   useEffect(() => {
-    if (!activeChatId) return;
+    if (!activeChatId || !isChatRoute) return;
 
     // Check if we already loaded full history for this thread
     if (loadedThreadIdsRef.current.has(activeChatId)) {
@@ -354,7 +352,7 @@ export const SiteProvider = ({ children }) => {
     };
 
     fetchHistory();
-  }, [activeChatId]);
+  }, [activeChatId, isChatRoute]);
 
   const activeSite = sites.find((s) => s.id === activeSiteId) || sites[0] || null;
   const activeChat = chats.find((c) => c.id === activeChatId) || chats[0] || null;
@@ -1138,6 +1136,7 @@ export const SiteProvider = ({ children }) => {
     setIsSiteManagementOpen,
     isSidebarOpen,
     setIsSidebarOpen,
+    loadSiteThreads,
     selectChat,
     createNewChat,
     deleteChat,
@@ -1187,6 +1186,7 @@ export const SiteProvider = ({ children }) => {
     setIsSiteManagementOpen,
     isSidebarOpen,
     setIsSidebarOpen,
+    loadSiteThreads,
     selectChat,
     createNewChat,
     deleteChat,

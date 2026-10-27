@@ -17,13 +17,33 @@ import { DeleteSectionModal } from './DeleteSectionModal';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 
+// In-memory session cache for sections across page transitions
+const sectionsSessionCache = new Map(); // `${siteId}_${activeTheme}` -> { sections: Array, theme: string, timestamp: number }
+const SECTIONS_CACHE_TTL = 3 * 60 * 1000; // 3 minutes
+
+export const invalidateSectionsCache = (siteId) => {
+  if (siteId) {
+    for (const key of sectionsSessionCache.keys()) {
+      if (key.startsWith(`${siteId}_`)) {
+        sectionsSessionCache.delete(key);
+      }
+    }
+  } else {
+    sectionsSessionCache.clear();
+  }
+};
+
 export const SectionGallery = ({ siteId, activeTheme = '' }) => {
   const { showToast } = useAuth();
   const { activeSite } = useSite();
 
-  const [sections, setSections] = useState([]);
-  const [theme, setTheme] = useState(activeTheme || '');
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheKey = siteId ? `${siteId}_${activeTheme}` : null;
+  const initialCached = cacheKey ? sectionsSessionCache.get(cacheKey) : null;
+  const hasValidCache = initialCached && (Date.now() - initialCached.timestamp < SECTIONS_CACHE_TTL);
+
+  const [sections, setSections] = useState(() => (hasValidCache ? initialCached.sections : []));
+  const [theme, setTheme] = useState(() => (hasValidCache ? initialCached.theme : (activeTheme || '')));
+  const [isLoading, setIsLoading] = useState(() => !hasValidCache);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,8 +67,17 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
     try {
       // Pass includeContent=true so code inspector opens instantly without secondary fetches
       const data = await fetchSiteSections(siteId, { includeContent: true });
-      setSections(data?.sections || []);
-      setTheme(data?.theme || activeTheme || '');
+      const loadedSections = data?.sections || [];
+      const loadedTheme = data?.theme || activeTheme || '';
+      setSections(loadedSections);
+      setTheme(loadedTheme);
+      if (cacheKey) {
+        sectionsSessionCache.set(cacheKey, {
+          sections: loadedSections,
+          theme: loadedTheme,
+          timestamp: Date.now()
+        });
+      }
     } catch (err) {
       console.error('[SectionGallery] Error loading sections:', err);
       setErrorMessage(err.message || 'Failed to load sections from remote theme.');
@@ -56,13 +85,28 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [siteId, activeTheme]);
+  }, [siteId, activeTheme, cacheKey]);
 
   useEffect(() => {
-    if (siteId) {
-      loadSections();
+    if (!siteId) {
+      setIsLoading(false);
+      return;
     }
-  }, [siteId, loadSections]);
+
+    const currentKey = `${siteId}_${activeTheme}`;
+    const cached = sectionsSessionCache.get(currentKey);
+    const isValid = cached && (Date.now() - cached.timestamp < SECTIONS_CACHE_TTL);
+
+    if (isValid) {
+      setSections(cached.sections);
+      setTheme(cached.theme);
+      setIsLoading(false);
+      // Silently revalidate in background without blocking UI
+      loadSections(true);
+    } else {
+      loadSections(false);
+    }
+  }, [siteId, activeTheme, loadSections]);
 
   const handleConfirmDelete = async (slug, backup) => {
     if (!siteId || !slug) return;
@@ -78,8 +122,18 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
         showToast(`Section '${slug}' deleted successfully.${backupText}`, 'success');
       }
 
-      // Optimistically remove deleted section from local state
+      // Optimistically remove deleted section from local state and cache
       setSections((prev) => prev.filter((s) => s.slug !== slug));
+      if (cacheKey) {
+        const cached = sectionsSessionCache.get(cacheKey);
+        if (cached) {
+          sectionsSessionCache.set(cacheKey, {
+            ...cached,
+            sections: cached.sections.filter((s) => s.slug !== slug),
+            timestamp: Date.now()
+          });
+        }
+      }
       setDeletingSection(null);
     } catch (err) {
       console.error('[SectionGallery] Delete error:', err);
