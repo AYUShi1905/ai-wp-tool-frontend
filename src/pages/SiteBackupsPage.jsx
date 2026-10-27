@@ -111,52 +111,113 @@ export const SiteBackupsPage = () => {
       .replace(/[-_]+/g, ' ')
       .trim();
 
-    return clean
-      .split(' ')
+    const words = clean.split(' ').filter(Boolean);
+    if (words.length === 0) return 'Section Deployment';
+
+    return words
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ') + ' Section';
   };
 
   // Helper to determine the section title for a deployment batch
   const extractBatchTitle = (files = [], jobId = '', directTitle = '') => {
-    if (directTitle) return directTitle;
+    // If directTitle is provided and NOT a generic placeholder, use it directly
+    const isGeneric = !directTitle || [
+      'section deployment batch',
+      'section deployment',
+      'theme section deployment',
+      'deployment batch',
+      'deployment',
+      'backup batch',
+      'unknown_batch',
+      'backup'
+    ].includes(directTitle.toLowerCase().trim());
 
-    // Pattern 1: template-parts/page-builder-{section}.php
-    for (const f of files) {
-      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
+    if (directTitle && !isGeneric) {
+      return directTitle;
+    }
+
+    const fileList = Array.isArray(files) ? files : [];
+
+    // Helper to get normalized path string from a file entry
+    const getPath = (f) =>
+      (f.relativePath || f.relative_path || f.remotePath || f.remote_path || f.filePath || f.file_path || f.path || '').toLowerCase();
+
+    // Pattern 1: template-parts/page-builder-{section}.php or page-builder-{section}.php
+    for (const f of fileList) {
+      const p = getPath(f);
       const pbMatch = p.match(/page-builder-([a-z0-9_-]+)\.php$/i);
       if (pbMatch && pbMatch[1]) {
         return formatSectionTitle(pbMatch[1]);
       }
     }
 
-    // Pattern 2: acf-json/group_{section}.json (ignore group_page_builder.json)
-    for (const f of files) {
-      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
+    // Pattern 2: template-parts/(sections/)?{section}.php (excluding WordPress core theme template files)
+    for (const f of fileList) {
+      const p = getPath(f);
+      const sectionMatch = p.match(/(?:template-parts\/|sections\/)([a-z0-9_-]+)\.php$/i);
+      if (sectionMatch && sectionMatch[1]) {
+        const slug = sectionMatch[1];
+        if (!['header', 'footer', 'index', 'functions', 'page-builder', 'sidebar', 'single', 'archive', 'page'].includes(slug)) {
+          return formatSectionTitle(slug);
+        }
+      }
+    }
+
+    // Pattern 3: acf-json/group_{section}.json (ignore group_page_builder.json or group_theme_settings.json)
+    for (const f of fileList) {
+      const p = getPath(f);
       const acfMatch = p.match(/group_([a-z0-9_-]+)\.json$/i);
-      if (acfMatch && acfMatch[1] && acfMatch[1] !== 'page_builder') {
+      if (acfMatch && acfMatch[1] && !['page_builder', 'pagebuilder', 'theme_settings', 'general'].includes(acfMatch[1])) {
         return formatSectionTitle(acfMatch[1]);
       }
     }
 
-    // Pattern 3: assets/css/{section}.css
-    for (const f of files) {
-      const p = (f.relativePath || f.relative_path || f.remotePath || '').toLowerCase();
-      const cssMatch = p.match(/assets\/css\/([a-z0-9_-]+)\.css$/i);
-      if (cssMatch && cssMatch[1]) {
-        return formatSectionTitle(cssMatch[1]);
+    // Pattern 4: assets/(css|js)/{section}.(css|js)
+    for (const f of fileList) {
+      const p = getPath(f);
+      const assetMatch = p.match(/assets\/(?:css|js)\/([a-z0-9_-]+)\.(?:css|js)$/i);
+      if (assetMatch && assetMatch[1] && !['main', 'style', 'global', 'theme', 'vendor', 'app'].includes(assetMatch[1])) {
+        return formatSectionTitle(assetMatch[1]);
       }
     }
 
-    // Pattern 4: Check if jobId contains section deletion or init hints
+    // Pattern 5: blocks/{section}.php or components/{section}.php
+    for (const f of fileList) {
+      const p = getPath(f);
+      const compMatch = p.match(/(?:blocks|components)\/([a-z0-9_-]+)\.php$/i);
+      if (compMatch && compMatch[1]) {
+        return formatSectionTitle(compMatch[1]);
+      }
+    }
+
+    // Pattern 6: Check if jobId contains section deletion or init hints
     if (jobId && typeof jobId === 'string') {
-      const delMatch = jobId.match(/_del_([a-z0-9_-]+)/i);
+      const delMatch = jobId.match(/_del_([a-zA-Z0-9_-]+?)(?:_\d+|$)/i);
       if (delMatch && delMatch[1]) {
         return formatSectionTitle(delMatch[1]);
       }
       if (jobId.toLowerCase().includes('themeinit') || jobId.toLowerCase().includes('init')) {
         return 'Theme Initialization Batch';
       }
+      const deployMatch = jobId.match(/(?:deploy|job)_([a-zA-Z0-9_-]+?)(?:_\d+|$)/i);
+      if (deployMatch && deployMatch[1] && !['batch', 'section', 'theme'].includes(deployMatch[1])) {
+        return formatSectionTitle(deployMatch[1]);
+      }
+    }
+
+    // Pattern 7: Specific single file fallback
+    if (fileList.length === 1) {
+      const firstPath = getPath(fileList[0]);
+      const fileName = firstPath.split('/').pop();
+      if (fileName) {
+        return `Update ${fileName}`;
+      }
+    }
+
+    // Fallback: If multiple files exist but no section pattern matched
+    if (fileList.length > 0) {
+      return `${fileList.length} Theme Files Deployment`;
     }
 
     return 'Theme Section Deployment';
@@ -199,6 +260,7 @@ export const SiteBackupsPage = () => {
         id: log.id,
         relativePath: log.relative_path,
         remotePath: log.remote_path,
+        filePath: log.file_path || log.filePath || log.path || null,
         patchType: log.patch_type || (log.change_type === 'created' ? 'file_create' : 'text_unified_diff'),
         diff: log.diff ?? null,
         linesAdded: typeof log.lines_added === 'number' ? log.lines_added : 0,
@@ -645,7 +707,7 @@ export const SiteBackupsPage = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                            {batch.title || 'Section Deployment Batch'}
+                            {batch.title || 'Theme Section Deployment'}
                           </span>
 
                           {/* Deleted Section Badge */}
