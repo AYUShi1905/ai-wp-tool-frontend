@@ -35,6 +35,7 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
   const { 
     sites, 
     activeSiteId, 
+    activeChatId,
     selectSite, 
     disconnectSite,
     reconnectSite,
@@ -171,9 +172,9 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
     setSelectedSiteId(siteId);
     selectSite(siteId);
     if (activeTab === 'sections') {
-      navigate(`/sites/${siteId}/sections`);
+      navigate(`/sites/${siteId}/sections`, { replace: true });
     } else {
-      navigate(`/sites/${siteId}`);
+      navigate(`/sites/${siteId}`, { replace: true });
     }
   };
 
@@ -182,10 +183,18 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
     const targetId = site?.id || selectedSiteId;
     if (targetId) {
       if (tab === 'sections') {
-        navigate(`/sites/${targetId}/sections`);
+        navigate(`/sites/${targetId}/sections`, { replace: true });
       } else {
-        navigate(`/sites/${targetId}`);
+        navigate(`/sites/${targetId}`, { replace: true });
       }
+    }
+  };
+
+  const handleBackToChat = () => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(activeChatId ? `/chat/${activeChatId}` : '/chat', { replace: true });
     }
   };
 
@@ -401,7 +410,7 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
         if (remaining.length > 0) {
           handleSelectSite(remaining[0].id);
         } else {
-          navigate('/sites');
+          navigate('/sites', { replace: true });
         }
       } else if (actionModal.actionType === 'disconnect') {
         const targetId = actionModal.targetSite.id;
@@ -410,7 +419,7 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
         if (remaining.length > 0) {
           handleSelectSite(remaining[0].id);
         } else {
-          navigate('/sites');
+          navigate('/sites', { replace: true });
         }
       }
       setActionModal({ isOpen: false, actionType: 'disconnect', targetSite: null, pendingData: null });
@@ -443,7 +452,7 @@ export const SiteManagementPage = ({ defaultTab = null }) => {
         <div className="flex items-center gap-3">
           {/* Back to Chat Button */}
           <button
-            onClick={() => navigate('/chat')}
+            onClick={handleBackToChat}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs"
             title="Return to AI Chat"
           >

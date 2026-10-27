@@ -40,8 +40,16 @@ export const SiteBackupsPage = () => {
   const { siteId: routeSiteId } = useParams();
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
-  const { sites, activeSiteId, showToast } = useSite();
+  const { sites, activeSiteId, activeChatId, showToast } = useSite();
   const { user } = useAuth();
+
+  const handleBackToChat = () => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(activeChatId ? `/chat/${activeChatId}` : '/chat', { replace: true });
+    }
+  };
 
   const currentSiteId = routeSiteId || activeSiteId;
   const currentSite = useMemo(() => {
@@ -378,7 +386,7 @@ export const SiteBackupsPage = () => {
       <header className="h-16 bg-white dark:bg-dark-surface border-b border-slate-200 dark:border-dark-border px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-subtle z-20">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/chat')}
+            onClick={handleBackToChat}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs cursor-pointer"
             title="Return to AI Chat"
           >

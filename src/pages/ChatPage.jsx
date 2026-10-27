@@ -15,11 +15,20 @@ export const ChatPage = () => {
     }
   }, [chatId, activeChatId, selectChat]);
 
-  // Synchronize URL if route parameter points to non-existent or stale thread (only after threads finished loading)
+  // Synchronize URL if chatId is absent (/chat) or points to a stale/non-existent thread
   useEffect(() => {
-    if (chatId && !isLoadingThreads && !isLoadingThreadHistory && siteChats.length > 0) {
+    if (isLoadingThreads || !activeChatId) return;
+
+    // Case 1: Parameter absent (/chat) -> replace URL with active thread without pushing to history
+    if (!chatId) {
+      navigate(`/chat/${activeChatId}`, { replace: true });
+      return;
+    }
+
+    // Case 2: Parameter present but thread does not exist after threads and history finished loading
+    if (!isLoadingThreadHistory && siteChats.length > 0) {
       const exists = siteChats.some((c) => c.id === chatId);
-      if (!exists && activeChatId && activeChatId !== chatId) {
+      if (!exists && activeChatId !== chatId) {
         navigate(`/chat/${activeChatId}`, { replace: true });
       }
     }

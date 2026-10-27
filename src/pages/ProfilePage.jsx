@@ -5,13 +5,23 @@ import {
   Lock, Save, Loader2, Eye, EyeOff, Edit3, ArrowLeft, Sun, Moon, CheckCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { ProfileEditConfirmModal } from '../components/auth/ProfileEditConfirmModal';
 
 export const ProfilePage = () => {
   const navigate = useNavigate();
   const { user, updateProfile } = useAuth();
+  const { activeChatId } = useSite();
   const { isDark, toggleTheme } = useTheme();
+
+  const handleBackToChat = () => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(activeChatId ? `/chat/${activeChatId}` : '/chat', { replace: true });
+    }
+  };
 
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -146,7 +156,7 @@ export const ProfilePage = () => {
         <div className="flex items-center gap-3">
           {/* Back to Chat Button */}
           <button
-            onClick={() => navigate('/chat')}
+            onClick={handleBackToChat}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border border-slate-200 dark:border-dark-border text-xs font-semibold transition-all group shadow-xs"
             title="Return to AI Chat"
           >
