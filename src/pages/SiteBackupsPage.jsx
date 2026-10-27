@@ -450,50 +450,39 @@ export const SiteBackupsPage = () => {
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-4">
         
-        {/* Site Identity Card Banner */}
+        {/* Compact Site Identity & Stats Banner */}
         {currentSite ? (
-          <div className="p-4 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-xl border border-brand-200 dark:border-brand-500/20">
-                <Globe className="w-6 h-6" />
+          <div className="px-4 py-2.5 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-xl shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-1.5 bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 rounded-lg shrink-0">
+                <Globe className="w-4 h-4" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    {currentSite.name || currentSite.siteLabel || 'WordPress Site'}
-                  </h2>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                    currentSite.connection_status === 'disconnected'
-                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25'
-                  }`}>
-                    {currentSite.connection_status === 'disconnected' ? 'Disconnected' : 'Connected'}
-                  </span>
-                </div>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                  {currentSite.wp_root_path || currentSite.host || 'Remote Server'} • Theme:{' '}
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    {currentSite.target_theme || currentSite.active_theme || 'Active Theme'}
-                  </span>
-                </p>
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <h2 className="font-bold text-slate-900 dark:text-white truncate text-xs sm:text-sm">
+                  {currentSite.name || currentSite.siteLabel || 'WordPress Site'}
+                </h2>
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  currentSite.connection_status === 'disconnected'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25'
+                }`}>
+                  {currentSite.connection_status === 'disconnected' ? 'Disconnected' : 'Connected'}
+                </span>
+                <span className="text-slate-400 dark:text-slate-500 text-[11px] font-mono hidden md:inline">
+                  • Theme: <strong className="text-slate-700 dark:text-slate-300 font-semibold">{currentSite.target_theme || currentSite.active_theme || 'Active Theme'}</strong>
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-center">
-              <div className="px-3 py-1.5 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-right">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Batches</span>
-                <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">
-                  {batches.length}
-                </span>
-              </div>
-              <div className="px-3 py-1.5 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-right">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Recorded Files</span>
-                <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">
-                  {rawLogs.length}
-                </span>
-              </div>
+            <div className="flex items-center gap-2 font-mono text-[11px]">
+              <span className="px-2.5 py-1 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-600 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-white font-bold">{batches.length}</strong> {batches.length === 1 ? 'batch' : 'batches'}
+              </span>
+              <span className="px-2.5 py-1 bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-lg text-slate-600 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-white font-bold">{rawLogs.length}</strong> {rawLogs.length === 1 ? 'file' : 'files'}
+              </span>
             </div>
           </div>
         ) : (

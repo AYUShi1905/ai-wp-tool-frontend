@@ -531,7 +531,7 @@ export const SiteManagementPage = () => {
                           )}
                         </div>
                         <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                          {s.host}:{s.port || 22}
+                          {s.url ? s.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : `${s.host}:${s.port || 22}`}
                         </p>
                       </div>
                     </button>
@@ -577,7 +577,17 @@ export const SiteManagementPage = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">{site.host}:{site.port || 22}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {site.url ? (
+                        <span className="font-mono text-slate-700 dark:text-slate-300">{site.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+                      ) : (
+                        <span>Public URL not configured</span>
+                      )}
+                      {' • Theme: '}
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 font-mono">
+                        {site.target_theme || 'Active Theme'}
+                      </span>
+                    </p>
                   </div>
                 </div>
 

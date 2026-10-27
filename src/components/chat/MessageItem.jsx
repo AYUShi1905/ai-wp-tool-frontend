@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { Bot, User, Image as ImageIcon, RotateCcw, Maximize2, ExternalLink } from 'lucide-react';
+import { Bot, User, Image as ImageIcon, RotateCcw, Maximize2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 import { UIBlueprintCard } from './UIBlueprintCard';
@@ -105,24 +105,6 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
           
           {/* Render Markdown Text */}
           <MarkdownRenderer content={message.text} />
-
-          {/* Live Theme Preview Button after section deployment */}
-          {!isUser && activeSite?.url && (filesWritten.length > 0 || message.files_written?.length > 0) && (
-            <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Section deployed to live theme
-              </span>
-              <a
-                href={`${activeSite.url.replace(/\/$/, '')}/preview`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/30 transition-colors shadow-2xs"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>View Live Preview</span>
-              </a>
-            </div>
-          )}
 
           {/* 1-Click Retry Prompt Button for Error Responses */}
           {message.is_error && message.retry_prompt && (

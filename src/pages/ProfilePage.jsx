@@ -243,25 +243,7 @@ export const ProfilePage = () => {
               Account Specification Details
             </h4>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Full Name */}
-              <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                  <User className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                  <span>Full Name</span>
-                </div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{fullName || 'Not specified'}</p>
-              </div>
-
-              {/* Email Address */}
-              <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
-                  <Mail className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                  <span>Work Email Address</span>
-                </div>
-                <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white truncate">{email}</p>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Company / Agency */}
               <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                 <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
@@ -281,7 +263,7 @@ export const ProfilePage = () => {
               </div>
 
               {/* Member Registration Date */}
-              <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 col-span-1 sm:col-span-2 shadow-xs">
+              <div className="p-4 bg-white dark:bg-dark-card/50 border border-slate-200 dark:border-dark-border rounded-2xl space-y-1.5 shadow-xs">
                 <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400">
                   <Calendar className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Registration Date</span>
