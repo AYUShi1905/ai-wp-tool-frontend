@@ -118,7 +118,7 @@ export function renderInlineMarkdown(text = '') {
       return (
         <code
           key={index}
-          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-slate-100 dark:bg-slate-800/90 text-brand-700 dark:text-brand-300 font-mono text-[12px] border border-slate-200 dark:border-brand-500/25"
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-slate-100 dark:bg-dark-card text-brand-700 dark:text-brand-300 font-mono text-[12px] border border-slate-200 dark:border-brand-500/25"
         >
           {part.slice(1, -1)}
         </code>

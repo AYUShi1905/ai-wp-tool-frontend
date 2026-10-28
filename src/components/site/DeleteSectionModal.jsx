@@ -138,7 +138,7 @@ export const DeleteSectionModal = ({
               <span>Automatic WordPress Cleanup</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              The section layout will be automatically unlinked from <code className="text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-800 px-1 py-0.2 rounded font-mono text-[10px]">group_page_builder.json</code>, and WordPress will purge orphaned ACF field groups from its MySQL database.
+              The section layout will be automatically unlinked from <code className="text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-dark-card px-1 py-0.2 rounded font-mono text-[10px]">group_page_builder.json</code>, and WordPress will purge orphaned ACF field groups from its MySQL database.
             </p>
           </div>
 

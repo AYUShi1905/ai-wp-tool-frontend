@@ -103,7 +103,7 @@ export const MessageList = () => {
           <div className="flex gap-3.5 flex-row-reverse max-w-4xl mx-auto items-end">
             <div className="w-9 h-9 rounded-2xl bg-brand-500/20 dark:bg-brand-500/30 shrink-0" />
             <div className="flex flex-col items-end w-full max-w-[55%] space-y-1.5">
-              <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+              <div className="h-3 w-16 bg-slate-200 dark:bg-dark-card rounded" />
               <div className="h-12 w-full bg-brand-600/30 dark:bg-brand-600/40 rounded-2xl rounded-tr-xs" />
             </div>
           </div>
@@ -114,10 +114,10 @@ export const MessageList = () => {
             <div className="flex flex-col items-start w-full max-w-[80%] space-y-2">
               <div className="h-3 w-28 bg-slate-200 dark:bg-dark-card rounded" />
               <div className="w-full bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl rounded-tl-xs p-4 space-y-2.5 shadow-card">
-                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-11/12" />
-                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-4/5" />
-                <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
-                <div className="h-28 bg-slate-100 dark:bg-slate-900/80 rounded-xl border border-slate-200/60 dark:border-slate-800 mt-3" />
+                <div className="h-3.5 bg-slate-200 dark:bg-dark-card rounded w-11/12" />
+                <div className="h-3.5 bg-slate-200 dark:bg-dark-card rounded w-4/5" />
+                <div className="h-3.5 bg-slate-200 dark:bg-dark-card rounded w-2/3" />
+                <div className="h-28 bg-slate-100 dark:bg-dark-card rounded-xl border border-slate-200/60 dark:border-dark-border mt-3" />
               </div>
             </div>
           </div>

@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-[#F7F5F0] text-slate-900 dark:bg-dark-bg dark:text-slate-100 font-sans min-h-screen transition-colors duration-150;
+    @apply bg-[#F8FAFC] text-slate-900 dark:bg-dark-bg dark:text-slate-100 font-sans min-h-screen transition-colors duration-150;
   }
 
   /* Refined selection highlight */
@@ -28,7 +28,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(180, 172, 160, 0.45);
+  background: rgba(148, 163, 184, 0.45);
   border-radius: 9999px;
 }
 
@@ -37,7 +37,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(180, 172, 160, 0.75);
+  background: rgba(148, 163, 184, 0.75);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {

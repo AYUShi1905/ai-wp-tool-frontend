@@ -529,7 +529,7 @@ export const SiteManagementPage = () => {
                       <div className={`p-2 rounded-xl shrink-0 ${
                         isSelected 
                           ? (isSiteDisconnected ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300')
-                          : (isSiteDisconnected ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')
+                          : (isSiteDisconnected ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 dark:bg-dark-card text-slate-500 dark:text-dark-muted')
                       }`}>
                         {isSiteDisconnected ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                       </div>

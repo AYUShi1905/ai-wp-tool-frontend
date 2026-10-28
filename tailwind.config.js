@@ -21,33 +21,34 @@ export default {
           900: '#28251F'
         },
         light: {
-          bg: '#F7F5F0',
-          surface: '#FAF8F3',
+          bg: '#F8FAFC',
+          surface: '#FFFFFF',
           card: '#FFFFFF',
-          border: '#E5E2D8',
-          borderStrong: '#D2CEC0',
-          input: '#F2EFE8',
-          muted: '#787265'
+          border: '#E2E8F0',
+          borderStrong: '#CBD5E1',
+          input: '#F1F5F9',
+          muted: '#64748B'
         },
         brand: {
-          50: '#FFFBEB',
-          100: '#FEF3C7',
-          200: '#FDE68A',
-          300: '#FCD34D',
-          400: '#FBBF24',
-          500: '#F59E0B',
-          600: '#D97706',
-          700: '#B45309',
-          800: '#92400E',
-          900: '#78350F',
-          950: '#451A03',
+          50: '#EFF6FF',
+          100: '#DBEAFE',
+          200: '#BFDBFE',
+          300: '#93C5FD',
+          400: '#60A5FA',
+          500: '#3B82F6',
+          600: '#2563EB',
+          700: '#1D4ED8',
+          800: '#1E40AF',
+          900: '#1E3A8A',
+          950: '#172554',
         },
         dark: {
-          bg: '#0B0D13',
-          surface: '#12151E',
-          card: '#181C28',
-          border: '#242B3B',
-          muted: '#7E8B9F'
+          bg: '#0A0E1A',
+          surface: '#111827',
+          card: '#192237',
+          border: '#25324E',
+          borderStrong: '#3B4D72',
+          muted: '#8899B5'
         }
       },
       fontFamily: {
@@ -58,8 +59,8 @@ export default {
         'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
         'card': '0 1px 3px 0 rgba(0, 0, 0, 0.2), 0 1px 2px -1px rgba(0, 0, 0, 0.2)',
         'elevated': '0 8px 24px -4px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.2)',
-        'glow': '0 0 20px -3px rgba(245, 158, 11, 0.35)',
-        'glow-sm': '0 0 12px -2px rgba(245, 158, 11, 0.3)',
+        'glow': '0 0 20px -3px rgba(37, 99, 235, 0.35)',
+        'glow-sm': '0 0 12px -2px rgba(37, 99, 235, 0.3)',
       }
     },
   },

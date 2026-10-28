@@ -47,7 +47,7 @@ const getFileMeta = (filePath = '') => {
     language: 'text',
     icon: Code2,
     color: 'text-slate-500 dark:text-slate-400',
-    badgeBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+    badgeBg: 'bg-slate-100 text-slate-700 dark:bg-dark-card dark:text-slate-300 border-slate-200 dark:border-dark-border'
   };
 };
 

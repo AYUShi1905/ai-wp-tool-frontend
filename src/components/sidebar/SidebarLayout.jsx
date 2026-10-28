@@ -136,7 +136,7 @@ export const SidebarLayout = () => {
           <button
             onClick={handleStartNewChat}
             disabled={!activeSite || isSiteDisconnected}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-slate-800/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-dark-surface/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-dark-borderStrong text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform duration-200" />
             <span>New Chat</span>
@@ -200,7 +200,7 @@ export const SidebarLayout = () => {
                   <div className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
                     isSelected 
                       ? 'bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300' 
-                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400'
+                      : 'bg-slate-100 text-slate-500 dark:bg-dark-card dark:text-dark-muted'
                   }`}>
                     {chat.status === 'completed' ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -269,7 +269,7 @@ export const SidebarLayout = () => {
           }`}>
             <button
               onClick={() => navigate('/profile')}
-              className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors group"
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-card/60 transition-colors group"
               title="Open Account Profile Page"
             >
               {user?.avatar ? (
@@ -282,7 +282,7 @@ export const SidebarLayout = () => {
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold ring-2 transition-all shrink-0 ${
                   isProfileActive
                     ? 'bg-brand-600 text-white ring-brand-400'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-brand-100 group-hover:text-brand-700 dark:group-hover:bg-brand-600/20 dark:group-hover:text-brand-300 ring-slate-200 dark:ring-dark-border group-hover:ring-brand-500/50'
+                    : 'bg-slate-100 dark:bg-dark-card text-slate-700 dark:text-slate-300 group-hover:bg-brand-100 group-hover:text-brand-700 dark:group-hover:bg-brand-600/20 dark:group-hover:text-brand-300 ring-slate-200 dark:ring-dark-border group-hover:ring-brand-500/50'
                 }`}>
                   {user?.full_name?.[0] || user?.name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
                 </div>
