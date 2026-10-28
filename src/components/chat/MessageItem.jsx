@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useState, useMemo } from 'react';
 import { Bot, User, Image as ImageIcon, RotateCcw, Maximize2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
@@ -16,16 +16,27 @@ const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
   const {
     approveStagedCode,
     submitRevisionFeedback,
+    updateStagedFileContent,
+    revertStagedFileContent,
+    hasUnsavedEdits,
     isDeploying,
     isRevising
   } = useSite();
+
+  const isEditable = status === 'interrupted';
+  const unsavedFiles = useMemo(() => {
+    return Array.isArray(stagedFiles) ? stagedFiles.filter((f) => f.is_user_modified) : [];
+  }, [stagedFiles]);
+  const hasPendingUnsaved = Boolean(hasUnsavedEdits || unsavedFiles.length > 0);
 
   return (
     <>
       {stagedFiles && stagedFiles.length > 0 && (
         <StagedCodePreview 
           stagedFiles={stagedFiles}
-          isEditable={false}
+          isEditable={isEditable}
+          onUpdateFileContent={updateStagedFileContent}
+          onRevertFileContent={revertStagedFileContent}
         />
       )}
 
@@ -36,6 +47,8 @@ const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
           onRequestRevision={submitRevisionFeedback}
           isDeploying={isDeploying}
           isRevising={isRevising}
+          hasUnsavedEdits={hasPendingUnsaved}
+          unsavedFiles={unsavedFiles}
         />
       )}
     </>
@@ -54,9 +67,13 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
   const [lightboxImg, setLightboxImg] = useState(null);
 
   const isUser = message.sender === 'user';
-  const stagedFiles = message.staged_files || (isLatestAssistant ? activeThreadState?.stagedFiles : null) || [];
+  const stagedFiles = (isLatestAssistant && activeThreadState?.stagedFiles && activeThreadState.stagedFiles.length > 0)
+    ? activeThreadState.stagedFiles
+    : (message.staged_files || []);
   const uiBlueprint = message.ui_blueprint || null;
-  const status = message.status || (isLatestAssistant ? activeThreadState?.status : null) || null;
+  const status = (isLatestAssistant && activeThreadState?.status)
+    ? activeThreadState.status
+    : (message.status || null);
   const filesWritten = message.files_written || (isLatestAssistant ? activeThreadState?.filesWritten : []) || [];
   const backupJobId = message.backup_job_id || (isLatestAssistant ? activeThreadState?.backupJobId : null) || null;
 
