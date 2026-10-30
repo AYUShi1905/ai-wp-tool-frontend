@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   X, 
   Copy, 
@@ -13,6 +13,7 @@ import {
   FileCheck,
   AlertCircle
 } from 'lucide-react';
+import { Modal } from '../common/Modal';
 
 const formatFileSize = (bytes) => {
   if (!bytes || isNaN(bytes)) return '0 B';
@@ -25,19 +26,6 @@ export const SectionCodeModal = ({ section, onClose }) => {
   const [activeTab, setActiveTab] = useState('template_php');
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Close on Escape key & disable body scroll
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
 
   const tabs = useMemo(() => [
     { 
@@ -92,23 +80,19 @@ export const SectionCodeModal = ({ section, onClose }) => {
   if (!section) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 animate-in fade-in duration-150"
-      onClick={onClose}
+    <Modal
+      isOpen={!!section}
+      onClose={onClose}
+      hideHeader
+      containerClassName="p-2 sm:p-4 md:p-6"
+      maxWidth={isFullscreen ? 'max-w-[98vw]' : 'max-w-5xl'}
+      maxHeight={isFullscreen ? 'max-h-[96vh]' : 'max-h-[88vh]'}
+      className={`bg-[#0a0e17] text-slate-200 border border-slate-800 transition-all ${
+        isFullscreen ? 'w-[98vw] h-[96vh]' : 'h-[82vh]'
+      }`}
+      bodyClassName="p-0 flex-1 flex flex-col overflow-hidden"
     >
-      {/* Dark Backdrop */}
-      <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs transition-opacity" />
-
-      {/* Modal Dialog Card */}
-      <div 
-        onClick={(e) => e.stopPropagation()}
-        className={`relative w-full bg-[#0a0e17] text-slate-200 border border-slate-800 rounded-2xl shadow-elevated flex flex-col overflow-hidden z-10 transition-all ${
-          isFullscreen 
-            ? 'w-[98vw] max-w-[98vw] h-[96vh] max-h-[96vh]' 
-            : 'max-w-5xl h-[82vh] max-h-[88vh]'
-        }`}
-      >
-        {/* Header */}
+      {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-[#0d121f] border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3 min-w-0 pr-2">
             <div className="p-2 rounded-xl bg-brand-500/15 text-brand-400 border border-brand-500/25 shrink-0">
@@ -278,8 +262,7 @@ export const SectionCodeModal = ({ section, onClose }) => {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

@@ -800,7 +800,7 @@ export const SiteBackupsPage = () => {
                                 setBatchToRollback(batch);
                                 setRollbackError('');
                               }}
-                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 text-xs font-semibold transition-all shadow-xs cursor-pointer hover:scale-102 active:scale-98"
+                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 text-xs font-semibold transition-all shadow-xs hover:shadow-subtle cursor-pointer"
                               title="Revert all file changes in this batch"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -905,7 +905,7 @@ export const SiteBackupsPage = () => {
                                           <button
                                             type="button"
                                             onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 border border-brand-200 dark:border-brand-500/30 text-brand-700 dark:text-brand-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 border border-brand-200 dark:border-brand-500/30 text-brand-700 dark:text-brand-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:shadow-xs"
                                             title="Inspect visual unified diff"
                                           >
                                             <FileDiff className="w-3 h-3" />
@@ -915,7 +915,7 @@ export const SiteBackupsPage = () => {
                                           <button
                                             type="button"
                                             onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:shadow-xs"
                                             title="Inspect JSON key delta"
                                           >
                                             <Layers className="w-3 h-3" />
@@ -925,7 +925,7 @@ export const SiteBackupsPage = () => {
                                           <button
                                             type="button"
                                             onClick={() => setSelectedFileForDiff({ ...file, jobId: batch.jobId })}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-400 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:scale-102"
+                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-400 text-[11px] font-semibold transition-all cursor-pointer shadow-2xs hover:shadow-xs"
                                             title="Inspect deleted file details & diff"
                                           >
                                             <FileDiff className="w-3 h-3" />

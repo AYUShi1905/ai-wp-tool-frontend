@@ -52,7 +52,7 @@ export const ChatHeader = () => {
           className="flex items-center gap-2.5 cursor-pointer group"
           title="AI Chat"
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 group-hover:shadow-lg transition-shadow shrink-0">
             <Bot className="w-4.5 h-4.5" />
           </div>
           <div className="flex items-center">

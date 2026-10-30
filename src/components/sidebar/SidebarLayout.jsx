@@ -138,7 +138,7 @@ export const SidebarLayout = () => {
             disabled={!activeSite || isSiteDisconnected}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-dark-card dark:hover:bg-dark-surface/80 border border-slate-200 hover:border-slate-300 dark:border-dark-border dark:hover:border-dark-borderStrong text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white font-medium text-xs shadow-xs transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform duration-200" />
+            <Plus className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors" />
             <span>New Chat</span>
           </button>
         </div>

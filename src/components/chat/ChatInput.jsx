@@ -399,7 +399,7 @@ export const ChatInput = () => {
                     }}
                     className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-dark-card transition-colors group cursor-pointer"
                   >
-                    <div className="p-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:scale-105 transition-transform shrink-0">
+                    <div className="p-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 group-hover:bg-brand-100 dark:group-hover:bg-brand-500/20 transition-colors shrink-0">
                       <Upload className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -421,7 +421,7 @@ export const ChatInput = () => {
                     }}
                     className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-dark-card transition-colors group cursor-pointer"
                   >
-                    <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform shrink-0">
+                    <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:bg-purple-100 dark:group-hover:bg-purple-500/20 transition-colors shrink-0">
                       <LinkIcon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">

@@ -67,7 +67,7 @@ export const MessageList = () => {
         </p>
         <button
           onClick={() => setIsAddSiteModalOpen(true)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white font-semibold shadow-md shadow-brand-600/25 transition-all hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white font-semibold shadow-md shadow-brand-600/25 hover:shadow-lg transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Remote Site</span>
@@ -202,7 +202,7 @@ export const MessageList = () => {
           <button
             type="button"
             onClick={() => scrollToBottom('smooth')}
-            className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-dark-surface/95 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 border border-slate-200 dark:border-dark-border shadow-elevated text-xs font-semibold backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer animate-in fade-in slide-in-from-bottom-2 duration-150"
+            className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-dark-surface/95 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 border border-slate-200 dark:border-dark-border shadow-elevated hover:shadow-lg text-xs font-semibold backdrop-blur-md transition-all cursor-pointer animate-in fade-in slide-in-from-bottom-2 duration-150"
             title="Scroll to latest messages"
           >
             <ArrowDown className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />

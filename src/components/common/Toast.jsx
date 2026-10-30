@@ -18,13 +18,13 @@ export const Toast = ({ toast, toasts, onClose }) => {
   };
 
   return (
-    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2.5 pointer-events-none max-w-md w-full px-4">
+    <div className="fixed bottom-6 right-4 sm:right-6 z-[100] flex flex-col items-end gap-2.5 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-md">
       {items.map((item) => {
         const { id, message, type = 'success' } = item;
         return (
           <div
             key={id || message}
-            className={`pointer-events-auto flex items-center gap-3 px-5 py-3 rounded-2xl border backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-4 duration-200 shadow-elevated w-auto max-w-full ${
+            className={`pointer-events-auto flex items-center gap-3 px-4 sm:px-5 py-3 rounded-2xl border backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-4 duration-200 shadow-elevated w-auto max-w-full ${
               borders[type] || borders.success
             }`}
           >

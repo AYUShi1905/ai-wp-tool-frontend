@@ -19,6 +19,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { siteService } from '../../services/siteService';
+import { Modal } from '../common/Modal';
 
 /**
  * Fast Longest-Common-Subsequence word/token diffing for modified lines.
@@ -335,22 +336,6 @@ export const FileDiffModal = ({
     return () => window.removeEventListener('resize', checkViewportMode);
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-
-    return () => {
-      document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
   // On-demand diff loading if diff payload was omitted or fetched eagerly without diff
   useEffect(() => {
     setLoadedDiff(file?.diff ?? null);
@@ -429,22 +414,18 @@ export const FileDiffModal = ({
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 animate-in fade-in duration-150"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      hideHeader
+      containerClassName="p-2 sm:p-4 md:p-6"
+      maxWidth={isFullscreen ? 'max-w-[98vw]' : 'max-w-6xl'}
+      maxHeight={isFullscreen ? 'max-h-[96vh]' : 'max-h-[92vh]'}
+      className={`bg-[#0a0e17] text-slate-200 border border-slate-800 transition-all ${
+        isFullscreen ? 'w-[98vw] h-[96vh]' : 'h-[85vh]'
+      }`}
+      bodyClassName="p-0 flex-1 flex flex-col overflow-hidden"
     >
-      {/* Dark Backdrop */}
-      <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-xs transition-opacity" />
-
-      {/* Modal Dialog Container */}
-      <div 
-        onClick={(e) => e.stopPropagation()}
-        className={`relative w-full bg-[#0a0e17] text-slate-200 border border-slate-800 rounded-2xl shadow-elevated flex flex-col overflow-hidden z-10 animate-in zoom-in-95 duration-150 transition-all ${
-          isFullscreen 
-            ? 'w-[98vw] max-w-[98vw] h-[96vh] max-h-[96vh]' 
-            : 'max-w-6xl max-h-[92vh] h-[85vh]'
-        }`}
-      >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-[#0d121f] border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3 min-w-0 pr-2">
@@ -959,9 +940,7 @@ export const FileDiffModal = ({
             Close
           </button>
         </div>
-
-      </div>
-    </div>
+    </Modal>
   );
 };
 

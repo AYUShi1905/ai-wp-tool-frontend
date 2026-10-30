@@ -133,7 +133,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
                 type="button"
                 onClick={() => sendMessage(message.retry_prompt, message.retry_attachments || [])}
                 disabled={isGenerating}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-semibold shadow-xs hover:shadow-subtle transition-all disabled:opacity-50 cursor-pointer"
                 title="Retry sending this prompt"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />

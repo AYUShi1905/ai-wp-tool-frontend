@@ -289,7 +289,7 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
               >
                 {/* Left: Section Identity & Path Info */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-100 dark:border-brand-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-100 dark:border-brand-500/20 flex items-center justify-center shrink-0 group-hover:bg-brand-100 dark:group-hover:bg-brand-500/20 transition-colors">
                     <LayoutTemplate className="w-5 h-5" />
                   </div>
 
@@ -321,7 +321,7 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
                   <button
                     type="button"
                     onClick={() => setInspectSection(section)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs hover:shadow-subtle transition-all active:scale-95 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs hover:shadow-subtle transition-all cursor-pointer shrink-0"
                     title="Inspect 4-file code bundle"
                   >
                     <Code2 className="w-3.5 h-3.5" />
@@ -335,7 +335,7 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
                       setDeletingSection(section);
                       setDeleteError('');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 bg-red-50/60 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 border border-red-200/80 dark:border-red-500/30 transition-all active:scale-95 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 bg-red-50/60 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 border border-red-200/80 dark:border-red-500/30 transition-all cursor-pointer shrink-0"
                     title="Delete section from theme"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
