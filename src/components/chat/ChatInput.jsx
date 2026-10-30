@@ -278,9 +278,9 @@ export const ChatInput = () => {
   };
 
   return (
-    <div className="relative px-4 pb-4 bg-slate-50 dark:bg-dark-bg transition-colors duration-150">
+    <div className="relative px-4 pb-4 bg-[#F7F5F0] dark:bg-dark-bg transition-colors duration-150">
       {/* Seamless transition gradient between message stream and fixed bottom input */}
-      <div className="pointer-events-none absolute -top-5 inset-x-0 h-5 bg-gradient-to-t from-slate-50 dark:from-dark-bg to-transparent" />
+      <div className="pointer-events-none absolute -top-5 inset-x-0 h-5 bg-gradient-to-t from-[#F7F5F0] dark:from-dark-bg to-transparent" />
 
       {isDisconnected ? (
         /* Read-Only State Banner */

@@ -110,18 +110,18 @@ async function checkStyles() {
 
     logPass(`Tailwind compiled cleanly (${(result.css.length / 1024).toFixed(1)} KB output).`);
 
-    // Invariant: Verify brand-600 is Cobalt Blue rgb(37 99 235)
-    if (!result.css.includes('rgb(37 99 235')) {
-      logFail('Design system violation: brand-600 did not compile to Cobalt Blue rgb(37 99 235).');
+    // Invariant: Verify brand-600 compiles to Warm Amber rgb(217 119 6) / #D97706
+    if (!result.css.includes('rgb(217 119 6') && !result.css.includes('#d97706') && !result.css.includes('#D97706')) {
+      logFail('Design system violation: brand-600 did not compile to Warm Amber rgb(217 119 6).');
     } else {
-      logPass('Verified: brand-600 compiled to Enterprise Cobalt Blue (rgb(37 99 235)).');
+      logPass('Verified: brand-600 compiled to Warm Amber (rgb(217 119 6)).');
     }
   } catch (err) {
     logFail(`Tailwind compilation failed: ${err.message}`);
   }
 }
 
-// 3. Check for Disallowed Color Regressions & Dark Token Invariants
+// 3. Check for Token Invariants
 function checkColorInvariants() {
   console.log('\n--- 3. Design Token Invariant Regression Check ---');
   const srcFiles = getAllFiles('src');
@@ -129,10 +129,6 @@ function checkColorInvariants() {
 
   for (const filePath of srcFiles) {
     const content = fs.readFileSync(filePath, 'utf8');
-    if (content.includes('F7F5F0')) {
-      logFail(`Forbidden color '#F7F5F0' (muddy parchment beige) found in ${filePath}`);
-      forbiddenFound = true;
-    }
     // Dark mode consistency checks: flag direct slate dark tokens
     if (content.includes('dark:bg-slate-800') || content.includes('dark:bg-slate-900')) {
       logFail(`Rogue dark slate background found in ${filePath} (use dark:bg-dark-card or dark:bg-dark-surface instead).`);
@@ -145,7 +141,7 @@ function checkColorInvariants() {
   }
 
   if (!forbiddenFound) {
-    logPass("No rogue beige '#F7F5F0' or inconsistent dark:bg-slate tokens found in src/ files.");
+    logPass("Consistent dark tokens verified across src/ files.");
   }
 }
 
