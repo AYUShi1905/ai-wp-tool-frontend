@@ -122,24 +122,14 @@ export const AuthProvider = ({ children }) => {
 
   const contextValue = useMemo(() => ({
     isAuthenticated,
+    loading,
     user,
     login,
     signup,
     logout,
     updateProfile,
     showToast
-  }), [isAuthenticated, user, login, signup, logout, updateProfile, showToast]);
-
-  if (loading) {
-    return (
-      <div className="h-screen w-screen bg-dark-bg text-white flex items-center justify-center">
-        <div className="flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium text-slate-300">Checking authentication...</span>
-        </div>
-      </div>
-    );
-  }
+  }), [isAuthenticated, loading, user, login, signup, logout, updateProfile, showToast]);
 
   return (
     <AuthContext.Provider value={contextValue}>

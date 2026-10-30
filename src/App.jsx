@@ -12,10 +12,24 @@ import { SiteBackupsPage } from './pages/SiteBackupsPage';
 import { ProfilePage } from './pages/ProfilePage';
 
 
+// Fullscreen Auth Verification Loading Screen
+const AuthLoadingScreen = () => (
+  <div className="h-screen w-screen bg-[#F7F5F0] dark:bg-dark-bg text-slate-900 dark:text-slate-100 flex items-center justify-center transition-colors duration-150">
+    <div className="flex items-center gap-3">
+      <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+      <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Checking authentication...</span>
+    </div>
+  </div>
+);
+
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
+
+  if (loading) {
+    return <AuthLoadingScreen />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
@@ -26,8 +40,12 @@ const ProtectedRoute = ({ children }) => {
 
 // Public Route Guard (Redirects to /chat if already authenticated)
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
+
+  if (loading) {
+    return <AuthLoadingScreen />;
+  }
 
   if (isAuthenticated) {
     const from = location.state?.from?.pathname || '/chat';
