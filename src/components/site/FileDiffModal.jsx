@@ -306,12 +306,34 @@ export const FileDiffModal = ({
   jobId = '',
   siteId = null
 }) => {
+  const getInitialViewMode = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      return 'unified';
+    }
+    return 'split';
+  };
+
   const [copied, setCopied] = useState(false);
-  const [diffViewMode, setDiffViewMode] = useState('split'); // 'split' | 'unified' | 'raw'
+  const [diffViewMode, setDiffViewMode] = useState(getInitialViewMode); // 'split' | 'unified' | 'raw'
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadedDiff, setLoadedDiff] = useState(file?.diff ?? null);
   const [isLoadingDiff, setIsLoadingDiff] = useState(false);
   const [diffFetchError, setDiffFetchError] = useState('');
+
+  // Responsive view mode: Auto-switch to unified diff on mobile/tablet viewports (< 1024px)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const checkViewportMode = () => {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setDiffViewMode((current) => (current === 'split' ? 'unified' : current));
+      }
+    };
+
+    checkViewportMode();
+    window.addEventListener('resize', checkViewportMode);
+    return () => window.removeEventListener('resize', checkViewportMode);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -575,26 +597,6 @@ export const FileDiffModal = ({
           </div>
         </div>
 
-        {/* Sub-Header for Split Mode (Column Titles) */}
-        {patchType === 'text_unified_diff' && diffViewMode === 'split' && (
-          <div className="grid grid-cols-2 bg-[#090d16] border-b border-slate-800/80 text-[11px] font-bold uppercase font-mono tracking-wider select-none shrink-0">
-            <div className="px-4 py-2 text-slate-400 border-r border-slate-800 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-red-500/80" />
-                <span>Original (Before)</span>
-              </span>
-              <span className="text-[10px] text-slate-500 font-normal">Removed</span>
-            </div>
-            <div className="px-4 py-2 text-slate-400 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500/80" />
-                <span>Modified (After)</span>
-              </span>
-              <span className="text-[10px] text-slate-500 font-normal">Added</span>
-            </div>
-          </div>
-        )}
-
         {/* Modal Body: Scrollable Diff Area */}
         <div className="flex-1 overflow-auto bg-[#070a10]">
           {isLoadingDiff ? (
@@ -617,13 +619,35 @@ export const FileDiffModal = ({
                   </pre>
                 ) : diffViewMode === 'split' ? (
               /* SIDE-BY-SIDE (SPLIT) DIFF VIEWER */
-              <div className="font-mono text-xs select-text">
+              <div className="font-mono text-xs select-text overflow-x-auto">
                 {splitRows.length === 0 ? (
                   <div className="p-12 text-center text-slate-500">
                     No diff content available for this modified file.
                   </div>
                 ) : (
-                  <table className="w-full border-collapse table-fixed">
+                  <table className="w-full border-collapse table-fixed min-w-[700px] lg:min-w-full">
+                    <thead className="bg-[#090d16] border-b border-slate-800/80 text-[11px] font-bold uppercase font-mono tracking-wider select-none sticky top-0 z-10">
+                      <tr>
+                        <th className="w-1/2 px-4 py-2 text-slate-400 border-r border-slate-800 text-left font-bold">
+                          <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-red-500/80" />
+                              <span>Original (Before)</span>
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-normal">Removed</span>
+                          </div>
+                        </th>
+                        <th className="w-1/2 px-4 py-2 text-slate-400 text-left font-bold">
+                          <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500/80" />
+                              <span>Modified (After)</span>
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-normal">Added</span>
+                          </div>
+                        </th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {splitRows.map((row, idx) => {
                         // Chunk Header in Split Mode

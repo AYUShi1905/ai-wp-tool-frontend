@@ -588,7 +588,7 @@ export const SiteBackupsPage = () => {
           </div>
 
           {/* Status Filter & Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -720,14 +720,14 @@ export const SiteBackupsPage = () => {
                           {/* Job ID Tag */}
                           <button
                             onClick={(e) => handleCopyJobId(batch.jobId, e)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[10px] font-mono text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[10px] font-mono text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300 transition-colors cursor-pointer max-w-full"
                             title="Click to copy Job ID"
                           >
-                            <span>{batch.jobId}</span>
+                            <span className="truncate max-w-[130px] sm:max-w-[180px] md:max-w-xs">{batch.jobId}</span>
                             {isCopied ? (
-                              <Check className="w-3 h-3 text-emerald-500" />
+                              <Check className="w-3 h-3 text-emerald-500 shrink-0" />
                             ) : (
-                              <Copy className="w-3 h-3 opacity-60" />
+                              <Copy className="w-3 h-3 opacity-60 shrink-0" />
                             )}
                           </button>
                         </div>
@@ -735,13 +735,13 @@ export const SiteBackupsPage = () => {
                         <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 flex-wrap">
                           {/* User Attribution Badge */}
                           <div
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border/80 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border/80 text-[11px] font-medium text-slate-700 dark:text-slate-300 max-w-full"
                             title={batch.userEmail ? `Initiated by ${batch.userName || 'User'} (${batch.userEmail})` : `Initiated by ${batch.userName || 'System Setup'}`}
                           >
-                            <User className="w-3 h-3 text-slate-400" />
-                            <span className="font-semibold">{batch.userName || 'System Setup'}</span>
+                            <User className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="font-semibold truncate max-w-[120px] sm:max-w-none">{batch.userName || 'System Setup'}</span>
                             {batch.userEmail && (
-                              <span className="text-slate-400 dark:text-slate-500 font-mono text-[10px] hidden sm:inline">
+                              <span className="text-slate-400 dark:text-slate-500 font-mono text-[10px] hidden sm:inline truncate max-w-[160px] md:max-w-none">
                                 ({batch.userEmail})
                               </span>
                             )}
@@ -834,8 +834,8 @@ export const SiteBackupsPage = () => {
                             Files in this deployment batch:
                           </span>
 
-                          <div className="bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-xl overflow-hidden shadow-2xs">
-                            <table className="w-full text-left text-xs border-collapse">
+                          <div className="bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-xl overflow-x-auto shadow-2xs">
+                            <table className="w-full text-left text-xs border-collapse min-w-[520px] sm:min-w-full">
                               <thead>
                                 <tr className="border-b border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card/50 text-[10px] uppercase font-bold text-slate-400">
                                   <th className="py-2.5 px-3 w-28">Change Type</th>
