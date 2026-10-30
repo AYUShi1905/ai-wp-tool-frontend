@@ -33,7 +33,6 @@ export const SiteProvider = ({ children }) => {
   const { isAuthenticated, user, showToast: authShowToast } = useAuth();
   const abortControllerRef = useRef(null);
   const generatingThreadIdRef = useRef(null);
-  const [activeView, setActiveView] = useState('chat'); // 'chat' | 'sites' | 'profile'
   const [sites, setSites] = useState([]);
   const [activeSiteId, setActiveSiteId] = useState(null);
   
@@ -55,7 +54,6 @@ export const SiteProvider = ({ children }) => {
   const loadedThreadIdsRef = useRef(new Set());
 
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
-  const [isSiteManagementOpen, setIsSiteManagementOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const updateChatDraft = useCallback((chatId, draftData) => {
@@ -74,10 +72,6 @@ export const SiteProvider = ({ children }) => {
   const clearChatDraft = useCallback((chatId) => {
     if (!chatId) return;
     delete chatDraftsRef.current[chatId];
-  }, []);
-
-  const navigateTo = useCallback((viewName) => {
-    setActiveView(viewName);
   }, []);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -1113,9 +1107,6 @@ export const SiteProvider = ({ children }) => {
   }, [activeChatId, activeSiteId, showToast]);
 
   const contextValue = useMemo(() => ({
-    activeView,
-    setActiveView,
-    navigateTo,
     sites,
     activeSite,
     activeSiteId,
@@ -1134,8 +1125,6 @@ export const SiteProvider = ({ children }) => {
     rateLimitCountdown: null,
     isAddSiteModalOpen,
     setIsAddSiteModalOpen,
-    isSiteManagementOpen,
-    setIsSiteManagementOpen,
     isSidebarOpen,
     setIsSidebarOpen,
     loadSiteThreads,
@@ -1164,9 +1153,6 @@ export const SiteProvider = ({ children }) => {
     getChatDraft,
     clearChatDraft
   }), [
-    activeView,
-    setActiveView,
-    navigateTo,
     sites,
     activeSite,
     activeSiteId,
@@ -1184,8 +1170,6 @@ export const SiteProvider = ({ children }) => {
     isLoadingThreadHistory,
     isAddSiteModalOpen,
     setIsAddSiteModalOpen,
-    isSiteManagementOpen,
-    setIsSiteManagementOpen,
     isSidebarOpen,
     setIsSidebarOpen,
     loadSiteThreads,

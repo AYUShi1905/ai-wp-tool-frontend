@@ -174,7 +174,7 @@ export const siteService = {
 
   // GET /api/v1/sites/{site_id}/sections
   getSiteSections: async (siteId, { includeContent = true, theme = null } = {}) => {
-    if (!siteId) return { sections: [] };
+    if (!siteId) throw new Error("Site ID is required to fetch sections");
     const params = new URLSearchParams();
     params.append('include_content', includeContent ? 'true' : 'false');
     if (theme) params.append('theme', theme);
@@ -182,14 +182,19 @@ export const siteService = {
     return await request(`/sites/${siteId}/sections?${queryString}`, { method: 'GET' });
   },
 
+  // Alias for getSiteSections for unified API client compatibility
+  fetchSiteSections: async (siteId, options) => {
+    return await siteService.getSiteSections(siteId, options);
+  },
+
   // DELETE /api/v1/sites/{site_id}/sections/{section_slug}
   deleteSiteSection: async (siteId, sectionSlug, { backup = true } = {}) => {
     if (!siteId) throw new Error("Site ID is required to delete section");
-    if (!sectionSlug) throw new Error("Section slug is required to delete section");
+    if (!sectionSlug || !sectionSlug.trim()) throw new Error("Section slug is required to delete section");
     const params = new URLSearchParams();
     params.append('backup', backup ? 'true' : 'false');
     const queryString = params.toString();
-    return await request(`/sites/${siteId}/sections/${encodeURIComponent(sectionSlug)}?${queryString}`, {
+    return await request(`/sites/${siteId}/sections/${encodeURIComponent(sectionSlug.trim())}?${queryString}`, {
       method: 'DELETE'
     });
   }
