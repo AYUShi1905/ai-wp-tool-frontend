@@ -92,6 +92,10 @@ export const SiteSelectorDropdown = () => {
                 return (
                   <div
                     key={site.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Select site: ${displayName}`}
+                    aria-current={isSelected ? 'true' : undefined}
                     onClick={() => {
                       const targetChatId = selectSite(site.id);
                       setIsOpen(false);
@@ -101,7 +105,19 @@ export const SiteSelectorDropdown = () => {
                         navigate('/chat');
                       }
                     }}
-                    className={`group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const targetChatId = selectSite(site.id);
+                        setIsOpen(false);
+                        if (targetChatId) {
+                          navigate(`/chat/${targetChatId}`);
+                        } else {
+                          navigate('/chat');
+                        }
+                      }
+                    }}
+                    className={`group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                       isSelected
                         ? 'bg-brand-50 dark:bg-brand-600/15 border border-brand-200 dark:border-brand-500/30 text-brand-950 dark:text-white shadow-xs'
                         : 'hover:bg-slate-100 dark:hover:bg-dark-card text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-transparent'

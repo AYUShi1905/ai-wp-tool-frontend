@@ -152,6 +152,9 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
                 return (
                   <div 
                     key={att.id || idx}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Preview mockup image: ${att.name || 'Image'}`}
                     onClick={() => {
                       if (linkHref) {
                         setLightboxImg({
@@ -161,7 +164,19 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
                         });
                       }
                     }}
-                    className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5 cursor-pointer hover:border-brand-500/40 transition-all"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (linkHref) {
+                          setLightboxImg({
+                            src: linkHref,
+                            name: att.name || 'Mockup Image',
+                            size: isUrl ? 'Web URL' : att.size || ''
+                          });
+                        }
+                      }
+                    }}
+                    className="group/img relative rounded-xl overflow-hidden bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-white/10 p-1.5 flex items-center gap-2.5 cursor-pointer hover:border-brand-500/40 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                     title="Click to zoom / preview image"
                   >
                     {(att.previewUrl || att.url) ? (

@@ -27,12 +27,25 @@ export const ImageAttachmentPreview = ({ attachments, onRemove }) => {
             >
               {item.previewUrl && !hasError ? (
                 <div 
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Preview full image: ${item.name || 'Attached Image'}`}
                   onClick={() => setPreviewImg({
                     src: item.previewUrl,
                     name: item.name || 'Attached Image',
                     size: isUrlType ? 'Web URL' : item.size || ''
                   })}
-                  className="relative cursor-pointer group/thumb"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPreviewImg({
+                        src: item.previewUrl,
+                        name: item.name || 'Attached Image',
+                        size: isUrlType ? 'Web URL' : item.size || ''
+                      });
+                    }
+                  }}
+                  className="relative cursor-pointer group/thumb focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
                   title="Click to preview full image"
                 >
                   <img

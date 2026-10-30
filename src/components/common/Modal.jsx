@@ -43,6 +43,7 @@ export const Modal = ({
       <div 
         className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs transition-opacity"
         onClick={closeOnOutsideClick ? onClose : undefined}
+        aria-hidden="true"
       />
 
       {/* Dialog container */}

@@ -314,8 +314,8 @@ export const ProfilePage = () => {
                     }}
                     placeholder="Sarah Connor"
                     className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                      formErrors.fullName ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                    } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
+                      formErrors.fullName ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                    } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition-all shadow-xs`}
                   />
                 </div>
                 {formErrors.fullName && (
@@ -356,7 +356,7 @@ export const ProfilePage = () => {
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="Resistance Inc"
-                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs"
+                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition-all shadow-xs"
                     />
                   </div>
                 </div>
@@ -379,8 +379,8 @@ export const ProfilePage = () => {
                       }}
                       placeholder="+1 (555) 123-4567"
                       className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                        formErrors.phoneNumber ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                      } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                        formErrors.phoneNumber ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                      } rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                     />
                   </div>
                   {formErrors.phoneNumber && (
@@ -410,8 +410,8 @@ export const ProfilePage = () => {
                     }}
                     placeholder="••••••••••••••••"
                     className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                      formErrors.password ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                      formErrors.password ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                   />
                   <button
                     type="button"
@@ -445,8 +445,8 @@ export const ProfilePage = () => {
                     placeholder="••••••••••••••••"
                     disabled={!password}
                     className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                      formErrors.confirmPassword ? 'border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs disabled:opacity-50 disabled:cursor-not-allowed`}
+                      formErrors.confirmPassword ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                    } rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed`}
                   />
                   <button
                     type="button"

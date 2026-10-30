@@ -492,7 +492,7 @@ export const SiteManagementPage = () => {
                   value={siteSearchQuery}
                   onChange={(e) => setSiteSearchQuery(e.target.value)}
                   placeholder="Search sites..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-brand-500 transition-colors shadow-xs"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 transition-all shadow-xs"
                 />
               </div>
             )}
@@ -886,8 +886,8 @@ export const SiteManagementPage = () => {
                           }}
                           placeholder="Client WooCommerce Store"
                           className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                            formErrors.siteName ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
+                            formErrors.siteName ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition-all shadow-xs`}
                         />
                         {formErrors.siteName && (
                           <p className="text-[11px] text-red-500 mt-1">{formErrors.siteName}</p>
@@ -907,8 +907,8 @@ export const SiteManagementPage = () => {
                           }}
                           placeholder="https://clientstore.com"
                           className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                            formErrors.siteUrl ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs`}
+                            formErrors.siteUrl ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition-all shadow-xs`}
                         />
                         {formErrors.siteUrl && (
                           <p className="text-[11px] text-red-500 mt-1">{formErrors.siteUrl}</p>
@@ -938,8 +938,8 @@ export const SiteManagementPage = () => {
                           }}
                           placeholder="192.168.1.50 or myserver.com"
                           className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                            formErrors.host ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                            formErrors.host ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                         />
                         {formErrors.host && (
                           <p className="text-[11px] text-red-500 mt-1">{formErrors.host}</p>
@@ -959,8 +959,8 @@ export const SiteManagementPage = () => {
                           }}
                           placeholder="22"
                           className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                            formErrors.port ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                            formErrors.port ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                         />
                         {formErrors.port && (
                           <p className="text-[11px] text-red-500 mt-1">{formErrors.port}</p>
@@ -982,8 +982,8 @@ export const SiteManagementPage = () => {
                           }}
                           placeholder="deploy_user"
                           className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                            formErrors.username ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                            formErrors.username ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                          } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                         />
                         {formErrors.username && (
                           <p className="text-[11px] text-red-500 mt-1">{formErrors.username}</p>
@@ -1004,8 +1004,8 @@ export const SiteManagementPage = () => {
                             }}
                             placeholder="••••••••••••••••"
                             className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                              formErrors.password ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                            } rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                              formErrors.password ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                            } rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                           />
                           <button
                             type="button"
@@ -1048,7 +1048,7 @@ export const SiteManagementPage = () => {
                           setWpRootPath(e.target.value);
                           if (formErrors.wpRootPath) setFormErrors(prev => ({ ...prev, wpRootPath: null }));
                         }}
-                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none cursor-pointer shadow-xs"
+                        className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all cursor-pointer shadow-xs"
                       >
                         {wpRootPath && !discoveredProjects.some(p => p.path === wpRootPath) && (
                           <option value={wpRootPath}>Current: {wpRootPath}</option>
@@ -1072,8 +1072,8 @@ export const SiteManagementPage = () => {
                         }}
                         placeholder="/var/www/html/custom-wp-dir"
                         className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                          formErrors.wpRootPath ? 'border-red-500 dark:border-red-500 ring-1 ring-red-500/30' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-                        } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono outline-none shadow-xs`}
+                          formErrors.wpRootPath ? 'border-red-500 dark:border-red-500 ring-2 ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+                        } rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none transition-all shadow-xs`}
                       />
                       {formErrors.wpRootPath && (
                         <p className="text-[11px] text-red-500 mt-1">{formErrors.wpRootPath}</p>
@@ -1105,7 +1105,7 @@ export const SiteManagementPage = () => {
                       onChange={(e) => {
                         setSelectedTargetTheme(e.target.value);
                       }}
-                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none shadow-xs cursor-pointer"
+                      className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none transition-all shadow-xs cursor-pointer"
                     >
                       {themes.length === 0 ? (
                         <option value={site.target_theme || ''}>{site.target_theme || 'Select theme'}</option>

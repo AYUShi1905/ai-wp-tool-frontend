@@ -45,7 +45,7 @@ export const ImageLightboxModal = ({
       onClick={onClose}
     >
       {/* Dark Blur Backdrop */}
-      <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity" />
+      <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity" aria-hidden="true" />
 
       {/* Lightbox Dialog Container */}
       <div 

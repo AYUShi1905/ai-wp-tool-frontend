@@ -571,7 +571,7 @@ export const AddSiteModal = () => {
                 value={siteUrl}
                 onChange={(e) => setSiteUrl(e.target.value)}
                 placeholder="https://mysite.com or http://localhost:8000"
-                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs font-mono"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs font-mono"
               />
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
@@ -612,7 +612,7 @@ export const AddSiteModal = () => {
                   value={host}
                   onChange={(e) => setHost(e.target.value)}
                   placeholder="192.168.1.50 or myserver.com"
-                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs"
                 />
               </div>
             </div>
@@ -630,7 +630,7 @@ export const AddSiteModal = () => {
                   value={port}
                   onChange={(e) => setPort(e.target.value)}
                   placeholder="22"
-                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-8 pr-2 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-8 pr-2 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs"
                 />
               </div>
             </div>
@@ -650,7 +650,7 @@ export const AddSiteModal = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="deploy_user or root"
-                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs"
               />
             </div>
           </div>
@@ -670,7 +670,7 @@ export const AddSiteModal = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••••••"
-                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-9 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-9 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs"
                 />
                 <button
                   type="button"
@@ -692,7 +692,7 @@ export const AddSiteModal = () => {
                 onChange={(e) => setSshKey(e.target.value)}
                 rows={3}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
-                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl p-3 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none resize-none shadow-xs"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl p-3 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-none transition-all shadow-xs"
               />
             </div>
           )}
@@ -771,7 +771,7 @@ export const AddSiteModal = () => {
                 value={projectSearchQuery}
                 onChange={(e) => setProjectSearchQuery(e.target.value)}
                 placeholder="Search projects by name or path..."
-                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 shadow-xs transition-all"
               />
             </div>
 
@@ -787,6 +787,10 @@ export const AddSiteModal = () => {
                   return (
                     <div
                       key={proj.path}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Select WordPress project: ${proj.folder_name || proj.path}`}
+                      aria-current={isSelected ? 'true' : undefined}
                       onClick={() => {
                         if (selectedPath !== proj.path) {
                           setSelectedPath(proj.path);
@@ -796,7 +800,19 @@ export const AddSiteModal = () => {
                           if (!siteName) setSiteName(proj.folder_name);
                         }
                       }}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (selectedPath !== proj.path) {
+                            setSelectedPath(proj.path);
+                            setAcfProInstalled(null);
+                            setAcfSetupSuccess('');
+                            setAcfSetupError('');
+                            if (!siteName) setSiteName(proj.folder_name);
+                          }
+                        }
+                      }}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                         isSelected
                           ? 'bg-brand-50 dark:bg-brand-600/15 border-brand-500 text-slate-900 dark:text-white ring-1 ring-brand-500/30'
                           : 'bg-white dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
@@ -999,7 +1015,7 @@ export const AddSiteModal = () => {
                   value={themeSearchQuery}
                   onChange={(e) => setThemeSearchQuery(e.target.value)}
                   placeholder="Search installed themes..."
-                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+                  className="w-full bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 shadow-xs transition-all"
                 />
               </div>
             )}
@@ -1020,8 +1036,18 @@ export const AddSiteModal = () => {
                   return (
                     <div
                       key={t.slug || t.path}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Select theme: ${t.name || t.slug}`}
+                      aria-current={isSelected ? 'true' : undefined}
                       onClick={() => setTargetTheme(t.slug)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setTargetTheme(t.slug);
+                        }
+                      }}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                         isSelected
                           ? 'bg-brand-50 dark:bg-brand-600/15 border-brand-500 text-slate-900 dark:text-white ring-1 ring-brand-500/30'
                           : 'bg-white dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'

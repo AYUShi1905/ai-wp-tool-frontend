@@ -48,8 +48,17 @@ export const ChatHeader = () => {
         </button>
 
         <div 
+          role="button"
+          tabIndex={0}
+          aria-label="Navigate to AI Chat"
           onClick={() => navigate('/chat')}
-          className="flex items-center gap-2.5 cursor-pointer group"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/chat');
+            }
+          }}
+          className="flex items-center gap-2.5 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-xl p-0.5"
           title="AI Chat"
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20 group-hover:shadow-lg transition-shadow shrink-0">

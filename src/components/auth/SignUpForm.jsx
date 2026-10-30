@@ -152,8 +152,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               onChange={handleNameChange}
               placeholder="Sarah Connor"
               className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                fieldErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
+                fieldErrors.fullName ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs`}
             />
           </div>
           {fieldErrors.fullName && (
@@ -182,8 +182,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               onChange={handleEmailChange}
               placeholder="sarah@agency.com"
               className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
+                fieldErrors.email ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+              } rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs`}
             />
           </div>
           {fieldErrors.email && (
@@ -212,8 +212,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               onChange={handlePasswordChange}
               placeholder="e.g. Secret123!"
               className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                fieldErrors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
+                fieldErrors.password ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+              } rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs`}
             />
             <button
               type="button"
@@ -250,8 +250,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               onChange={handleConfirmPasswordChange}
               placeholder="e.g. Secret123!"
               className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                fieldErrors.confirmPassword ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-              } rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
+                fieldErrors.confirmPassword ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+              } rounded-xl pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs`}
             />
             <button
               type="button"
@@ -281,7 +281,7 @@ export const SignUpForm = ({ onToggleMode }) => {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Agency Inc"
-              className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs"
+              className="w-full bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs"
             />
           </div>
 
@@ -295,8 +295,8 @@ export const SignUpForm = ({ onToggleMode }) => {
               onChange={handlePhoneChange}
               placeholder="+1234567890"
               className={`w-full bg-slate-50 dark:bg-dark-bg border ${
-                fieldErrors.phoneNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-200 dark:border-dark-border focus:border-brand-500'
-              } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none shadow-xs`}
+                fieldErrors.phoneNumber ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-slate-200 dark:border-dark-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25'
+              } rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all shadow-xs`}
             />
           </div>
         </div>

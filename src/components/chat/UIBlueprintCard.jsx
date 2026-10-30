@@ -30,10 +30,20 @@ export const UIBlueprintCard = ({ blueprint }) => {
       
       {/* Header Bar */}
       <div 
+        role="button"
+        tabIndex={0}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? 'Collapse' : 'Expand'} UI Blueprint: ${section_title || section_name || 'Component'}`}
         onClick={() => setIsExpanded(prev => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsExpanded(prev => !prev);
+          }
+        }}
         className={`px-4 py-3 bg-slate-50/80 dark:bg-dark-card/50 ${
           isExpanded ? 'border-b border-slate-200/80 dark:border-dark-border' : ''
-        } flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/70 dark:hover:bg-dark-card/80 transition-colors`}
+        } flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/70 dark:hover:bg-dark-card/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-1.5 rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 border border-brand-200/80 dark:border-brand-500/30 shrink-0">

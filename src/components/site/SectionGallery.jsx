@@ -221,7 +221,7 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search sections or fields..."
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-brand-500 transition-colors shadow-xs"
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:focus:ring-brand-500/25 transition-all shadow-xs"
             />
             {searchQuery && (
               <button
@@ -286,7 +286,17 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
             return (
               <div
                 key={section.slug}
-                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-brand-300 dark:hover:border-brand-500/40 rounded-xl p-3.5 sm:p-4 shadow-subtle hover:shadow-card transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 group"
+                role="button"
+                tabIndex={0}
+                aria-label={`Inspect section: ${section.name || section.slug}`}
+                onClick={() => setInspectSection(section)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setInspectSection(section);
+                  }
+                }}
+                className="bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border hover:border-brand-300 dark:hover:border-brand-500/40 rounded-xl p-3.5 sm:p-4 shadow-subtle hover:shadow-card transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 {/* Left: Section Identity & Path Info */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -324,7 +334,10 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
                   {/* Primary Action: Inspect Code */}
                   <button
                     type="button"
-                    onClick={() => setInspectSection(section)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setInspectSection(section);
+                    }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 dark:hover:bg-brand-500 text-white shadow-xs hover:shadow-subtle transition-all cursor-pointer shrink-0"
                     title="Inspect 4-file code bundle"
                   >
@@ -335,7 +348,8 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
                   {/* Danger Action: Delete */}
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setDeletingSection(section);
                       setDeleteError('');
                     }}
