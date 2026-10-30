@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { ProfileEditConfirmModal } from '../components/auth/ProfileEditConfirmModal';
+import { formatDate } from '../utils/dateTimeHelper';
 
 export const ProfilePage = () => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ export const ProfilePage = () => {
   const email = user?.email || 'Not specified';
   const isActive = user?.is_active !== false;
   const createdAt = user?.created_at 
-    ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    ? formatDate(user.created_at)
     : 'Registered User';
 
   const validateForm = () => {

@@ -33,6 +33,8 @@ import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useTheme } from '../context/ThemeContext';
 import { siteService } from '../services/siteService';
+import { FilePath } from '../components/common/FilePath';
+import { formatDateTime } from '../utils/dateTimeHelper';
 import { RollbackConfirmModal } from '../components/site/RollbackConfirmModal';
 import { FileDiffModal } from '../components/site/FileDiffModal';
 
@@ -446,37 +448,8 @@ export const SiteBackupsPage = () => {
     }
   };
 
-  // Format Date Helper in IST (Asia/Kolkata) -> "26 Aug 2026, 10:21 AM"
-  const formatDate = (dateStr) => {
-    if (!dateStr) return 'N/A';
-    try {
-      let normalizedStr = dateStr;
-      if (typeof dateStr === 'string') {
-        const trimmed = dateStr.trim();
-        // If ISO string without explicit timezone offset (e.g. 2026-08-26T04:51:22), treat as UTC
-        if (trimmed.includes('T') && !trimmed.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(trimmed)) {
-          normalizedStr = `${trimmed}Z`;
-        }
-      }
-
-      const date = new Date(normalizedStr);
-      if (isNaN(date.getTime())) return dateStr;
-
-      const formatted = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Kolkata',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
-      }).format(date);
-
-      return formatted.replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
-    } catch {
-      return dateStr;
-    }
-  };
+  // Format Date Helper using centralized dateTimeHelper
+  const formatDate = (dateStr) => formatDateTime(dateStr);
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100">
@@ -871,13 +844,12 @@ export const SiteBackupsPage = () => {
                                       {/* Relative Path & GitHub-Style Line Change Badges */}
                                       <td className="py-2.5 px-3">
                                         <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                          <span className={`text-[11px] font-mono truncate max-w-[180px] sm:max-w-sm md:max-w-md ${
-                                            isDeleted 
-                                              ? 'text-rose-600 dark:text-rose-400 line-through opacity-80' 
-                                              : 'text-slate-800 dark:text-slate-200'
-                                          }`} title={path}>
-                                            {path}
-                                          </span>
+                                          <FilePath 
+                                            path={path}
+                                            maxWidth="max-w-[180px] sm:max-w-sm md:max-w-md"
+                                            dirClassName={isDeleted ? 'text-rose-400/70 line-through' : 'text-slate-400 dark:text-slate-500'}
+                                            fileNameClassName={isDeleted ? 'text-rose-600 dark:text-rose-400 line-through font-semibold' : 'text-slate-800 dark:text-slate-200 font-semibold'}
+                                          />
                                           {(file.linesAdded > 0 || file.linesRemoved > 0) && (
                                             <div className="flex items-center gap-1 font-mono text-[10px] font-bold shrink-0">
                                               {file.linesAdded > 0 && (

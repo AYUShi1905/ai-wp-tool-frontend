@@ -7,6 +7,7 @@ import {
   Database
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { FilePath } from '../common/FilePath';
 
 export const DeleteSectionModal = ({
   isOpen,
@@ -70,9 +71,14 @@ export const DeleteSectionModal = ({
                   key={file.relative_path || idx} 
                   className="flex items-center justify-between gap-2 text-rose-700 dark:text-rose-400 py-0.5 px-1.5 rounded bg-rose-50/50 dark:bg-rose-950/20"
                 >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-red-500 font-bold">&bull;</span>
-                    <span className="truncate">{file.relative_path}</span>
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span className="text-red-500 font-bold shrink-0">&bull;</span>
+                    <FilePath 
+                      path={file.relative_path}
+                      maxWidth="max-w-full"
+                      dirClassName="text-rose-500/70 dark:text-rose-400/60"
+                      fileNameClassName="text-rose-700 dark:text-rose-300 font-semibold"
+                    />
                   </div>
                   <span className="text-[9px] uppercase px-1.5 py-0.2 rounded font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 shrink-0">
                     {file.file_type || 'file'}

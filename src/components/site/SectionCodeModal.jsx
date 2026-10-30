@@ -14,6 +14,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
+import { FilePath } from '../common/FilePath';
 
 const formatFileSize = (bytes) => {
   if (!bytes || isNaN(bytes)) return '0 B';
@@ -112,9 +113,15 @@ export const SectionCodeModal = ({ section, onClose }) => {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
-                Relative path: <span className="text-slate-300">{currentFile?.relative_path || 'N/A'}</span>
-              </p>
+              <div className="text-[11px] text-slate-400 font-mono mt-0.5 flex items-center gap-1.5 min-w-0">
+                <span className="shrink-0">Relative path:</span>
+                <FilePath 
+                  path={currentFile?.relative_path || 'N/A'} 
+                  maxWidth="max-w-xs sm:max-w-md"
+                  dirClassName="text-slate-400"
+                  fileNameClassName="text-slate-200 font-semibold"
+                />
+              </div>
             </div>
           </div>
 

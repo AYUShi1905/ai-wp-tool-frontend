@@ -14,6 +14,7 @@ import {
 import { fetchSiteSections, deleteSiteSection } from '../../services/sectionsApi';
 import { SectionCodeModal } from './SectionCodeModal';
 import { DeleteSectionModal } from './DeleteSectionModal';
+import { FilePath } from '../common/FilePath';
 import { useAuth } from '../../context/AuthContext';
 import { useSite } from '../../context/SiteContext';
 
@@ -308,9 +309,12 @@ export const SectionGallery = ({ siteId, activeTheme = '' }) => {
                         {fieldCount} {fieldCount === 1 ? 'ACF field' : 'ACF fields'}
                       </span>
                       <span>•</span>
-                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-md">
-                        template-parts/page-builder-{section.slug}.php
-                      </span>
+                      <FilePath 
+                        path={`template-parts/page-builder-${section.slug}.php`}
+                        maxWidth="max-w-xs sm:max-w-md"
+                        dirClassName="text-slate-400 dark:text-slate-500"
+                        fileNameClassName="text-slate-600 dark:text-slate-300 font-medium"
+                      />
                     </div>
                   </div>
                 </div>

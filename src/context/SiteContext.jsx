@@ -5,6 +5,7 @@ import { siteService } from '../services/siteService';
 import { agentService } from '../services/agentService';
 import { triggerRateLimitEvent } from '../utils/useRateLimit';
 import { revokeAttachmentPreview } from '../utils/imageAttachmentHelper';
+import { formatTime, formatSmartTimestamp } from '../utils/dateTimeHelper';
 
 const SiteContext = createContext();
 
@@ -152,7 +153,7 @@ export const SiteProvider = ({ children }) => {
           status: t.status,
           lastMessage: t.last_message_preview || 'Ready to assist',
           timestamp: t.updated_at
-            ? new Date(t.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            ? formatSmartTimestamp(t.updated_at)
             : 'Recent'
         }));
 
@@ -186,7 +187,7 @@ export const SiteProvider = ({ children }) => {
               sender: 'assistant',
               text: `🎉 Connected to **${targetSite?.name || 'WordPress Site'}**!\n\n` +
                     `Upload a screenshot mockup or provide a prompt (e.g. *"Create a modern hero section with CTA buttons"*), and I will generate the complete ACF field group, PHP template, and scoped CSS styles for your theme.`,
-              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              timestamp: formatTime(new Date()),
               attachments: []
             }
           ]
@@ -308,8 +309,8 @@ export const SiteProvider = ({ children }) => {
               sender: isAssistant ? 'assistant' : 'user',
               text: typeof m.content === 'string' ? m.content : (m.text || ''),
               timestamp: m.created_at
-                ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                ? formatTime(m.created_at)
+                : formatTime(new Date()),
               attachments: m.attachments || [],
               staged_files: stagedFiles,
               status: msgStatus,
@@ -418,7 +419,7 @@ export const SiteProvider = ({ children }) => {
       siteId: targetSite?.id || null,
       status: 'conversational',
       lastMessage: 'Ready to build WordPress sections',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      timestamp: formatSmartTimestamp(new Date())
     };
 
     setChats((prev) => [newChat, ...prev]);
@@ -435,7 +436,7 @@ export const SiteProvider = ({ children }) => {
           id: `msg_init_${Date.now()}`,
           sender: 'assistant',
           text: initText,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: formatTime(new Date()),
           attachments: []
         }
       ]
@@ -677,7 +678,7 @@ export const SiteProvider = ({ children }) => {
       id: `msg_user_${Date.now()}`,
       sender: 'user',
       text: text || 'Please inspect attached design mockup.',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTime(new Date()),
       attachments: attachments
     };
 
@@ -702,7 +703,7 @@ export const SiteProvider = ({ children }) => {
           ? {
               ...c,
               lastMessage: text || attachmentPreviewText,
-              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              timestamp: formatSmartTimestamp(new Date())
             }
           : c
       )
@@ -747,7 +748,7 @@ export const SiteProvider = ({ children }) => {
         id: `msg_ai_${Date.now()}`,
         sender: 'assistant',
         text: latest_message || 'Staged WordPress section files for your review.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: formatTime(new Date()),
         staged_files: staged_files,
         ui_blueprint: ui_blueprint,
         status: status
@@ -780,7 +781,7 @@ export const SiteProvider = ({ children }) => {
                 title: title || ui_blueprint?.section_title || c.title,
                 status: status,
                 lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || c.lastMessage,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                timestamp: formatSmartTimestamp(new Date())
               }
             : c
         )
@@ -821,7 +822,7 @@ export const SiteProvider = ({ children }) => {
         id: `msg_err_${Date.now()}`,
         sender: 'assistant',
         text: errorMsgText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: formatTime(new Date()),
         attachments: [],
         is_error: true,
         retry_prompt: text || '',
@@ -886,7 +887,7 @@ export const SiteProvider = ({ children }) => {
         id: `msg_deploy_${Date.now()}`,
         sender: 'assistant',
         text: latest_message || 'Files have been successfully approved and written to the WordPress theme with backups created.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: formatTime(new Date()),
         status: status,
         files_written: files_written,
         backup_job_id: backup_job_id,
@@ -906,7 +907,7 @@ export const SiteProvider = ({ children }) => {
                 ...c,
                 status: status,
                 lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || 'Deployed to WordPress Theme',
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                timestamp: formatSmartTimestamp(new Date())
               }
             : c
         )
@@ -1036,7 +1037,7 @@ export const SiteProvider = ({ children }) => {
       id: `msg_feedback_user_${Date.now()}`,
       sender: 'user',
       text: `🔄 **Revision Request:** ${feedbackText}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTime(new Date()),
       attachments: []
     };
 
@@ -1078,7 +1079,7 @@ export const SiteProvider = ({ children }) => {
         id: `msg_feedback_ai_${Date.now()}`,
         sender: 'assistant',
         text: latest_message || 'I have updated the staged code based on your feedback.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: formatTime(new Date()),
         staged_files: staged_files,
         status: status
       };
@@ -1096,7 +1097,7 @@ export const SiteProvider = ({ children }) => {
                 ...c,
                 status: status,
                 lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || c.lastMessage,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                timestamp: formatSmartTimestamp(new Date())
               }
             : c
         )

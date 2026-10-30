@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
 import { DeleteChatConfirmModal } from '../chat/DeleteChatConfirmModal';
 import { UnsavedEditsModal } from '../chat/UnsavedEditsModal';
+import { formatSmartTimestamp } from '../../utils/dateTimeHelper';
 
 export const SidebarLayout = () => {
   const navigate = useNavigate();
@@ -218,7 +219,7 @@ export const SidebarLayout = () => {
                       </p>
                       {chat.timestamp && (
                         <span className="text-[9px] text-slate-400 dark:text-slate-500 shrink-0 font-mono">
-                          {chat.timestamp}
+                          {formatSmartTimestamp(chat.timestamp)}
                         </span>
                       )}
                     </div>
