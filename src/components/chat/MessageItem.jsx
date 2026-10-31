@@ -5,6 +5,7 @@ import { useSite } from '../../context/SiteContext';
 import { UIBlueprintCard } from './UIBlueprintCard';
 import { StagedCodePreview } from './StagedCodePreview';
 import { ActionGate } from './ActionGate';
+import { CollisionResolutionGate } from './CollisionResolutionGate';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import { MarkdownRenderer } from '../common/MarkdownRenderer';
 
@@ -12,12 +13,14 @@ import { MarkdownRenderer } from '../common/MarkdownRenderer';
  * Isolated active assistant controls subcomponent.
  * Only subscribes to deployment/revision/staged-edit state when active on the latest assistant turn.
  */
-const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
+const ActiveAssistantControls = memo(({ stagedFiles = [], status, collisionInfo = null }) => {
   const {
     approveStagedCode,
     submitRevisionFeedback,
     updateStagedFileContent,
     revertStagedFileContent,
+    resolveCollision,
+    isResolvingCollision,
     hasUnsavedEdits,
     isDeploying,
     isRevising
@@ -31,6 +34,14 @@ const ActiveAssistantControls = memo(({ stagedFiles = [], status }) => {
 
   return (
     <>
+      {status === 'collision_detected' && (
+        <CollisionResolutionGate
+          collisionInfo={collisionInfo}
+          onResolve={resolveCollision}
+          isResolving={isResolvingCollision}
+        />
+      )}
+
       {stagedFiles && stagedFiles.length > 0 && (
         <StagedCodePreview 
           stagedFiles={stagedFiles}
@@ -74,6 +85,9 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
   const status = (isLatestAssistant && activeThreadState?.status)
     ? activeThreadState.status
     : (message.status || null);
+  const collisionInfo = (isLatestAssistant && activeThreadState?.collisionInfo)
+    ? activeThreadState.collisionInfo
+    : (message.collision_info || null);
   const filesWritten = message.files_written || (isLatestAssistant ? activeThreadState?.filesWritten : []) || [];
   const backupJobId = message.backup_job_id || (isLatestAssistant ? activeThreadState?.backupJobId : null) || null;
 
@@ -220,6 +234,7 @@ export const MessageItem = memo(({ message, isLatestAssistant = false }) => {
             <ActiveAssistantControls 
               stagedFiles={stagedFiles}
               status={status}
+              collisionInfo={collisionInfo}
             />
           ) : (
             stagedFiles && stagedFiles.length > 0 && (

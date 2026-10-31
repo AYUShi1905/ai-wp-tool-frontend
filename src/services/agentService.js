@@ -64,24 +64,35 @@ import { request } from './api';
  */
 
 /**
+ * @typedef {Object} CollisionInfo
+ * @property {string} [slug]
+ * @property {string} [original_slug]
+ * @property {string} [suggested_new_slug]
+ * @property {string[]} [existing_files]
+ * @property {string} [message]
+ */
+
+/**
  * @typedef {Object} ChatResponse
  * @property {string} thread_id
  * @property {string} title
  * @property {boolean} is_new
  * @property {string} site_id
- * @property {'conversational' | 'interrupted' | 'completed'} status
+ * @property {'conversational' | 'interrupted' | 'completed' | 'collision_detected'} status
  * @property {string} latest_message
  * @property {UIBlueprint} [ui_blueprint]
+ * @property {CollisionInfo} [collision_info]
  * @property {StagedFile[]} staged_files
  */
 
 /**
  * @typedef {Object} ResumeResponse
  * @property {string} thread_id
- * @property {'conversational' | 'interrupted' | 'completed'} status
+ * @property {'conversational' | 'interrupted' | 'completed' | 'collision_detected'} status
  * @property {string} latest_message
  * @property {string[]} files_written
  * @property {string|null} [backup_job_id]
+ * @property {CollisionInfo} [collision_info]
  * @property {StagedFile[]} staged_files
  */
 
@@ -134,13 +145,13 @@ export const agentService = {
   },
 
   /**
-   * Resume thread at the Human-in-the-Loop Approval Gate
+   * Resume thread at the Human-in-the-Loop Approval Gate or Collision Resolution Gate
    * POST /api/v1/agent/threads/{thread_id}/resume
    *
    * @param {string} threadId
    * @param {Object} payload
    * @param {string} payload.siteId
-   * @param {'approve' | 'feedback'} payload.action
+   * @param {'approve' | 'feedback' | 'overwrite' | 'create_new'} payload.action
    * @param {string|null} [payload.feedback]
    * @param {StagedFile[]} [payload.stagedFiles]
    * @returns {Promise<ResumeResponse>}
@@ -148,8 +159,8 @@ export const agentService = {
   resumeThread: async (threadId, { siteId, action, feedback = null, stagedFiles = null }) => {
     if (!threadId) throw new Error('Thread ID is required');
     if (!siteId) throw new Error('Site ID is required');
-    if (!['approve', 'feedback'].includes(action)) {
-      throw new Error('Action must be either "approve" or "feedback"');
+    if (!['approve', 'feedback', 'overwrite', 'create_new'].includes(action)) {
+      throw new Error('Action must be one of: "approve", "feedback", "overwrite", "create_new"');
     }
 
     const body = {
@@ -169,6 +180,25 @@ export const agentService = {
     return await request(`/agent/threads/${threadId}/resume`, {
       method: 'POST',
       body: JSON.stringify(body)
+    });
+  },
+
+  /**
+   * Convenience helper to resolve naming collision before Code LLM generation
+   *
+   * @param {string} threadId
+   * @param {Object} payload
+   * @param {string} payload.siteId
+   * @param {'overwrite' | 'create_new'} payload.action
+   * @returns {Promise<ResumeResponse>}
+   */
+  resolveCollision: async (threadId, { siteId, action }) => {
+    if (!['overwrite', 'create_new'].includes(action)) {
+      throw new Error('Collision resolution action must be either "overwrite" or "create_new"');
+    }
+    return await agentService.resumeThread(threadId, {
+      siteId,
+      action
     });
   },
 

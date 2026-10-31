@@ -48,6 +48,7 @@ export const SiteProvider = ({ children }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
   const [isRevising, setIsRevising] = useState(false);
+  const [isResolvingCollision, setIsResolvingCollision] = useState(false);
   const [isLoadingThreads, setIsLoadingThreads] = useState(false);
   const [isLoadingThreadHistory, setIsLoadingThreadHistory] = useState(false);
 
@@ -270,11 +271,12 @@ export const SiteProvider = ({ children }) => {
             const content = typeof m.content === 'string' ? m.content.trim() : '';
             const hasStaged = Array.isArray(m.staged_files) && m.staged_files.length > 0;
             const hasBlueprint = Boolean(m.ui_blueprint);
+            const hasCollision = Boolean(m.collision_info) || m.status === 'collision_detected';
 
-            if (!content && !hasStaged && !hasBlueprint) return false;
+            if (!content && !hasStaged && !hasBlueprint && !hasCollision) return false;
 
             // Discard assistant messages that are raw directory dumps with no user-facing conversational text
-            if ((role === 'assistant' || role === 'ai') && !hasStaged && !hasBlueprint) {
+            if ((role === 'assistant' || role === 'ai') && !hasStaged && !hasBlueprint && !hasCollision) {
               if (isRawToolDump(content)) return false;
             }
 
@@ -283,7 +285,9 @@ export const SiteProvider = ({ children }) => {
 
           const firstAssistantIdx = validMessages.findIndex((m) => m.role === 'assistant' || m.role === 'ai');
           const lastAssistantIdx = validMessages.map((m) => m.role).lastIndexOf('assistant');
-          const resolvedHistoryStatus = historyData.status || (historyData.staged_files?.length > 0 ? 'interrupted' : 'conversational');
+          const resolvedHistoryStatus = historyData.status === 'collision_detected'
+            ? 'collision_detected'
+            : (historyData.status || (historyData.staged_files?.length > 0 ? 'interrupted' : 'conversational'));
 
           const formattedMessages = validMessages.map((m, idx) => {
             const isAssistant = m.role === 'assistant' || m.role === 'ai' || m.sender === 'assistant';
@@ -297,6 +301,7 @@ export const SiteProvider = ({ children }) => {
             const msgStatus = m.status || (isLastAssistant ? resolvedHistoryStatus : null);
             const filesWritten = m.files_written || (isLastAssistant ? historyData.files_written || [] : []);
             const backupJobId = m.backup_job_id || (isLastAssistant ? historyData.backup_job_id || null : null);
+            const collisionInfo = m.collision_info || (isLastAssistant ? historyData.collision_info || null : null);
 
             return {
               id: m.id || `hist_${idx}_${Date.now()}`,
@@ -310,6 +315,7 @@ export const SiteProvider = ({ children }) => {
               status: msgStatus,
               files_written: filesWritten,
               backup_job_id: backupJobId,
+              collision_info: collisionInfo,
               // Attach blueprint ONLY to the message that has it or the initial assistant message from /chat
               ui_blueprint: m.ui_blueprint || (idx === firstAssistantIdx ? historyData.ui_blueprint || null : null)
             };
@@ -330,6 +336,7 @@ export const SiteProvider = ({ children }) => {
             ...prev,
             [activeChatId]: {
               status: resolvedHistoryStatus,
+              collisionInfo: historyData.collision_info || null,
               uiBlueprint: historyData.ui_blueprint || null,
               stagedFiles: historyStagedFiles,
               backupJobId: historyData.backup_job_id || null,
@@ -725,6 +732,7 @@ export const SiteProvider = ({ children }) => {
       const rawStatus = response?.status;
       const latest_message = response?.latest_message || response?.message || '';
       const ui_blueprint = response?.ui_blueprint || response?.blueprint || null;
+      const collision_info = response?.collision_info || null;
       const rawStagedFiles = response?.staged_files || response?.files || [];
       const staged_files = rawStagedFiles.map((f) => ({
         ...f,
@@ -733,7 +741,9 @@ export const SiteProvider = ({ children }) => {
       }));
       const title = response?.title;
 
-      const status = rawStatus === 'completed'
+      const status = rawStatus === 'collision_detected'
+        ? 'collision_detected'
+        : rawStatus === 'completed'
         ? 'completed'
         : (rawStatus === 'interrupted' || (staged_files && staged_files.length > 0) ? 'interrupted' : (rawStatus || 'conversational'));
 
@@ -741,10 +751,11 @@ export const SiteProvider = ({ children }) => {
       const aiMsg = {
         id: `msg_ai_${Date.now()}`,
         sender: 'assistant',
-        text: latest_message || 'Staged WordPress section files for your review.',
+        text: latest_message || (status === 'collision_detected' ? 'Naming collision detected on the remote server.' : 'Staged WordPress section files for your review.'),
         timestamp: formatTime(new Date()),
         staged_files: staged_files,
         ui_blueprint: ui_blueprint,
+        collision_info: collision_info,
         status: status
       };
 
@@ -758,6 +769,7 @@ export const SiteProvider = ({ children }) => {
         ...prev,
         [targetThreadId]: {
           status,
+          collisionInfo: collision_info,
           uiBlueprint: ui_blueprint,
           stagedFiles: staged_files,
           backupJobId: null,
@@ -1106,6 +1118,126 @@ export const SiteProvider = ({ children }) => {
     }
   }, [activeChatId, activeSiteId, showToast]);
 
+  // Resume thread from Collision Resolution Gate (action: 'overwrite' | 'create_new')
+  const resolveCollision = useCallback(async (action) => {
+    if (!activeChatId) {
+      showToast('No active conversation thread.', 'error');
+      return;
+    }
+    if (!activeSiteId) {
+      showToast('No active WordPress site selected.', 'error');
+      return;
+    }
+    if (!['overwrite', 'create_new'].includes(action)) {
+      showToast('Invalid collision resolution action.', 'error');
+      return;
+    }
+
+    const currentThreadState = threadStates[activeChatId];
+    const collisionInfo = currentThreadState?.collisionInfo;
+    const originalSlug = collisionInfo?.original_slug || collisionInfo?.slug || 'section';
+    const suggestedSlug = collisionInfo?.suggested_new_slug || `${originalSlug}-new`;
+
+    const resolutionText = action === 'overwrite'
+      ? `⚠️ **Overwrite Section:** Confirmed overwrite of \`${originalSlug}\` on remote WordPress server.`
+      : `✨ **Create New Section:** Proceed with suggested slug \`${suggestedSlug}\`.`;
+
+    // 1. Add User Resolution Message immediately to UI
+    const userResolutionMsg = {
+      id: `msg_collision_user_${Date.now()}`,
+      sender: 'user',
+      text: resolutionText,
+      timestamp: formatTime(new Date()),
+      attachments: []
+    };
+
+    setMessages((prev) => ({
+      ...prev,
+      [activeChatId]: [...(prev[activeChatId] || []), userResolutionMsg]
+    }));
+
+    setIsResolvingCollision(true);
+
+    try {
+      const response = await agentService.resolveCollision(activeChatId, {
+        siteId: activeSiteId,
+        action
+      });
+
+      const rawStatus = response?.status;
+      const latest_message = response?.latest_message || response?.message || '';
+      const rawStagedFiles = response?.staged_files || response?.files || [];
+      const newCollisionInfo = response?.collision_info || null;
+      const staged_files = rawStagedFiles.map((f) => ({
+        ...f,
+        original_content: f.original_content !== undefined ? f.original_content : f.content,
+        is_user_modified: false
+      }));
+
+      const status = rawStatus === 'collision_detected'
+        ? 'collision_detected'
+        : rawStatus === 'completed'
+        ? 'completed'
+        : (rawStatus === 'interrupted' || (staged_files && staged_files.length > 0) ? 'interrupted' : (rawStatus || 'conversational'));
+
+      // Update Thread State
+      setThreadStates((prev) => ({
+        ...prev,
+        [activeChatId]: {
+          ...(prev[activeChatId] || {}),
+          status,
+          collisionInfo: newCollisionInfo,
+          stagedFiles: staged_files,
+          latestMessage: latest_message
+        }
+      }));
+
+      // Append Assistant Response
+      const aiResponseMsg = {
+        id: `msg_collision_ai_${Date.now()}`,
+        sender: 'assistant',
+        text: latest_message || (status === 'collision_detected' ? 'Another naming collision detected.' : 'Code generated and staged for your review.'),
+        timestamp: formatTime(new Date()),
+        staged_files: staged_files,
+        collision_info: newCollisionInfo,
+        status: status
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [activeChatId]: [...(prev[activeChatId] || []), aiResponseMsg]
+      }));
+
+      // Update chat item in sidebar
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? {
+                ...c,
+                status,
+                lastMessage: latest_message.split('\n')[0].replace(/\*\*/g, '') || c.lastMessage,
+                timestamp: formatSmartTimestamp(new Date())
+              }
+            : c
+        )
+      );
+
+      if (status === 'collision_detected') {
+        showToast('Naming collision detected.', 'warning');
+      } else {
+        showToast(action === 'overwrite' ? 'Overwriting confirmed. Generating code...' : 'New section confirmed. Generating code...', 'success');
+      }
+
+      return response;
+    } catch (err) {
+      console.error('Error resolving naming collision:', err);
+      showToast(err.message || 'Failed to resolve naming collision.', 'error');
+      throw err;
+    } finally {
+      setIsResolvingCollision(false);
+    }
+  }, [activeChatId, activeSiteId, threadStates, showToast]);
+
   const contextValue = useMemo(() => ({
     sites,
     activeSite,
@@ -1120,6 +1252,7 @@ export const SiteProvider = ({ children }) => {
     isGenerating,
     isDeploying,
     isRevising,
+    isResolvingCollision,
     isLoadingThreads,
     isLoadingThreadHistory,
     rateLimitCountdown: null,
@@ -1147,6 +1280,7 @@ export const SiteProvider = ({ children }) => {
     hasUnsavedEdits,
     unsavedEditsCount,
     submitRevisionFeedback,
+    resolveCollision,
     showToast,
     chatDrafts: chatDraftsRef.current,
     updateChatDraft,
@@ -1166,6 +1300,7 @@ export const SiteProvider = ({ children }) => {
     isGenerating,
     isDeploying,
     isRevising,
+    isResolvingCollision,
     isLoadingThreads,
     isLoadingThreadHistory,
     isAddSiteModalOpen,
@@ -1192,6 +1327,7 @@ export const SiteProvider = ({ children }) => {
     hasUnsavedEdits,
     unsavedEditsCount,
     submitRevisionFeedback,
+    resolveCollision,
     showToast,
     updateChatDraft,
     getChatDraft,
